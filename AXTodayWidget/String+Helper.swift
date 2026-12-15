@@ -53,6 +53,6 @@ extension String {
 
 extension Sequence where Iterator.Element == String {
     func escaped() -> [String] {
-        return map { "\"\($0)\"" }
+        return map { "\"\($0.replacingOccurrences(of: "\"", with: "\"\""))\"" }
     }
 }

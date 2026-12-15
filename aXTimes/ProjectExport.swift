@@ -35,11 +35,11 @@ import Foundation
         var table = [headerRow.values().escaped()]
         projects.forEach { parentProject in
             let row = ProjectContentRow(project: parentProject, isExportWage: isExportWage, formatter: numberFormatter)
-            table.append(row.values())
+            table.append(row.values().escaped())
             let subProjects = parentProject.sortedSubProjectsWithFilterActivated
             subProjects.forEach {
                 let row = ProjectContentRow(project: $0, isExportWage: isExportWage, formatter: numberFormatter)
-                table.append(row.values())
+                table.append(row.values().escaped())
             }
         }
 

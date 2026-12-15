@@ -168,6 +168,27 @@ final class UnitTest: XCTestCase {
         #endif
     }
 
+    func testCSVExportEscapesProjectNamesAndQuotes() throws {
+        let values = ["simple", "A; B, C", "Quote \"inside\""]
+        let csv = CSVText(separator: ";", lineBreak: "\n", table: [values.escaped()], isUseBom: false)
+        XCTAssertEqual(csv.value(), "\"simple\";\"A; B, C\";\"Quote \"\"inside\"\"\"\n")
+
+        let context = try makeContext()
+        let codec = BackupCodec(context: context)
+        var data = project()
+        data["name"] = "Alpha; \"Beta\", GmbH"
+        let item = try XCTUnwrap(codec.decode(data, entity: "Project") as? Project)
+        let settings = SettingsManager()
+        let originalSeparator = settings.exportDecimalSeparator
+        defer { settings.exportDecimalSeparator = originalSeparator }
+        for decimalSeparator in [",", "."] {
+            settings.exportDecimalSeparator = decimalSeparator
+            let result = try ProjectExport(projects: [item], settingsManager: settings).data()
+            let text = try XCTUnwrap(String(data: result, encoding: .utf8))
+            XCTAssertTrue(text.contains("\"Alpha; \"\"Beta\"\", GmbH\""), "Project name must occupy one CSV field")
+        }
+    }
+
     func testLegacyHexColorsPreserveRGBAndAlpha() {
         XCTAssertEqual("#123456".color.hex, "#123456")
         XCTAssertEqual("#12345680".color.hex, "#123456")
