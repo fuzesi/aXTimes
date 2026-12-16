@@ -38,10 +38,27 @@
 @property (strong, readwrite, nonatomic) UIView *menuViewContainer;
 @property (strong, readwrite, nonatomic) UIView *contentViewContainer;
 @property (assign, readwrite, nonatomic) BOOL didNotifyDelegate;
+@property (assign, nonatomic) NSUInteger interactionBlockCount;
+@property (assign, nonatomic) BOOL interactionWasEnabled;
 
 @end
 
 @implementation RESideMenu
+
+- (void)beginMenuInteractionBlock
+{
+    if (self.interactionBlockCount++ == 0) {
+        self.interactionWasEnabled = self.view.userInteractionEnabled;
+        self.view.userInteractionEnabled = NO;
+    }
+}
+
+- (void)endMenuInteractionBlock
+{
+    if (self.interactionBlockCount > 0 && --self.interactionBlockCount == 0) {
+        self.view.userInteractionEnabled = self.interactionWasEnabled;
+    }
+}
 
 #pragma mark -
 #pragma mark Instance lifecycle
@@ -338,7 +355,7 @@
     [self updateContentViewShadow];
     [self resetContentViewScale];
     
-    [[UIApplication sharedApplication] beginIgnoringInteractionEvents];
+    [self beginMenuInteractionBlock];
     [UIView animateWithDuration:self.animationDuration animations:^{
         if (self.scaleContentView) {
             self.contentViewContainer.transform = CGAffineTransformMakeScale(self.contentViewScaleValue, self.contentViewScaleValue);
@@ -361,7 +378,7 @@
         
         self.visible = !(self.contentViewContainer.frame.size.width == self.view.bounds.size.width && self.contentViewContainer.frame.size.height == self.view.bounds.size.height && self.contentViewContainer.frame.origin.x == 0 && self.contentViewContainer.frame.origin.y == 0);
         self.rightMenuVisible = self.visible;
-        [[UIApplication sharedApplication] endIgnoringInteractionEvents];
+        [self endMenuInteractionBlock];
         [self addContentViewControllerMotionEffects];
     }];
     
@@ -426,11 +443,11 @@
     };
     
     if (animated) {
-        [[UIApplication sharedApplication] beginIgnoringInteractionEvents];
+        [self beginMenuInteractionBlock];
         [UIView animateWithDuration:self.animationDuration animations:^{
             animationBlock();
         } completion:^(BOOL finished) {
-            [[UIApplication sharedApplication] endIgnoringInteractionEvents];
+            [self endMenuInteractionBlock];
             completionBlock();
         }];
     } else {
