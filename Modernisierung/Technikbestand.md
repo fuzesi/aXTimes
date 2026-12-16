@@ -1,11 +1,11 @@
 # Technischer Bestand und nächste Schritte
 
-Stand: 25. November 2026. Grundlage ist der App-Quellcode und ein Simulator-Build des damaligen Projektstands. Die Liste ist eine Arbeitsgrundlage, keine vollständige Sicherheitsprüfung.
+Stand: 16. Dezember 2026. Grundlage sind der aktuelle App-Quellcode und die bisherigen Simulator- und TestFlight-Prüfungen. Diese Liste ist eine Arbeitsgrundlage, keine vollständige Sicherheitsprüfung.
 
 ## Direkt eingebundener Code
 
-- **JTCalendar**: Monatskalender in der Detailansicht; der Quellcode liegt im App-Projekt. Auswahl, Monatswechsel, Markierungen und Kalenderhöhe vor einem Austausch absichern.
-- **DDCalendar / OBDragDrop**: Tages- und Zeitleistenansicht sowie zugehörige Gesten; die Darstellung und Bearbeitung von Zeiteinträgen vor einem Austausch absichern.
+- **JTCalendar**: Aus dem App-Build entfernt und durch eigene UIKit-Kalenderansichten ersetzt. Auswahl, Monats- und Wochenwechsel, Tagesfarben und Projektpunkte sind automatisiert geprüft. Eine isolierte Prüfung mit einer Backup-Kopie deckte 30 Tage mit Projektpunkten, 100 Stichproben zu Tagesmarkierungen und 336 Projektfarben ab; sie ist keine vollständige Prüfung aller Datenkombinationen. Die ursprünglichen Quelldateien liegen weiterhin im Repository.
+- **DDCalendar / OBDragDrop**: Tages- und Zeitleistenansicht sowie zugehörige Gesten. Der Zeitachsen-Controller ist im Projekt vorhanden; seine Umschaltung ist in der aktuellen Detailansicht nicht aktiv. Vor Änderungen prüfen, welche Funktionen benötigt und wie sie erreichbar gemacht werden sollen.
 - **RESideMenu**: Navigation und Seitenmenü; die Navigation zwischen allen Hauptansichten vor einem Austausch prüfen.
 - **SKSTableView**: aufklappbare Tabellen für Projekte und Navigation; Hierarchien und Auswahlverhalten vor einem Austausch prüfen.
 - **UAAppReviewManager**: Aus dem App-Build entfernt. In den Einstellungen bleiben der vorhandene Support-Link und ein direkter App-Store-Bewertungslink verfügbar. Der ursprüngliche Quellcode liegt noch im Repository. Es wird keine automatische Bewertungsaufforderung ausgelöst; der Bewertungslink öffnet den App Store auf Wunsch der Nutzerin oder des Nutzers.
@@ -25,4 +25,4 @@ Die Bestandsaufnahme und die technische Umstellung können unabhängig vom laufe
 
 ## StoreKit-Teststand
 
-Das getrennte Schema `aXTimes-StoreKit-Tests` verwendet ein lokales Testprodukt. Drei Tests prüfen die Sichtbarkeit eines über die alte Schnittstelle ausgelösten Testkaufs in StoreKit 2, die Wiederherstellung eines leeren lokalen Status aus einer simulierten Berechtigung und den Fall ohne Kauf. Sie ersetzen keinen Sandbox-Test und belegen nicht die Übernahme eines echten App-Store-Kaufs. Der bisherige StoreKit-1-Wiederherstellungsversuch meldete lokal den Abschluss, aber keine wiederhergestellte Transaktion; die Ursache ist ungeklärt. Einzelheiten stehen in [StoreKitTests/README.md](../StoreKitTests/README.md).
+Das getrennte Schema `aXTimes-StoreKit-Tests` verwendet ein lokales Testprodukt. Drei Tests prüfen die Sichtbarkeit eines über die alte Schnittstelle ausgelösten Testkaufs in StoreKit 2, die Wiederherstellung eines leeren lokalen Status aus einer simulierten Berechtigung und den Fall ohne Kauf. Sie ersetzen keinen Sandbox-Test und belegen nicht die Übernahme eines echten App-Store-Kaufs. Die TestFlight-Original-App zeigte bei einem Test eine erfolgreiche Wiederherstellung. Ein vollständiger Nachweis für bestehende Käufe und eine Umstellung auf StoreKit 2 stehen noch aus; die getrennte Test-App besitzt eine eigene App-Identität. Einzelheiten stehen in [StoreKitTests/README.md](../StoreKitTests/README.md).
