@@ -130,6 +130,14 @@ static NSString *kReadPasteboardDataQuery = @"readPasteboardData";
     [[UINavigationBar appearance] setTintColor:GLOBALBACKGROUNDCOLOR];
     [[UIButton appearanceWhenContainedIn:[UINavigationBar class], nil] setTintColor:GLOBALBACKGROUNDCOLOR];
     [UINavigationBar appearance].translucent = NO;
+    UINavigationBarAppearance *navigationAppearance = [UINavigationBarAppearance new];
+    [navigationAppearance configureWithOpaqueBackground];
+    navigationAppearance.backgroundColor = SELECTIONCOLOR;
+    navigationAppearance.titleTextAttributes = @{NSForegroundColorAttributeName: GLOBALBACKGROUNDCOLOR};
+    navigationAppearance.largeTitleTextAttributes = @{NSForegroundColorAttributeName: GLOBALBACKGROUNDCOLOR};
+    [UINavigationBar appearance].standardAppearance = navigationAppearance;
+    [UINavigationBar appearance].scrollEdgeAppearance = navigationAppearance;
+    [UINavigationBar appearance].compactAppearance = navigationAppearance;
     
     // other
     [[UITableView appearance] setBackgroundColor:GLOBALBACKGROUNDCOLOR2];

@@ -78,6 +78,7 @@ static NSString *DeletionCellIdentifier = @"DeletionCell";
     [self.tableView registerNib:deletionCellNib forCellReuseIdentifier:DeletionCellIdentifier];
     
     UIBarButtonItem *rightButton = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemDone target:self action:@selector(done)];
+    rightButton.tintColor = [UIColor blackColor];
     rightButton.enabled = NO;
     self.navigationItem.rightBarButtonItem = rightButton;
     
@@ -640,6 +641,8 @@ static NSString *DeletionCellIdentifier = @"DeletionCell";
     AXDatePickerTableViewCell *cell = [self.tableView dequeueReusableCellWithIdentifier:NSStringFromClass([AXDatePickerTableViewCell class])];
     
     UIDatePicker *datePicker = cell.datePicker;
+    // The expandable row is sized for the traditional inline wheels.
+    datePicker.preferredDatePickerStyle = UIDatePickerStyleWheels;
     [datePicker addTarget:self
                    action:@selector(dateChanged:)
          forControlEvents:UIControlEventValueChanged];

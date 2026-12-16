@@ -258,6 +258,8 @@ typedef void (^animationFinishBlock_t)(BOOL finished);
     self.dataBarButtonItem.title = [self.clockDateFormatter stringFromDate:[NSDate date]];
     [self.dataBarButtonItem setTitleTextAttributes:@{NSForegroundColorAttributeName: GLOBALBACKGROUNDCOLOR}
                                           forState:UIControlStateNormal];
+    [self.dataBarButtonItem setTitleTextAttributes:@{NSForegroundColorAttributeName: [UIColor blackColor]}
+                                          forState:UIControlStateDisabled];
     [self.dataBarButtonItem setEnabled:NO];
 
 	[self updateDateLabel];
@@ -509,7 +511,8 @@ typedef void (^animationFinishBlock_t)(BOOL finished);
 	self.doppelPunkt.font = [UIFont fontWithName:@"AvenirNextCondensed-UltraLight" size:COUNTERFONTSIZE];
 	self.doppelPunkt.textColor = GLOBALFONTCOLOR;
 	self.doppelPunkt.backgroundColor = GLOBALBACKGROUNDCOLOR;
-	self.doppelPunkt.text = @":";
+	self.doppelPunkt.text = @"";
+	self.doppelPunkt.hidden = YES;
 
 	[self.elapsedTimeLabel addSubview:self.doppelPunkt];
 
@@ -518,7 +521,8 @@ typedef void (^animationFinishBlock_t)(BOOL finished);
 	self.doppelPunkt2.font = [UIFont fontWithName:@"AvenirNextCondensed-UltraLight" size:COUNTERFONTSIZE];
 	self.doppelPunkt2.textColor = GLOBALFONTCOLOR;
 	self.doppelPunkt2.backgroundColor = GLOBALBACKGROUNDCOLOR;
-	self.doppelPunkt2.text = @":";
+	self.doppelPunkt2.text = @"";
+	self.doppelPunkt2.hidden = YES;
 
 	[self.elapsedTimeLabel addSubview:self.doppelPunkt2];
 
@@ -985,13 +989,11 @@ typedef void (^animationFinishBlock_t)(BOOL finished);
 }
 
 - (void)doppelPunktCheck:(double)hours {
-	if (hours >= 100) {
-		self.doppelPunkt.hidden = YES;
-		self.doppelPunkt2.hidden = YES;
-	} else {
-		self.doppelPunkt.hidden = NO;
-		self.doppelPunkt2.hidden = NO;
-	}
+	// The formatted time already contains separators. The old overlay used
+	// fixed coordinates for historic screen widths and obscures digits on
+	// current devices. Keep it hidden for both running and paused timers.
+	self.doppelPunkt.hidden = YES;
+	self.doppelPunkt2.hidden = YES;
 }
 
 #pragma mark - UIScrollViewDelegate methods
