@@ -23,9 +23,9 @@ extension String {
     var color: UIColor {
         let text = trimmingCharacters(in: .whitespacesAndNewlines)
         let scanner = Scanner(string: text)
-        if text.hasPrefix("#") { scanner.scanLocation = 1 }
-        var value: UInt32 = 0
-        guard scanner.scanHexInt32(&value) else { return .black }
+        if text.hasPrefix("#") { scanner.currentIndex = text.index(after: text.startIndex) }
+        guard let scanned = scanner.scanUInt64(representation: .hexadecimal) else { return .black }
+        let value = min(scanned, UInt64(UInt32.max))
         let hasAlpha = text.count > 7
         let red = (value >> (hasAlpha ? 24 : 16)) & 0xff
         let green = (value >> (hasAlpha ? 16 : 8)) & 0xff
