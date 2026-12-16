@@ -122,7 +122,7 @@ enum LocalizationConstants {
 enum GlobalConstants {
     static let basicGlobalProjectName = "__basic__global__axtimes__project__"
     static let nullString = "-"
-    static let urlScheme = "com.aximilate.axtimespro://"
+    static var urlScheme: String { "\(Bundle.main.bundleIdentifier ?? "com.aximilate.axtimespro")://" }
 
     static let roundingBehaviourNames = [LocalizationConstants.kaufmannRounding,
                                          LocalizationConstants.roundDown,

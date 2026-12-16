@@ -1,0 +1,6 @@
+#include "Config.xcconfig"
+
+// Side-by-side test app. It has its own identity and shared container.
+APP_DISPLAY_NAME = aXTimes Pro Test
+APP_IDENTIFIER_NAME = axtimespro.beta
+CODE_SIGN_ENTITLEMENTS = aXTimes-Tester.entitlements
