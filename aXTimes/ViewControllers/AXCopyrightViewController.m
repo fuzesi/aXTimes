@@ -74,11 +74,11 @@
 }
 
 - (void)openWebsite {
-	[[UIApplication sharedApplication] openURL:[NSURL URLWithString:NSLS_WEBSITE]];
+	[[UIApplication sharedApplication] openURL:[NSURL URLWithString:NSLS_WEBSITE] options:@{} completionHandler:nil];
 }
 
 - (void)openSupportWebsite {
-	[[UIApplication sharedApplication] openURL:[NSURL URLWithString:SUPPORTSITE]];
+	[[UIApplication sharedApplication] openURL:[NSURL URLWithString:SUPPORTSITE] options:@{} completionHandler:nil];
 }
 
 - (void)swipedScreen {

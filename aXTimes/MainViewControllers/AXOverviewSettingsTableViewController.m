@@ -161,7 +161,7 @@
                                              animated:YES];
     } else {
         if (indexPath.row == 0) {
-            [[UIApplication sharedApplication] openURL:[NSURL URLWithString:SUPPORTSITE]];
+            [[UIApplication sharedApplication] openURL:[NSURL URLWithString:SUPPORTSITE] options:@{} completionHandler:nil];
         } else if (indexPath.row == 1) {
             NSString *appName = APPLICATIONNAME;
             NSURL *appStoreURL = [NSURL URLWithString:[NSString stringWithFormat:@"itms-apps://itunes.apple.com/app/id%@", APPID]];
