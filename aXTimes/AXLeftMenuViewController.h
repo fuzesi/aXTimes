@@ -8,9 +8,8 @@
 
 #import <UIKit/UIKit.h>
 #import "RESideMenu.h"
-#import "SKSTableView.h"
 
 
-@interface AXLeftMenuViewController : UIViewController<UITableViewDataSource, UITableViewDelegate, RESideMenuDelegate, NSFetchedResultsControllerDelegate, SKSTableViewDelegate>
+@interface AXLeftMenuViewController : UIViewController<UITableViewDataSource, UITableViewDelegate, RESideMenuDelegate, NSFetchedResultsControllerDelegate>
 
 @end

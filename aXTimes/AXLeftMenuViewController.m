@@ -11,11 +11,12 @@
 #import "UITableView+Helper.h"
 
 #import "SKSTableViewCellMulti.h"
-#import "SKSTableViewCell.h"
 
 @interface AXLeftMenuViewController ()
 
-@property (strong, readwrite, nonatomic) SKSTableView *tableView;
+@property (strong, readwrite, nonatomic) UITableView *tableView;
+@property (strong, nonatomic) NSMutableSet<Project *> *expandedProjects;
+@property (strong, nonatomic) NSArray<NSDictionary *> *visibleProjectRows;
 @property (strong, nonatomic) NSFetchedResultsController *fetchedResultsController;
 
 @end
@@ -29,15 +30,11 @@
     [super viewDidLoad];
     self.title = NSLS_FILTER;
     
+    self.expandedProjects = [NSMutableSet set];
     self.tableView = ({
-        SKSTableView *tableView = [[SKSTableView alloc] initWithFrame:CGRectMake(0,
-                                                                                 0,
-                                                                                 self.view.frame.size.width,
-                                                                                 self.view.frame.size.height)
-                                                                style:UITableViewStylePlain];
-        // do not set the regular delegates otherwise the tableview will not work
-        tableView.multiSelectPossible = YES;
-        tableView.SKSTableViewDelegate = self;
+        UITableView *tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain];
+        tableView.dataSource = self;
+        tableView.delegate = self;
         tableView.opaque = NO;
         tableView.backgroundColor = [UIColor clearColor];
         tableView.backgroundView = nil;
@@ -77,212 +74,93 @@
     return 2;
 }
 
+- (void)rebuildVisibleProjectRows {
+    NSMutableArray *rows = [NSMutableArray array];
+    NSArray<Project *> *projects = self.fetchedResultsController.fetchedObjects ?: @[];
+    [self.expandedProjects intersectSet:[NSSet setWithArray:projects]];
+    for (Project *project in projects) {
+        [rows addObject:@{ @"project": project }];
+        if ([self.expandedProjects containsObject:project]) {
+            for (Project *child in project.sortedSubProjects) {
+                [rows addObject:@{ @"project": child, @"parent": project }];
+            }
+        }
+    }
+    self.visibleProjectRows = rows;
+}
+
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    if (section == 0) {
-        return 4; // All + Active + Inactive + None
-    } else {
-        if ([self.fetchedResultsController sections] == nil) {
-            return 0;
-        }
-        id <NSFetchedResultsSectionInfo> sectionInfo = [[self.fetchedResultsController sections] objectAtIndex:0];
-        return [sectionInfo numberOfObjects];
-    }
-
+    if (section == 0) return 4;
+    if (!self.visibleProjectRows) [self rebuildVisibleProjectRows];
+    return self.visibleProjectRows.count;
 }
 
-- (NSInteger)tableView:(SKSTableView *)tableView numberOfSubRowsAtSection:(NSInteger)section atRow:(NSInteger)row {
-    if (section == 0) {
-        return 0;
-    } else {
-        Project *tempProject = [self.fetchedResultsController objectAtIndexPath:[NSIndexPath indexPathForRow:row inSection:0]];
-        
-        return [tempProject.subProjects count];
-    }
-}
-
-- (NSInteger)tableView:(SKSTableView *)tableView numberOfSubSubRowsAtSection:(NSInteger)section atRow:(NSInteger)row atSubRow:(NSInteger)subRow {
-    return 0;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(SKSIndexPath *)indexPath {
-//    DebugLog(@"section(%ld) row(%ld) subRow(%ld) subSubRow(%ld)",
-//             (long)indexPath.section,
-//             (long)indexPath.row,
-    //             (long)indexPath.subRow,
-    //             (long)indexPath.subSubRow);
-    
-    static NSString *CellIdentifier = @"SKSTableViewCellMulti";
-    static NSString *SimpleCellIdentifier = @"SKSTableViewCell";
-    SKSTableViewCellMulti *cell;
-    SKSTableViewCell *simpleCell;
-    
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     if (indexPath.section == 0) {
-        simpleCell = [tableView dequeueReusableCellWithIdentifier:SimpleCellIdentifier];
-        if (!simpleCell) {
-            simpleCell = [[SKSTableViewCell alloc]
-                          initWithStyle:UITableViewCellStyleDefault
-                          reuseIdentifier:SimpleCellIdentifier];
-        }
-    } else {
-        cell = [tableView dequeueReusableCellWithIdentifier:CellIdentifier
-                                               forIndexPath:indexPath.indexPath];
+        static NSString *identifier = @"FilterOption";
+        UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:identifier];
+        if (!cell) cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:identifier];
+        cell.textLabel.text = @[NSLS_ALL_Projects, NSLS_ACTIVE, NSLS_INACTIVE, NSLS_FILTER_NONE][indexPath.row];
+        return cell;
     }
-    
-    if (indexPath.section == 0) {
-        switch (indexPath.row) {
-            case 0:
-                simpleCell.textLabel.text = NSLS_ALL_Projects;
-                break;
-            case 1:
-                simpleCell.textLabel.text = NSLS_ACTIVE;
-                break;
-            case 2:
-                simpleCell.textLabel.text = NSLS_INACTIVE;
-                break;
-            case 3:
-                simpleCell.textLabel.text = NSLS_FILTER_NONE;
-                break;
-            default:
-                break;
-        }
-        simpleCell.expandable = NO;
-        return simpleCell;
-    } else {
-        [self configureParentCell:cell atIndexPath:indexPath.indexPath];
+
+    NSDictionary *row = self.visibleProjectRows[indexPath.row];
+    Project *project = row[@"project"];
+    if (row[@"parent"]) {
+        static NSString *identifier = @"FilterSubproject";
+        UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:identifier];
+        if (!cell) cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:identifier];
+        cell.backgroundColor = GLOBALBACKGROUNDCOLOR2;
+        cell.textLabel.text = project.name;
+        cell.accessoryType = project.isFilterActive ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
+        return cell;
     }
-    
+
+    SKSTableViewCellMulti *cell = [tableView dequeueReusableCellWithIdentifier:NSStringFromClass([SKSTableViewCellMulti class]) forIndexPath:indexPath];
+    [self configureParentCell:cell project:project];
+    cell.expanded = [self.expandedProjects containsObject:project];
+    [cell removeIndicatorView];
+    cell.expandButton.imageView.transform = cell.expanded ? CGAffineTransformMakeRotation(M_PI) : CGAffineTransformIdentity;
+    if (cell.expanded) [cell addIndicatorView];
+    [cell.expandButton removeTarget:self action:@selector(toggleExpandedProject:) forControlEvents:UIControlEventTouchUpInside];
+    [cell.expandButton addTarget:self action:@selector(toggleExpandedProject:) forControlEvents:UIControlEventTouchUpInside];
+    cell.expandButton.enabled = cell.isExpandable;
     return cell;
 }
 
-- (BOOL)tableView:(SKSTableView *)tableView shouldExpandSubRowsOfCellAtIndexPath:(NSIndexPath *)indexPath {
-    return NO;
+- (void)toggleExpandedProject:(UIButton *)button {
+    CGPoint position = [button convertPoint:CGPointZero toView:self.tableView];
+    NSIndexPath *indexPath = [self.tableView indexPathForRowAtPoint:position];
+    if (!indexPath || indexPath.section != 1) return;
+    NSDictionary *row = self.visibleProjectRows[indexPath.row];
+    if (row[@"parent"]) return;
+    Project *project = row[@"project"];
+    if ([self.expandedProjects containsObject:project]) [self.expandedProjects removeObject:project];
+    else [self.expandedProjects addObject:project];
+    [self rebuildVisibleProjectRows];
+    [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:1] withRowAnimation:UITableViewRowAnimationNone];
 }
 
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForSubRowAtIndexPath:(SKSIndexPath *)indexPath {
-    static NSString *CellIdentifier = @"UITableViewCell";
-    
-    UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:CellIdentifier];
-    
-    if (!cell) {
-        cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:CellIdentifier];
-    }
-    [cell setBackgroundColor:GLOBALBACKGROUNDCOLOR2];
-
-    Project *tempProject = [self.fetchedResultsController objectAtIndexPath:[NSIndexPath indexPathForRow:indexPath.row inSection:0]];
-    
-    NSArray<Project *> *subProjects = [tempProject sortedSubProjects];
-    Project *subProject = subProjects[indexPath.subRow - 1];
-    cell.textLabel.text = subProject.name;
-    
-    if ([subProject.filterActive boolValue]) {
-        cell.accessoryType = UITableViewCellAccessoryCheckmark;
-    } else {
-        cell.accessoryType = UITableViewCellAccessoryNone;
-    }
-    
-    return cell;
-}
-
-
-#pragma mark - table view delegate methods
-
-- (void)tableView:(SKSTableView *)tableView didSelectRowAtRealIndexPath:(NSIndexPath *)indexPath {
-    
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     if (indexPath.section == 0) {
         switch (indexPath.row) {
-            case 0:
-                [self selectAll];
-                break;
-            case 1:
-                [self selectActive];
-                break;
-            case 2:
-                [self selectInactive];
-                break;
-            case 3:
-                [self selectNone];
-                break;
-            default:
-                break;
+            case 0: [self selectAll]; break;
+            case 1: [self selectActive]; break;
+            case 2: [self selectInactive]; break;
+            case 3: [self selectNone]; break;
         }
-    }
-    
-    if (indexPath.section == 1 &&
-        [[tableView cellForRowAtIndexPath:indexPath] isKindOfClass:[SKSTableViewCellMulti class]]) {
-
-        SKSTableViewCellMulti *cell = [tableView cellForRowAtIndexPath:indexPath];
-        
-        SKSIndexPath *subrowIndexPath = [tableView correspondingIndexPathForRowAtIndexPath:indexPath];
-        Project *tempProject = [self.fetchedResultsController objectAtIndexPath:[NSIndexPath indexPathForRow:subrowIndexPath.row inSection:0]];
-
-        BOOL hasCheckmark = cell.accessoryType != UITableViewCellAccessoryCheckmark;
-        [tempProject configureFilter:hasCheckmark];
-
-        cell.accessoryType = hasCheckmark ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
-        if ([cell isExpanded]) {
-            NSArray<NSIndexPath *> *indexPaths = [tableView subRowIndexPathsForParentIndexPath:indexPath];
-            for (NSIndexPath *indexPath in indexPaths) {
-                UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
-                if (hasCheckmark) {
-                    cell.accessoryType = UITableViewCellAccessoryCheckmark;
-                } else {
-                    cell.accessoryType = UITableViewCellAccessoryNone;
-                }
-            }
-        }
-    }
-}
-
-- (void)tableView:(SKSTableView *)tableView didSelectSubRowAtRealIndexPath:(NSIndexPath *)indexPath {
-    if (indexPath.section == 1 &&
-        [[tableView cellForRowAtIndexPath:indexPath] isKindOfClass:[UITableViewCell class]]) {
-        UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
-        SKSIndexPath *subrowIndexPath = [self.tableView correspondingIndexPathForRowAtIndexPath:indexPath];
-        Project *parentProject = [self.fetchedResultsController objectAtIndexPath:[NSIndexPath indexPathForRow:subrowIndexPath.row inSection:0]];
-        NSArray<Project *> *projects = [parentProject sortedSubProjects];
-        Project *subProject = projects[subrowIndexPath.subRow - 1];
-        
-        BOOL checkmark = cell.accessoryType != UITableViewCellAccessoryCheckmark;
-        
-        [subProject configureFilter:checkmark];
-        if (checkmark) {
-            cell.accessoryType = UITableViewCellAccessoryCheckmark;
+    } else {
+        NSDictionary *row = self.visibleProjectRows[indexPath.row];
+        Project *project = row[@"project"];
+        if (row[@"parent"]) {
+            [project configureFilter:!project.isFilterActive];
         } else {
-            cell.accessoryType = UITableViewCellAccessoryNone;
-        }
-        
-        UITableViewCell *parentCell = [tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:indexPath.row - subrowIndexPath.subRow
-                                                                                          inSection:indexPath.section]];
-        if (checkmark || (!checkmark &&
-             ![parentProject isFilterActiveForAtLeastOneSubProject])) {
-
-            if (checkmark) {
-                parentCell.accessoryType = UITableViewCellAccessoryCheckmark;
-            } else {
-                parentCell.accessoryType = UITableViewCellAccessoryNone;
-            }
-        }
-
-        if (![parentProject isFilterActiveForAllSubProjects]) {
-            [parentCell setTintColor:[UIColor lightGrayColor]];
-        } else {
-            [parentCell setTintColor:SELECTIONCOLOR];
+            BOOL selected = project.isFilterActive || project.isFilterActiveForAtLeastOneSubProject;
+            [project configureFilter:!selected];
         }
     }
-}
-
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath
-{
-//    NSLog(@"Section: %d, Row:%d, Subrow:%d", indexPath.section, indexPath.row, indexPath.subRow);
-
-}
-
-- (void)tableView:(SKSTableView *)tableView didSelectSubRowAtIndexPath:(NSIndexPath *)indexPath
-{
-//    NSLog(@"Section: %d, Row:%d, Subrow:%d", indexPath.section, indexPath.row, indexPath.subRow);
-    
+    [self.tableView reloadData];
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
@@ -295,8 +173,7 @@
 
 #pragma mark - private methods
 
-- (void)configureParentCell:(SKSTableViewCellMulti *)cell atIndexPath:(NSIndexPath *)indexPath {
-    Project *tempProject = [self.fetchedResultsController objectAtIndexPath:[NSIndexPath indexPathForRow:indexPath.row inSection:0]];
+- (void)configureParentCell:(SKSTableViewCellMulti *)cell project:(Project *)tempProject {
     
     [cell setSecondaryColor:GLOBALBACKGROUNDCOLOR2];
     
@@ -412,10 +289,9 @@
     if (refresh) {
         if (fullRefreshRequired) {
             self.fetchedResultsController = nil;
-            [self.tableView refreshData];
-        } else {
-            [self.tableView reloadData];
         }
+        [self rebuildVisibleProjectRows];
+        [self.tableView reloadData];
     }
 }
 

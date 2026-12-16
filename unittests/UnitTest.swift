@@ -12,6 +12,70 @@ private final class EmptyColorPickerModel: NSObject, ColorPickerViewModelProtoco
 }
 
 final class UnitTest: XCTestCase {
+    func testProjectFilterHierarchyAndSelection() throws {
+        let context = try makeContext()
+        let parent = Project(context: context)
+        parent.name = "Parent"
+        parent.filterActive = true
+        parent.colourAsHex = "#123456"
+        let childA = Project(context: context)
+        childA.name = "Alpha"
+        childA.filterActive = true
+        childA.parent = parent
+        let childB = Project(context: context)
+        childB.name = "Beta"
+        childB.filterActive = true
+        childB.parent = parent
+        let request = NSFetchRequest<Project>(entityName: "Project")
+        request.predicate = NSPredicate(format: "parent == nil")
+        request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
+        let results = NSFetchedResultsController(fetchRequest: request, managedObjectContext: context,
+                                                 sectionNameKeyPath: nil, cacheName: nil)
+        try results.performFetch()
+        let controller = AXLeftMenuViewController()
+        controller.setValue(results, forKey: "fetchedResultsController")
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        controller.view.layoutIfNeeded()
+        let table = try XCTUnwrap(controller.value(forKey: "tableView") as? UITableView)
+        table.reloadData()
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.numberOfRows(inSection: 1), 1)
+        let parentCell = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 0, section: 1)))
+        let colorView = try XCTUnwrap(parentCell.value(forKey: "colorView") as? UIView)
+        XCTAssertEqual(colorView.backgroundColor, parent.color)
+        let expand = try XCTUnwrap(parentCell.value(forKey: "expandButton") as? UIButton)
+        expand.sendActions(for: .touchUpInside)
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.numberOfRows(inSection: 1), 3)
+        XCTAssertEqual(table.cellForRow(at: IndexPath(row: 1, section: 1))?.textLabel?.text, "Alpha")
+        XCTAssertEqual(table.cellForRow(at: IndexPath(row: 2, section: 1))?.textLabel?.text, "Beta")
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 1, section: 1))
+        XCTAssertFalse(childA.isFilterActive)
+        XCTAssertTrue(childB.isFilterActive)
+        XCTAssertTrue(parent.isFilterActiveForAtLeastOneSubProject)
+        XCTAssertFalse(parent.isFilterActive)
+        XCTAssertEqual(table.cellForRow(at: IndexPath(row: 0, section: 1))?.accessoryType, .checkmark)
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 0, section: 1))
+        XCTAssertFalse(childA.isFilterActive)
+        XCTAssertFalse(childB.isFilterActive)
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 0, section: 0))
+        XCTAssertTrue(parent.isFilterActive)
+        XCTAssertTrue(childA.isFilterActive)
+        XCTAssertTrue(childB.isFilterActive)
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 3, section: 0))
+        XCTAssertFalse(parent.isFilterActive)
+        XCTAssertFalse(childA.isFilterActive)
+        XCTAssertFalse(childB.isFilterActive)
+        let refreshedParentCell = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 0, section: 1)))
+        let collapse = try XCTUnwrap(refreshedParentCell.value(forKey: "expandButton") as? UIButton)
+        collapse.sendActions(for: .touchUpInside)
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.numberOfRows(inSection: 1), 1)
+        window.isHidden = true
+    }
+
     func testRestoreWithoutTransactionsKeepsExistingUnlock() throws {
         let suite = "restore-empty-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
