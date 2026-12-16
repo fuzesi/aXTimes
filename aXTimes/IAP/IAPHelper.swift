@@ -30,15 +30,20 @@ final class IAPHelper: NSObject {
     fileprivate let productIdentifiers: Set<ProductIdentifier>
     private let defaults: UserDefaults
     private let notificationCenter: NotificationCenter
+    private let startRestore: () -> Void
     fileprivate var purchasedProductIdentifiers = Set<ProductIdentifier>()
     fileprivate var productsRequest: SKProductsRequest?
     fileprivate var productsRequestCompletionHandler: ProductsRequestCompletionHandler?
+    private var restoreCompletion: ((Result<Int, Error>) -> Void)?
+    private var restoredProductIDs = Set<ProductIdentifier>()
 
     public init(productIds: Set<ProductIdentifier>, defaults: UserDefaults = .standard,
-                notificationCenter: NotificationCenter = .default, observePaymentQueue: Bool = true) {
+                notificationCenter: NotificationCenter = .default, observePaymentQueue: Bool = true,
+                startRestore: @escaping () -> Void = { SKPaymentQueue.default().restoreCompletedTransactions() }) {
         productIdentifiers = productIds
         self.defaults = defaults
         self.notificationCenter = notificationCenter
+        self.startRestore = startRestore
         for productIdentifier in productIds {
             let purchased = defaults.bool(forKey: productIdentifier)
             if purchased {
@@ -83,8 +88,11 @@ extension IAPHelper {
         return SKPaymentQueue.canMakePayments()
     }
 
-    public func restorePurchases() {
-        SKPaymentQueue.default().restoreCompletedTransactions()
+    public func restorePurchases(completion: @escaping (Result<Int, Error>) -> Void) {
+        guard restoreCompletion == nil else { return }
+        restoredProductIDs.removeAll()
+        restoreCompletion = completion
+        startRestore()
     }
 }
 
@@ -121,6 +129,10 @@ extension IAPHelper: SKProductsRequestDelegate {
 extension IAPHelper: SKPaymentTransactionObserver {
 
     public func paymentQueue(_ queue: SKPaymentQueue, updatedTransactions transactions: [SKPaymentTransaction]) {
+        if !Thread.isMainThread {
+            DispatchQueue.main.async { self.paymentQueue(queue, updatedTransactions: transactions) }
+            return
+        }
         for transaction in transactions {
             switch (transaction.transactionState) {
             case .purchased:
@@ -150,8 +162,27 @@ extension IAPHelper: SKPaymentTransactionObserver {
         guard let productIdentifier = transaction.original?.payment.productIdentifier else { return }
 
         print("restore... \(productIdentifier)")
+        if restoreCompletion != nil && productIdentifiers.contains(productIdentifier) {
+            restoredProductIDs.insert(productIdentifier)
+        }
         deliverPurchaseNotificationFor(identifier: productIdentifier)
         SKPaymentQueue.default().finishTransaction(transaction)
+    }
+
+    func paymentQueueRestoreCompletedTransactionsFinished(_ queue: SKPaymentQueue) {
+        DispatchQueue.main.async {
+            let completion = self.restoreCompletion
+            self.restoreCompletion = nil
+            completion?(.success(self.restoredProductIDs.count))
+        }
+    }
+
+    func paymentQueue(_ queue: SKPaymentQueue, restoreCompletedTransactionsFailedWithError error: Error) {
+        DispatchQueue.main.async {
+            let completion = self.restoreCompletion
+            self.restoreCompletion = nil
+            completion?(.failure(error))
+        }
     }
 
     private func fail(transaction: SKPaymentTransaction) {

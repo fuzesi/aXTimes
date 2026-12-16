@@ -287,6 +287,9 @@
 "notAvailable" = "Nicht verfügbar";
 "buy" = "Kaufen";
 "restore" = "Wiederherstellen";
+"restore_result_success" = "Der Kauf wurde wiederhergestellt.";
+"restore_result_empty" = "Apple hat für dieses Konto keine passenden Käufe zurückgemeldet. Eine bereits gespeicherte Freischaltung bleibt erhalten.";
+"restore_result_error" = "Die Wiederherstellung ist fehlgeschlagen: %@";
 "premiumFeatures" = "Premium Features";
 "premiumFeatureInfo" = "Die kostenlose Version von aXTimes Pro unterstützt zwei Projekte. Wenn du weitere Projekte hinzufügen willst, ist das Premium Feature 'Projekte' notwendig.";
 

@@ -12,6 +12,42 @@ private final class EmptyColorPickerModel: NSObject, ColorPickerViewModelProtoco
 }
 
 final class UnitTest: XCTestCase {
+    func testRestoreWithoutTransactionsKeepsExistingUnlock() throws {
+        let suite = "restore-empty-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let product = "test.projects"
+        defaults.set(true, forKey: product)
+        let helper = IAPHelper(productIds: [product], defaults: defaults, observePaymentQueue: false, startRestore: {})
+        let finished = expectation(description: "Restore completes without transactions")
+        helper.restorePurchases { result in
+            guard case .success(let count) = result else { return XCTFail("Expected a completed restore") }
+            XCTAssertEqual(count, 0)
+            XCTAssertTrue(helper.isProductPurchased(product))
+            XCTAssertTrue(defaults.bool(forKey: product))
+            finished.fulfill()
+        }
+        helper.paymentQueueRestoreCompletedTransactionsFinished(.default())
+        wait(for: [finished], timeout: 2)
+    }
+
+    func testRestoreErrorKeepsExistingUnlock() throws {
+        let suite = "restore-error-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let product = "test.projects"
+        defaults.set(true, forKey: product)
+        let helper = IAPHelper(productIds: [product], defaults: defaults, observePaymentQueue: false, startRestore: {})
+        let finished = expectation(description: "Restore reports the error")
+        helper.restorePurchases { result in
+            guard case .failure = result else { return XCTFail("Expected a restore failure") }
+            XCTAssertTrue(helper.isProductPurchased(product))
+            XCTAssertTrue(defaults.bool(forKey: product))
+            finished.fulfill()
+        }
+        helper.paymentQueue(.default(), restoreCompletedTransactionsFailedWithError: NSError(domain: "Test", code: 1))
+        wait(for: [finished], timeout: 2)
+    }
     private func makeContext() throws -> NSManagedObjectContext {
         let modelURL = try XCTUnwrap(Bundle.main.url(forResource: "DataModel", withExtension: "momd"))
         let model = try XCTUnwrap(NSManagedObjectModel(contentsOf: modelURL))

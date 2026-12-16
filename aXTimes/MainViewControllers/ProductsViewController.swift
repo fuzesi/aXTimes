@@ -72,29 +72,44 @@ class ProductsViewController: UIViewController, UITableViewDelegate, UITableView
     @objc func reload() {
         products = []
         tableView.reloadData()
-        IAPProducts.store.requestProducts { success, products in
-            if success {
-                if let products = products {
+        IAPProducts.store.requestProducts { [weak self] success, products in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                if success, let products = products {
                     self.products = products
                 }
                 self.tableView.reloadData()
+                self.activityIndicator.stopAnimating()
+                self.tableView.refreshControl?.endRefreshing()
             }
-            self.activityIndicator.stopAnimating()
-            self.tableView.refreshControl?.endRefreshing()
         }
     }
 
     @objc func restoreTapped(_ sender: AnyObject) {
-        IAPProducts.store.restorePurchases()
+        navigationItem.rightBarButtonItem?.isEnabled = false
+        IAPProducts.store.restorePurchases { [weak self] result in
+            guard let self = self else { return }
+            self.navigationItem.rightBarButtonItem?.isEnabled = true
+            let message: String
+            switch result {
+            case .success(let count) where count > 0:
+                message = NSLocalizedString("restore_result_success", comment: "Restored purchases")
+            case .success:
+                message = NSLocalizedString("restore_result_empty", comment: "No purchases restored")
+            case .failure(let error):
+                message = String(format: NSLocalizedString("restore_result_error", comment: "Restore failed"), error.localizedDescription)
+            }
+            let alert = UIAlertController(title: LocalizationConstants.restore, message: message, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "Dismiss"), style: .default))
+            self.present(alert, animated: true)
+        }
     }
 
     @objc func handlePurchaseNotification(_ notification: Notification) {
         guard let productID = notification.object as? String else { return }
-
-        for (index, product) in products.enumerated() {
-            guard product.productIdentifier == productID else { continue }
-
-            tableView.reloadRows(at: [IndexPath(row: index, section: 0)], with: .fade)
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, self.products.contains(where: { $0.productIdentifier == productID }) else { return }
+            self.tableView.reloadData()
         }
     }
 }
