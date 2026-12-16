@@ -290,3 +290,6 @@
 "restore" = "Restore";
 "premiumFeatures" = "Premium features";
 "premiumFeatureInfo" = "The free version of aXTimes Pro supports two projects. If you want to add more projects the premium feature 'Projects' is required.";
+
+"calendar_show_week" = "Show week view";
+"calendar_show_month" = "Show month view";

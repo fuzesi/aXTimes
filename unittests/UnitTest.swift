@@ -368,6 +368,294 @@ final class UnitTest: XCTestCase {
         }
     }
 
+    func testCalendarSelectionUpdatesTheDayListAcrossMonths() throws {
+        XCTAssertTrue(Thread.isMainThread)
+        let calendar = Calendar.current
+        let first = try XCTUnwrap(calendar.date(from: DateComponents(year: 2157, month: 3, day: 12, hour: 12)))
+        let nextMonth = try XCTUnwrap(calendar.date(from: DateComponents(year: 2157, month: 4, day: 19, hour: 12)))
+        let model = SelectedDateViewModel(date: first)
+        let overview = AXOverviewViewController()
+        overview.selectedDateViewModel = model
+        overview.loadViewIfNeeded()
+
+        for date in [first, nextMonth, first] {
+            overview.perform(NSSelectorFromString("selectDate:"), with: date)
+            XCTAssertTrue(calendar.isDate(model.currentlySelectedDate, inSameDayAs: date))
+            let grid = try XCTUnwrap(overview.value(forKey: "calendarContentView") as? UIView)
+            XCTAssertTrue(calendar.isDate(try XCTUnwrap(grid.value(forKey: "date") as? Date), inSameDayAs: date))
+            let dayList = try XCTUnwrap(overview.value(forKey: "aXDayEntriesListViewController") as? AXDayEntriesListViewController)
+            XCTAssertTrue(calendar.isDate(try XCTUnwrap(dayList.date), inSameDayAs: date))
+        }
+    }
+
+    func testCalendarWeekAndMonthSwitchKeepsSelectedDate() throws {
+        XCTAssertTrue(Thread.isMainThread)
+        let date = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2157, month: 3, day: 12, hour: 12)))
+        let model = SelectedDateViewModel(date: date)
+        let overview = AXOverviewViewController()
+        overview.selectedDateViewModel = model
+        overview.loadViewIfNeeded()
+        let grid = try XCTUnwrap(overview.value(forKey: "calendarContentView") as? UIView)
+        let height = try XCTUnwrap(overview.value(forKey: "calendarContentViewHeightConstraint") as? NSLayoutConstraint)
+
+        XCTAssertFalse((grid.value(forKey: "weekModeEnabled") as? Bool ?? false))
+        overview.perform(NSSelectorFromString("switchView"))
+        XCTAssertTrue((grid.value(forKey: "weekModeEnabled") as? Bool ?? false))
+        XCTAssertEqual(height.constant, 86, accuracy: 0.5)
+        XCTAssertTrue(Calendar.current.isDate(model.currentlySelectedDate, inSameDayAs: date))
+        overview.perform(NSSelectorFromString("switchView"))
+        XCTAssertFalse((grid.value(forKey: "weekModeEnabled") as? Bool ?? false))
+        XCTAssertEqual(height.constant, 300, accuracy: 0.5)
+        XCTAssertTrue(Calendar.current.isDate(model.currentlySelectedDate, inSameDayAs: date))
+    }
+
+    func testCalendarMarksSelectedDay() throws {
+        XCTAssertTrue(Thread.isMainThread)
+        let date = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2157, month: 3, day: 12, hour: 12)))
+        let overview = AXOverviewViewController()
+        overview.selectedDateViewModel = SelectedDateViewModel(date: date)
+        overview.loadViewIfNeeded()
+        let content = try XCTUnwrap(overview.value(forKey: "calendarContentView") as? UIView)
+        content.setValue(date, forKey: "date")
+        let selected = AXCalendarDayCell()
+        selected.owner = overview
+        selected.date = date
+        overview.perform(NSSelectorFromString("prepareDayView:"), with: selected)
+        XCTAssertFalse(selected.squareView.isHidden)
+        let another = AXCalendarDayCell()
+        another.owner = overview
+        another.date = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: date))
+        overview.perform(NSSelectorFromString("prepareDayView:"), with: another)
+        XCTAssertTrue(another.squareView.isHidden)
+    }
+
+    func testCalendarDayAndMonthComparisonsAcrossYearBoundary() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int) throws -> Date {
+            try XCTUnwrap(calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour)))
+        }
+        let selectedDate = try date(2157, 12, 31, 12)
+        let overview = AXOverviewViewController()
+        overview.selectedDateViewModel = SelectedDateViewModel(date: selectedDate)
+        overview.loadViewIfNeeded()
+        let content = try XCTUnwrap(overview.value(forKey: "calendarContentView") as? UIView)
+        content.setValue(selectedDate, forKey: "date")
+
+        func dayView(_ date: Date) throws -> AXCalendarDayCell {
+            let day = AXCalendarDayCell()
+            day.owner = overview
+            day.date = date
+            overview.perform(NSSelectorFromString("prepareDayView:"), with: day)
+            return day
+        }
+        let sameDay = try dayView(date(2157, 12, 31, 20))
+        let nextMonth = try dayView(date(2158, 1, 1, 12))
+        let sameMonthNextYear = try dayView(date(2158, 12, 31, 12))
+        XCTAssertFalse(sameDay.squareView.isHidden)
+        XCTAssertTrue(nextMonth.squareView.isHidden)
+        XCTAssertTrue(sameMonthNextYear.squareView.isHidden)
+        XCTAssertEqual(nextMonth.textLabel.textColor, sameMonthNextYear.textLabel.textColor)
+        XCTAssertNotEqual(sameDay.textLabel.textColor, nextMonth.textLabel.textColor)
+    }
+
+    func testUIKitCalendarGridAndSwipeNavigation() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let initial = try XCTUnwrap(calendar.date(from: DateComponents(year: 2157, month: 3, day: 12, hour: 12)))
+        let model = SelectedDateViewModel(date: initial)
+        let overview = AXOverviewViewController()
+        overview.selectedDateViewModel = model
+        overview.loadViewIfNeeded()
+        let grid = try XCTUnwrap(overview.value(forKey: "calendarContentView") as? UIView)
+        XCTAssertEqual(String(describing: type(of: grid)), "AXCalendarGridView")
+        overview.view.frame = CGRect(x: 0, y: 0, width: 390, height: 800)
+        overview.view.layoutIfNeeded()
+        let cells = try XCTUnwrap(grid.value(forKey: "dayCells") as? [UIView])
+        XCTAssertEqual(cells.count, 42)
+        XCTAssertEqual(cells.filter { !$0.isHidden }.count, 42)
+        XCTAssertGreaterThan(cells[0].frame.width, 0)
+        XCTAssertGreaterThan(cells[0].frame.height, 0)
+        func swipe(_ direction: UISwipeGestureRecognizer.Direction) {
+            let gesture = UISwipeGestureRecognizer()
+            gesture.direction = direction
+            grid.perform(NSSelectorFromString("swipePage:"), with: gesture)
+        }
+        swipe(.left)
+        XCTAssertEqual(calendar.component(.month, from: model.currentlySelectedDate), 4)
+        XCTAssertEqual(calendar.component(.day, from: model.currentlySelectedDate), 1)
+        swipe(.right)
+        XCTAssertEqual(calendar.component(.month, from: model.currentlySelectedDate), 3)
+        overview.perform(NSSelectorFromString("switchView"))
+        XCTAssertEqual(cells.filter { !$0.isHidden }.count, 7)
+        let before = model.currentlySelectedDate
+        swipe(.left)
+        XCTAssertEqual(calendar.dateComponents([.day], from: before, to: model.currentlySelectedDate).day, 7)
+        overview.perform(NSSelectorFromString("switchView"))
+        XCTAssertEqual(cells.filter { !$0.isHidden }.count, 42)
+    }
+
+    func testUIKitGridShowsTodayAndUpdatesSelectionOnTap() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let today = Date()
+        let model = SelectedDateViewModel(date: today)
+        let overview = AXOverviewViewController()
+        overview.selectedDateViewModel = model
+        overview.loadViewIfNeeded()
+        let grid = try XCTUnwrap(overview.value(forKey: "calendarContentView") as? UIView)
+        let cells = try XCTUnwrap(grid.value(forKey: "dayCells") as? [AXCalendarDayCell])
+        let todayCell = try XCTUnwrap(cells.first { calendar.isDate($0.date, inSameDayAs: today) })
+        XCTAssertFalse(todayCell.circleView.isHidden)
+        XCTAssertFalse(todayCell.squareView.isHidden)
+        let another = try XCTUnwrap(cells.first {
+            !calendar.isDate($0.date, inSameDayAs: today) &&
+            calendar.isDate($0.date, equalTo: today, toGranularity: .month)
+        })
+        let targetDate = try XCTUnwrap(another.date)
+        another.perform(NSSelectorFromString("axDidTouch"))
+        XCTAssertTrue(calendar.isDate(model.currentlySelectedDate, inSameDayAs: targetDate))
+        let selected = try XCTUnwrap(cells.first { calendar.isDate($0.date, inSameDayAs: targetDate) })
+        XCTAssertFalse(selected.squareView.isHidden)
+    }
+
+    func testCalendarWeekdayHeaderFollowsCalendarFirstDay() throws {
+        let overview = AXOverviewViewController()
+        overview.selectedDateViewModel = SelectedDateViewModel(date: Date())
+        overview.loadViewIfNeeded()
+        let grid = try XCTUnwrap(overview.value(forKey: "calendarContentView") as? UIView)
+        let header = try XCTUnwrap(grid.value(forKey: "weekdayHeader") as? UIView)
+        let calendar = try XCTUnwrap(header.value(forKey: "calendar") as? NSCalendar)
+        let original = calendar.firstWeekday
+        defer { calendar.firstWeekday = original }
+        let formatter = DateFormatter()
+        formatter.locale = calendar.locale
+        for first in [1, 2] {
+            calendar.firstWeekday = first
+            header.perform(NSSelectorFromString("reload"))
+            header.frame = CGRect(x: 0, y: 0, width: 350, height: 30)
+            header.layoutIfNeeded()
+            let labels = header.subviews.compactMap { $0 as? UILabel }
+            XCTAssertEqual(labels.count, 7)
+            XCTAssertEqual(labels.first?.text, formatter.shortStandaloneWeekdaySymbols[first - 1].uppercased(with: calendar.locale))
+            XCTAssertEqual(labels.first?.frame.width ?? 0, 50, accuracy: 0.5)
+        }
+    }
+
+    func testCalendarProjectDotsUseDistinctParentColorsAndClearOnReuse() throws {
+        let context = try makeContext()
+        let parent = Project(context: context)
+        parent.colourAsHex = "#123456"
+        let child = Project(context: context)
+        child.parent = parent
+        child.colourAsHex = "#ABCDEF"
+        let other = Project(context: context)
+        other.colourAsHex = "#AABBCC"
+        let first = DayEntry(context: context)
+        first.project = parent
+        let second = DayEntry(context: context)
+        second.project = child
+        let third = DayEntry(context: context)
+        third.project = other
+        let projects = DayEntry.distinctParentProjects(forArray: [first, second, third])
+        XCTAssertEqual(projects.map(\.objectID), [parent.objectID, other.objectID])
+        XCTAssertEqual(child.color, parent.color)
+
+        let overview = AXOverviewViewController()
+        overview.selectedDateViewModel = SelectedDateViewModel(date: Date())
+        overview.loadViewIfNeeded()
+        let day = AXCalendarDayCell()
+        day.frame = CGRect(x: 0, y: 0, width: 44, height: 44)
+        day.setDotViewColors(projects.map(\.color))
+        let dots = try XCTUnwrap(day.value(forKey: "axDots") as? [UIView])
+        XCTAssertEqual(dots.map(\.backgroundColor), projects.map { Optional($0.color) })
+        day.setDotViewColors([.red, .green, .blue, .orange, .purple])
+        XCTAssertEqual((day.value(forKey: "axDots") as? [UIView])?.count, 4)
+        day.setDotViewColors([])
+        XCTAssertEqual((day.value(forKey: "axDots") as? [UIView])?.count, 0)
+        XCTAssertTrue(try XCTUnwrap(day.value(forKey: "axDotsContainer") as? UIView).isHidden)
+    }
+
+    func testCalendarDisplaysSavedDayTypeColors() throws {
+        let store = AXDataStore.sharedInstance()!
+        let context = store.managedObjectContext!
+        let calendar = Calendar.current
+        let dates = try [10, 11, 12, 14].map { day in
+            try XCTUnwrap(calendar.date(from: DateComponents(year: 2159, month: 5, day: day, hour: 12)))
+        }
+        guard dates.allSatisfy({ store.getDayType(forCalendarDay: $0) == nil }) else {
+            throw XCTSkip("Test dates are already in use; existing data must remain untouched")
+        }
+        defer {
+            for date in dates {
+                if let created = store.getDayType(forCalendarDay: date) { context.delete(created) }
+            }
+            context.processPendingChanges()
+            try? context.save()
+        }
+        AXUtility.dayTypeChanged(with: DayTypus.vacationDay.rawValue, with: dates[0])
+        AXUtility.dayTypeChanged(with: DayTypus.holiday.rawValue, with: dates[1])
+        AXUtility.dayTypeChanged(with: DayTypus.sickDay.rawValue, with: dates[2])
+        AXUtility.dayTypeChanged(with: DayTypus.notAWorkingDay.rawValue, with: dates[3])
+        context.processPendingChanges()
+        if context.hasChanges { try context.save() }
+
+        let overview = AXOverviewViewController()
+        overview.selectedDateViewModel = SelectedDateViewModel(date: dates[0])
+        overview.loadViewIfNeeded()
+        let content = try XCTUnwrap(overview.value(forKey: "calendarContentView") as? UIView)
+        content.setValue(dates[0], forKey: "date")
+        for date in dates {
+            let dayType = try XCTUnwrap(store.getDayType(forCalendarDay: date))
+            let day = AXCalendarDayCell()
+            day.owner = overview
+            day.date = date
+            overview.perform(NSSelectorFromString("prepareDayView:"), with: day)
+            XCTAssertFalse(day.squareView.isHidden)
+            XCTAssertEqual(day.squareView.backgroundColor, dayType.primaryColor)
+        }
+        let colors = try dates.map { try XCTUnwrap(store.getDayType(forCalendarDay: $0)).primaryColor }
+        XCTAssertEqual(Set(colors).count, 4)
+    }
+
+    func testCalendarRangeSelectionIncludesEveryDayAcrossDaylightSaving() throws {
+        let overview = AXOverviewViewController()
+        overview.selectedDateViewModel = SelectedDateViewModel(date: Date())
+        overview.loadViewIfNeeded()
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Berlin"))
+        overview.setValue(calendar as NSCalendar, forKey: "displayCalendar")
+        let start = try XCTUnwrap(calendar.date(from: DateComponents(year: 2025, month: 3, day: 29, hour: 20)))
+        let end = try XCTUnwrap(calendar.date(from: DateComponents(year: 2025, month: 4, day: 1, hour: 8)))
+        let selector = NSSelectorFromString("datesFromDate:throughDate:")
+        for (first, last) in [(start, end), (end, start)] {
+            let result = try XCTUnwrap(overview.perform(selector, with: first, with: last)?.takeUnretainedValue() as? [Date])
+            XCTAssertEqual(result.count, 4)
+            XCTAssertEqual(result.map { calendar.component(.day, from: $0) }, [29, 30, 31, 1])
+        }
+        let sameDay = try XCTUnwrap(overview.perform(selector, with: start, with: start)?.takeUnretainedValue() as? [Date])
+        XCTAssertEqual(sameDay.count, 1)
+    }
+
+    func testCalendarReloadDoesNotDuplicateRangeSelectionGesture() throws {
+        let date = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2157, month: 3, day: 12, hour: 12)))
+        let overview = AXOverviewViewController()
+        overview.selectedDateViewModel = SelectedDateViewModel(date: date)
+        overview.loadViewIfNeeded()
+        let day = AXCalendarDayCell()
+        day.owner = overview
+        day.date = date
+        let otherGesture = UITapGestureRecognizer()
+        day.addGestureRecognizer(otherGesture)
+
+        for _ in 0..<5 {
+            overview.perform(NSSelectorFromString("prepareDayView:"), with: day)
+        }
+        let rangeGestures = (day.gestureRecognizers ?? []).filter {
+            $0.name == "com.aximilate.axtimes.calendar.rangeSelection"
+        }
+        XCTAssertEqual(rangeGestures.count, 1)
+        XCTAssertTrue(rangeGestures.first is UILongPressGestureRecognizer)
+        XCTAssertTrue(day.gestureRecognizers?.contains(otherGesture) == true)
+    }
+
     func testSegmentedControlCellLoadsItsSettings() throws {
         XCTAssertTrue(Thread.isMainThread)
         let cell = try XCTUnwrap(UINib(nibName: "SegmentedControlCell", bundle: .main)

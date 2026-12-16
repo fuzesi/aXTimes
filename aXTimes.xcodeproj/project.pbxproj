@@ -134,18 +134,6 @@
 		DA6326391CFCACEE006A66CD /* UIGestureRecognizer+OBDragDrop.m in Sources */ = {isa = PBXBuildFile; fileRef = DA6326341CFCACEE006A66CD /* UIGestureRecognizer+OBDragDrop.m */; };
 		DA63263A1CFCACEE006A66CD /* UIView+OBDropZone.m in Sources */ = {isa = PBXBuildFile; fileRef = DA6326361CFCACEE006A66CD /* UIView+OBDropZone.m */; };
 		DA63263D1CFD8A50006A66CD /* AXOverviewViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = DA63263C1CFD8A50006A66CD /* AXOverviewViewController.m */; };
-		DA6326611CFD90C0006A66CD /* JTCalendarManager.m in Sources */ = {isa = PBXBuildFile; fileRef = DA6326441CFD90C0006A66CD /* JTCalendarManager.m */; };
-		DA6326621CFD90C0006A66CD /* JTCalendarSettings.m in Sources */ = {isa = PBXBuildFile; fileRef = DA6326461CFD90C0006A66CD /* JTCalendarSettings.m */; };
-		DA6326631CFD90C0006A66CD /* JTDateHelper.m in Sources */ = {isa = PBXBuildFile; fileRef = DA6326481CFD90C0006A66CD /* JTDateHelper.m */; };
-		DA6326641CFD90C0006A66CD /* JTCalendarDelegateManager.m in Sources */ = {isa = PBXBuildFile; fileRef = DA63264A1CFD90C0006A66CD /* JTCalendarDelegateManager.m */; };
-		DA6326651CFD90C0006A66CD /* JTCalendarScrollManager.m in Sources */ = {isa = PBXBuildFile; fileRef = DA63264C1CFD90C0006A66CD /* JTCalendarScrollManager.m */; };
-		DA6326661CFD90C0006A66CD /* JTCalendarDayView.m in Sources */ = {isa = PBXBuildFile; fileRef = DA6326541CFD90C0006A66CD /* JTCalendarDayView.m */; };
-		DA6326671CFD90C0006A66CD /* JTCalendarMenuView.m in Sources */ = {isa = PBXBuildFile; fileRef = DA6326561CFD90C0006A66CD /* JTCalendarMenuView.m */; };
-		DA6326681CFD90C0006A66CD /* JTCalendarPageView.m in Sources */ = {isa = PBXBuildFile; fileRef = DA6326581CFD90C0006A66CD /* JTCalendarPageView.m */; };
-		DA6326691CFD90C0006A66CD /* JTCalendarWeekDayView.m in Sources */ = {isa = PBXBuildFile; fileRef = DA63265A1CFD90C0006A66CD /* JTCalendarWeekDayView.m */; };
-		DA63266A1CFD90C0006A66CD /* JTCalendarWeekView.m in Sources */ = {isa = PBXBuildFile; fileRef = DA63265C1CFD90C0006A66CD /* JTCalendarWeekView.m */; };
-		DA63266B1CFD90C0006A66CD /* JTHorizontalCalendarView.m in Sources */ = {isa = PBXBuildFile; fileRef = DA63265E1CFD90C0006A66CD /* JTHorizontalCalendarView.m */; };
-		DA63266C1CFD90C0006A66CD /* JTVerticalCalendarView.m in Sources */ = {isa = PBXBuildFile; fileRef = DA6326601CFD90C0006A66CD /* JTVerticalCalendarView.m */; };
 		DA63267F1CFDB598006A66CD /* UIViewController+Container.m in Sources */ = {isa = PBXBuildFile; fileRef = DA63267E1CFDB598006A66CD /* UIViewController+Container.m */; };
 		DA6326831CFED28F006A66CD /* AXDayEntriesListViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = DA6326821CFED28F006A66CD /* AXDayEntriesListViewController.m */; };
 		DA6326871CFED89A006A66CD /* NSDateFormatter+AXDateFormatters.m in Sources */ = {isa = PBXBuildFile; fileRef = DA6326861CFED89A006A66CD /* NSDateFormatter+AXDateFormatters.m */; };
@@ -2191,7 +2179,6 @@
 				DA4F57BE1E81E93E00DD7B92 /* Dictionary+Helper.swift in Sources */,
 				DA3EF5BA172C291E0063861E /* AXAppDelegate.m in Sources */,
 				DA96285F1CE237600065CD98 /* SKSTableViewCell.m in Sources */,
-				DA6326611CFD90C0006A66CD /* JTCalendarManager.m in Sources */,
 				DA20F46D1DD2713400E9E1C8 /* Calendar+Helper.swift in Sources */,
 				DADFC2F117495DF700242F90 /* AXPauseViewController.m in Sources */,
 				DA1EA61B1EB27F1700BFC3C9 /* DataManagementTableViewController.swift in Sources */,
@@ -2201,9 +2188,7 @@
 				DA0A5D351EA7CF6300AE2487 /* UIApplication+Helper.swift in Sources */,
 				DAA1A0FC184963440079DFF8 /* NSCalendar+AXNSCalendar.m in Sources */,
 				DA9A4D951E5BBABA0062CEF3 /* JSONRepresentable.swift in Sources */,
-				DA6326691CFD90C0006A66CD /* JTCalendarWeekDayView.m in Sources */,
 				DA21ECAB1817C05400EBC17C /* AXActivityMail.m in Sources */,
-				DA6326661CFD90C0006A66CD /* JTCalendarDayView.m in Sources */,
 				DA4FE5731BB194E40048FEB9 /* Customer+CoreDataProperties.m in Sources */,
 				DA4E9A7F1BC0570400EF93F9 /* RECommonFunctions.m in Sources */,
 				DA82432E1D19492500F98AED /* AXClientSelectionTableViewController.m in Sources */,
@@ -2250,7 +2235,6 @@
 				DA9D01081D84244E006C1C24 /* DayEntryTableViewCell.swift in Sources */,
 				DAC23F0818227C59007BD327 /* AXActivityMessages.m in Sources */,
 				DA8D34511D7722F200D4D6B0 /* NSNumberFormatter+AXNSNumberFormatterCategory.m in Sources */,
-				DA6326681CFD90C0006A66CD /* JTCalendarPageView.m in Sources */,
 				DA4E9A741BC056B800EF93F9 /* AXLeftMenuViewController.m in Sources */,
 				DA9DB0EE1E9F8DEA0042E831 /* DefaultPauseSetting+CoreDataClass.swift in Sources */,
 				DA96285E1CE237600065CD98 /* SKSTableView.m in Sources */,
@@ -2264,7 +2248,6 @@
 				1F7ECF322019121E006AC445 /* ColorTableViewCell.swift in Sources */,
 				DA802BFF1E3906D2007FC5A7 /* DateFormatter+Helper.swift in Sources */,
 				DA63262A1CFCACC0006A66CD /* DDCalendarView.m in Sources */,
-				DA63266C1CFD90C0006A66CD /* JTVerticalCalendarView.m in Sources */,
 				DA8651792044A27900453D95 /* IAPHelper.swift in Sources */,
 				DA86517C2044A2DD00453D95 /* IAPProducts.swift in Sources */,
 				DA6326281CFCACC0006A66CD /* DDCalendarHourLinesView.m in Sources */,
@@ -2291,7 +2274,6 @@
 				DA4FE5711BB194E40048FEB9 /* Project+CoreDataProperties.m in Sources */,
 				DA9EF1F1201E03AE00609CC0 /* ExportNumberFormatter.swift in Sources */,
 				DA20F4861DD3893100E9E1C8 /* DayEntry+ObjectiveC.m in Sources */,
-				DA63266A1CFD90C0006A66CD /* JTCalendarWeekView.m in Sources */,
 				DA4E9A801BC0570400EF93F9 /* RESideMenu.m in Sources */,
 				DA9B70F01EA017190079EB89 /* Project+CoreDataClass.swift in Sources */,
 				DA9DB0E31E9395900042E831 /* Pause+Sharing.swift in Sources */,
@@ -2302,7 +2284,6 @@
 				DA63262B1CFCACC0006A66CD /* NSDate+DDCalendar.m in Sources */,
 				DA8990221CFF4F840018E279 /* DayType+CoreDataProperties.m in Sources */,
 				DA9B70E91EA009DC0079EB89 /* Pause+CoreDataProperties.swift in Sources */,
-				DA63266B1CFD90C0006A66CD /* JTHorizontalCalendarView.m in Sources */,
 				1F6EFD112019E33D007AE51D /* Project+CurrentColorProviderProtocol.swift in Sources */,
 				1F7ECF2F20190BE7006AC445 /* ColorPickerViewModel.swift in Sources */,
 				DA7971B118B10C9E007645AD /* AXWorkingWeekTableViewController.m in Sources */,
@@ -2346,7 +2327,6 @@
 				DA9DB0F21E9F8FB00042E831 /* DayType+CoreDataClass.swift in Sources */,
 				DAFED80D1E3D16B900A2E685 /* SettingsManager+Project.swift in Sources */,
 				DA9DB0F51E9F8FE30042E831 /* DayType+Helper.swift in Sources */,
-				DA6326651CFD90C0006A66CD /* JTCalendarScrollManager.m in Sources */,
 				DA86517E2044A72000453D95 /* ProductsViewController.swift in Sources */,
 				DA5DA4BD1D8AE944005CE0FB /* Pause+CoreDataProperties.m in Sources */,
 				DA6F83101CD8E61C005CC2C7 /* UITableView+Helper.m in Sources */,
@@ -2375,22 +2355,18 @@
 				DADA629D1DD38F2000454721 /* DayEntry+CoreDataProperties.m in Sources */,
 				DAE1E50E1802E32B00C1E380 /* AXEditProjectTableViewController.m in Sources */,
 				DA6F83221CD9FEA9005CC2C7 /* AXExportSettingsTableViewController.m in Sources */,
-				DA6326671CFD90C0006A66CD /* JTCalendarMenuView.m in Sources */,
 				DA1EA61D1EB322AD00BFC3C9 /* UITableView+Helper.swift in Sources */,
 				F4B712A522E653E100620E23 /* ProjectSummarySubTableViewCell.swift in Sources */,
 				DA6F830D1CD8E50E005CC2C7 /* AXTimeUnitSettingsTableViewController.m in Sources */,
 				DA04704E1E81D4DD00CAF74E /* WorkingWeekSetting+CoreDataProperties.swift in Sources */,
 				DA20F4731DD289F800E9E1C8 /* NSNumber+Formatting.swift in Sources */,
 				F4AD8119227FA76F000A8463 /* AXOverviewViewController+Extension.swift in Sources */,
-				DA6326641CFD90C0006A66CD /* JTCalendarDelegateManager.m in Sources */,
-				DA6326621CFD90C0006A66CD /* JTCalendarSettings.m in Sources */,
 				DA0A5D311EA798A200AE2487 /* NSManagedObjectContext+Helper.swift in Sources */,
 				DA2513881800E666008A0DF2 /* AXMainViewController.m in Sources */,
 				DA04704A1E80804A00CAF74E /* Comment+Sharing.swift in Sources */,
 				DA9DB0FD1E9FB3440042E831 /* Date+Helper.swift in Sources */,
 				DA6F833F1CDA323B005CC2C7 /* AXClientSettingsTableViewController.m in Sources */,
 				DA8990251CFF4FB10018E279 /* DayType.m in Sources */,
-				DA6326631CFD90C0006A66CD /* JTDateHelper.m in Sources */,
 				DA657B871B49C984002AE5A9 /* AXCpyViewController.m in Sources */,
 				DACF3D161DC3B27F00B67B9E /* ColorProjectListTableViewCell+Project.swift in Sources */,
 				DA06680F1DCE3BB200E886A1 /* DeletionCell.swift in Sources */,

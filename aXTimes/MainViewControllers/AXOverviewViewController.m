@@ -23,10 +23,224 @@
 
 #import <AudioToolbox/AudioToolbox.h>
 
+// UIKit weekday header, configured by the owning calendar view.
+@interface AXCalendarWeekdayHeader : UIView
+@property (nonatomic, strong) NSCalendar *calendar;
+@property (nonatomic, strong) NSArray<UILabel *> *labels;
+@end
+
+@implementation AXCalendarWeekdayHeader
+- (instancetype)initWithFrame:(CGRect)frame {
+    if ((self = [super initWithFrame:frame])) {
+        NSMutableArray<UILabel *> *labels = [NSMutableArray arrayWithCapacity:7];
+        for (NSInteger i = 0; i < 7; i++) {
+            UILabel *label = [UILabel new];
+            label.textAlignment = NSTextAlignmentCenter;
+            label.textColor = UIColor.blackColor;
+            label.font = [UIFont systemFontOfSize:11];
+            [self addSubview:label];
+            [labels addObject:label];
+        }
+        self.labels = labels;
+    }
+    return self;
+}
+- (void)reload {
+    NSCalendar *calendar = self.calendar;
+    NSDateFormatter *formatter = [NSDateFormatter new];
+    formatter.locale = calendar.locale;
+    formatter.timeZone = calendar.timeZone;
+    NSArray<NSString *> *symbols = formatter.shortStandaloneWeekdaySymbols;
+    for (NSUInteger i = 0; i < self.labels.count; i++) {
+        NSUInteger index = (calendar.firstWeekday - 1 + i) % 7;
+        self.labels[i].text = [symbols[index] uppercaseStringWithLocale:calendar.locale];
+    }
+}
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CGFloat width = CGRectGetWidth(self.bounds) / 7.0;
+    for (NSUInteger i = 0; i < self.labels.count; i++) {
+        self.labels[i].frame = CGRectMake(i * width, 0, width, CGRectGetHeight(self.bounds));
+    }
+}
+@end
+
+@class AXCalendarDayCell;
+@class AXCalendarGridView;
+@interface AXOverviewViewController (AXCalendarCallbacks)
+- (void)prepareDayView:(AXCalendarDayCell *)dayView;
+- (void)didTouchDayView:(AXCalendarDayCell *)dayView;
+- (void)calendarDidSwipeToDate:(NSDate *)date;
+@end
+
+
+
+@implementation AXCalendarDayCell
+- (instancetype)initWithFrame:(CGRect)frame {
+    if ((self = [super initWithFrame:frame])) { [self commonInit]; }
+    return self;
+}
+- (void)setDate:(NSDate *)date { _date = date; [self reload]; }
+- (void)commonInit {
+    self.clipsToBounds = YES;
+    self.circleRatio = 0.9;
+    self.dotRatio = 1.0 / 9.0;
+    self.axSquare = [UIView new];
+    self.axSquare.hidden = YES;
+    self.axSquare.layer.borderWidth = 2;
+    self.axSquare.layer.cornerRadius = 2;
+    [self addSubview:self.axSquare];
+    self.axCircle = [UIView new];
+    self.axCircle.hidden = YES;
+    [self addSubview:self.axCircle];
+    self.axDotsContainer = [UIView new];
+    self.axDotsContainer.hidden = YES;
+    self.axDots = [NSMutableArray array];
+    [self addSubview:self.axDotsContainer];
+    self.axLabel = [UILabel new];
+    self.axLabel.textAlignment = NSTextAlignmentCenter;
+    self.axLabel.font = [UIFont systemFontOfSize:[UIFont systemFontSize]];
+    [self addSubview:self.axLabel];
+    [self addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(axDidTouch)]];
+    self.isAccessibilityElement = YES;
+    self.accessibilityTraits = UIAccessibilityTraitButton;
+}
+- (UIView *)squareView { return self.axSquare; }
+- (UIView *)circleView { return self.axCircle; }
+- (UILabel *)textLabel { return self.axLabel; }
+- (void)axDidTouch { [self.owner didTouchDayView:self]; }
+- (void)reload {
+    NSDateFormatter *formatter = [NSDateFormatter new];
+    formatter.dateFormat = @"dd";
+    self.axLabel.text = [formatter stringFromDate:self.date];
+    self.accessibilityLabel = [NSDateFormatter localizedStringFromDate:self.date dateStyle:NSDateFormatterFullStyle timeStyle:NSDateFormatterNoStyle];
+    [self.owner prepareDayView:self];
+}
+- (void)setDotViewColors:(NSArray<UIColor *> *)colors {
+    for (UIView *dot in self.axDots) { [dot removeFromSuperview]; }
+    [self.axDots removeAllObjects];
+    for (UIColor *color in [colors subarrayWithRange:NSMakeRange(0, MIN(colors.count, 4))]) {
+        UIView *dot = [UIView new];
+        dot.backgroundColor = color;
+        [self.axDotsContainer addSubview:dot];
+        [self.axDots addObject:dot];
+    }
+    self.axDotsContainer.hidden = self.axDots.count == 0;
+    [self setNeedsLayout];
+}
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CGFloat size = MIN(CGRectGetWidth(self.bounds), CGRectGetHeight(self.bounds));
+    CGPoint center = CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds) - 5);
+    CGFloat square = MAX(0, round(size * 0.9) - 10);
+    self.axSquare.frame = CGRectMake(0, 0, square, square);
+    self.axSquare.center = center;
+    CGFloat circle = MAX(0, round(size * self.circleRatio - 1));
+    self.axCircle.frame = CGRectMake(0, 0, circle, circle);
+    self.axCircle.center = center;
+    self.axCircle.layer.cornerRadius = circle / 2;
+    self.axLabel.frame = self.bounds;
+    self.axLabel.center = center;
+    CGFloat dotSize = MAX(0, round(size * self.dotRatio));
+    CGFloat spacing = dotSize * 1.3;
+    self.axDotsContainer.frame = CGRectMake(center.x - self.axDots.count * spacing / 2, center.y + size * 0.27, self.axDots.count * spacing, dotSize);
+    for (NSUInteger i = 0; i < self.axDots.count; i++) {
+        UIView *dot = self.axDots[i];
+        dot.frame = CGRectMake(i * spacing, 0, dotSize, dotSize);
+        dot.layer.cornerRadius = dotSize / 2;
+    }
+}
+@end
+
+@interface AXCalendarGridView : UIView
+@property (nonatomic, strong) NSCalendar *calendar;
+@property (nonatomic, weak) AXOverviewViewController *owner;
+@property (nonatomic) BOOL weekModeEnabled;
+@property (nonatomic, strong) NSDate *date;
+@property (nonatomic, strong) NSDate *visibleDate;
+@property (nonatomic, strong) AXCalendarWeekdayHeader *weekdayHeader;
+@property (nonatomic, strong) NSMutableArray<AXCalendarDayCell *> *dayCells;
+@end
+
+@implementation AXCalendarGridView
+- (instancetype)initWithFrame:(CGRect)frame {
+    if ((self = [super initWithFrame:frame])) { [self commonInit]; }
+    return self;
+}
+- (void)commonInit {
+    self.clipsToBounds = YES;
+    self.weekdayHeader = [AXCalendarWeekdayHeader new];
+    [self addSubview:self.weekdayHeader];
+    self.dayCells = [NSMutableArray arrayWithCapacity:42];
+    UISwipeGestureRecognizer *next = [[UISwipeGestureRecognizer alloc] initWithTarget:self action:@selector(swipePage:)];
+    next.direction = UISwipeGestureRecognizerDirectionLeft;
+    [self addGestureRecognizer:next];
+    UISwipeGestureRecognizer *previous = [[UISwipeGestureRecognizer alloc] initWithTarget:self action:@selector(swipePage:)];
+    previous.direction = UISwipeGestureRecognizerDirectionRight;
+    [self addGestureRecognizer:previous];
+}
+- (NSDate *)date { return self.visibleDate; }
+- (void)setDate:(NSDate *)date {
+    if (!date || !self.calendar) { self.visibleDate = date; return; }
+    self.visibleDate = date;
+    NSCalendar *calendar = self.calendar;
+    self.weekdayHeader.calendar = calendar;
+    [self.weekdayHeader reload];
+    if (!self.dayCells.count) {
+        for (NSInteger i = 0; i < 42; i++) {
+            AXCalendarDayCell *cell = [AXCalendarDayCell new];
+            cell.owner = self.owner;
+            [self.dayCells addObject:cell];
+            [self addSubview:cell];
+        }
+    }
+    NSDate *first = date;
+    if (!self.weekModeEnabled) {
+        NSDateComponents *components = [calendar components:NSCalendarUnitYear | NSCalendarUnitMonth fromDate:date];
+        components.day = 1;
+        first = [calendar dateFromComponents:components];
+    }
+    NSDate *weekStart = nil;
+    [calendar rangeOfUnit:NSCalendarUnitWeekOfYear startDate:&weekStart interval:NULL forDate:first];
+    NSUInteger count = self.weekModeEnabled ? 7 : 42;
+    for (NSUInteger i = 0; i < self.dayCells.count; i++) {
+        AXCalendarDayCell *cell = self.dayCells[i];
+        cell.hidden = i >= count;
+        if (i < count) {
+            cell.date = [calendar dateByAddingUnit:NSCalendarUnitDay value:i toDate:weekStart options:0];
+        }
+    }
+    [self setNeedsLayout];
+}
+- (void)layoutSubviews {
+    CGFloat width = CGRectGetWidth(self.bounds) / 7.0;
+    NSUInteger rows = self.weekModeEnabled ? 1 : 6;
+    CGFloat height = CGRectGetHeight(self.bounds) / (rows + 1);
+    self.weekdayHeader.frame = CGRectMake(0, 0, CGRectGetWidth(self.bounds), height);
+    for (NSUInteger i = 0; i < self.dayCells.count; i++) {
+        self.dayCells[i].frame = CGRectMake((i % 7) * width, (1 + i / 7) * height, width, height);
+    }
+}
+- (void)loadPreviousPage { [self movePage:-1]; }
+- (void)loadNextPage { [self movePage:1]; }
+- (void)loadPreviousPageWithInAnimation { [self loadPreviousPage]; }
+- (void)loadNextPageWithInAnimation { [self loadNextPage]; }
+- (void)movePage:(NSInteger)direction {
+    NSCalendarUnit unit = self.weekModeEnabled ? NSCalendarUnitWeekOfYear : NSCalendarUnitMonth;
+    NSDate *date = [self.calendar dateByAddingUnit:unit value:direction toDate:self.date options:0];
+    if (date) { self.date = date; }
+}
+- (void)swipePage:(UISwipeGestureRecognizer *)gesture {
+    BOOL next = gesture.direction == UISwipeGestureRecognizerDirectionLeft;
+    [self movePage:next ? 1 : -1];
+    [self.owner calendarDidSwipeToDate:self.date];
+}
+@end
+
 @interface AXOverviewViewController ()
-@property (strong, nonatomic) JTCalendarMenuView *calendarMenuView;
-@property (strong, nonatomic) JTHorizontalCalendarView *calendarContentView;
-@property (strong, nonatomic) JTCalendarManager *calendarManager;
+@property (strong, nonatomic) UILabel *calendarMenuView;
+@property (strong, nonatomic) AXCalendarGridView *calendarContentView;
+@property (strong, nonatomic) NSCalendar *displayCalendar;
 @property (strong, nonatomic) NSLayoutConstraint *calendarContentViewHeightConstraint;
 
 @property (strong, nonatomic) UIView *containerView;
@@ -76,6 +290,9 @@
     self.aXTimeLineViewController = [AXTimeLineViewController new];
 
     self.loadingPage = NO;
+    self.displayCalendar = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
+    self.displayCalendar.timeZone = [NSTimeZone localTimeZone];
+    self.displayCalendar.locale = [NSLocale currentLocale];
     
     self.fromUserSettingsWorkingWeekArray = [[SettingsManager new] workingWeek];
 
@@ -145,9 +362,17 @@
 #pragma mark - setup methods
 
 - (void)setupViewsAndConstraints {
-    self.calendarMenuView = [JTCalendarMenuView new];
-    self.calendarContentView = [JTHorizontalCalendarView new];
-    self.calendarContentView.delegate = self;
+    self.calendarMenuView = [UILabel new];
+    self.calendarMenuView.textAlignment = NSTextAlignmentCenter;
+    self.calendarMenuView.userInteractionEnabled = YES;
+    self.calendarContentView = [AXCalendarGridView new];
+    self.calendarContentView.owner = self;
+    self.calendarContentView.calendar = self.displayCalendar;
+    for (NSNumber *direction in @[@(UISwipeGestureRecognizerDirectionLeft), @(UISwipeGestureRecognizerDirectionRight)]) {
+        UISwipeGestureRecognizer *swipe = [[UISwipeGestureRecognizer alloc] initWithTarget:self.calendarContentView action:@selector(swipePage:)];
+        swipe.direction = direction.unsignedIntegerValue;
+        [self.calendarMenuView addGestureRecognizer:swipe];
+    }
     self.containerView = [UIView new];
     
     [self.view addSubview:_calendarMenuView];
@@ -175,13 +400,6 @@
 }
 
 - (void)setupCalendManager {
-    self.calendarManager = [JTCalendarManager new];
-    self.calendarManager.delegate = self;
-    
-    
-    [self.calendarManager setMenuView:self.calendarMenuView];
-    [self.calendarManager setContentView:self.calendarContentView];
-    [self.calendarManager setDate:self.selectedDateViewModel.currentlySelectedDate];
     [self selectDate:self.selectedDateViewModel.currentlySelectedDate];
 }
 
@@ -191,9 +409,11 @@
     UIBarButtonItem *sideMenuButton = [[UIBarButtonItem alloc] initWithImage:[UIImage imageNamed:@"filter"] style:UIBarButtonItemStylePlain target:self action:@selector(showSideMenu)];
     
     UIBarButtonItem *todayButton = [[UIBarButtonItem alloc] initWithTitle:NSLS_TODAY style:UIBarButtonItemStylePlain target:self action:@selector(today)];
+    [todayButton setTitleTextAttributes:@{NSForegroundColorAttributeName: [UIColor blackColor]} forState:UIControlStateNormal];
     self.navigationItem.leftBarButtonItems = @[sideMenuButton, todayButton];
     
     self.switchViewButton = [[UIBarButtonItem alloc] initWithImage:self.weekImage style:UIBarButtonItemStylePlain target:self action:@selector(switchView)];
+    self.switchViewButton.accessibilityLabel = NSLocalizedString(@"calendar_show_week", nil);
     self.addButton = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self action:@selector(insertNewObject)];
     self.navigationItem.rightBarButtonItems = @[self.addButton, self.switchViewButton];
 }
@@ -201,16 +421,18 @@
 #pragma mark - barbuttonitem methods
 
 - (void)switchView {
-    self.calendarManager.settings.weekModeEnabled = !self.calendarManager.settings.weekModeEnabled;
-//    [self.calendarManager reload];
+    self.calendarContentView.weekModeEnabled = !self.calendarContentView.weekModeEnabled;
+
     [self selectDate:self.selectedDateViewModel.currentlySelectedDate];
 
     CGFloat newHeight = 300;
-    if(self.calendarManager.settings.weekModeEnabled){
+    if(self.calendarContentView.weekModeEnabled){
         newHeight = 86;
         [self.switchViewButton setImage:self.monthImage];
+        self.switchViewButton.accessibilityLabel = NSLocalizedString(@"calendar_show_month", nil);
     } else {
         [self.switchViewButton setImage:self.weekImage];
+        self.switchViewButton.accessibilityLabel = NSLocalizedString(@"calendar_show_week", nil);
     }
     self.calendarContentViewHeightConstraint.constant = newHeight;
     [self.view layoutIfNeeded];
@@ -244,7 +466,7 @@
 #pragma mark - CalendarManager delegate
 
 - (void)handleLongPress:(UILongPressGestureRecognizer *)gesture {
-    JTCalendarDayView* dayView = (JTCalendarDayView*)gesture.view;
+    AXCalendarDayCell *dayView = (AXCalendarDayCell *)gesture.view;
     NSDate *pressedDate = dayView.date;
 
     NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
@@ -276,29 +498,7 @@
             NSDate *selectedDate = self.selectedDateViewModel.currentlySelectedDate;
             
             os_log(OS_LOG_DEFAULT, " selected Date %@ ",[formatter stringFromDate: selectedDate]);
-            NSDate *minDate;
-            NSDate *maxDate;
-            if( [pressedDate timeIntervalSinceDate:selectedDate] > 0 ) {
-                minDate = selectedDate;
-                maxDate = pressedDate;
-            }else{
-                minDate = pressedDate;
-                maxDate = selectedDate;
-            }
-            
-            [self.curDaySelectionArray addObject:minDate];
-            
-            // minDate and maxDate represent your date range
-            NSCalendar *gregorianCalendar = [[NSCalendar alloc] initWithCalendarIdentifier: NSCalendarIdentifierGregorian];
-            NSDateComponents *days = [[NSDateComponents alloc] init];
-            NSInteger dayCount = 0;
-            while ( TRUE ) {
-                [days setDay: ++dayCount];
-                NSDate *date = [gregorianCalendar dateByAddingComponents: days toDate: minDate options: 0];
-                if ( [date compare: maxDate] == NSOrderedDescending )
-                    break;
-                [self.curDaySelectionArray  addObject:date];
-            }
+            [self.curDaySelectionArray addObjectsFromArray:[self datesFromDate:selectedDate throughDate:pressedDate]];
             [self showDayArrayTypeChooserAlert];
         }
     }
@@ -322,16 +522,40 @@
 }
 
 
+// Calendar arithmetic keeps ranges inclusive across month boundaries and clock changes.
+- (NSArray<NSDate *> *)datesFromDate:(NSDate *)firstDate throughDate:(NSDate *)secondDate {
+    NSDate *firstDay = [self.displayCalendar startOfDayForDate:firstDate];
+    NSDate *secondDay = [self.displayCalendar startOfDayForDate:secondDate];
+    NSDate *start = [firstDay compare:secondDay] == NSOrderedDescending ? secondDay : firstDay;
+    NSDate *end = [firstDay compare:secondDay] == NSOrderedDescending ? firstDay : secondDay;
+    NSMutableArray<NSDate *> *dates = [NSMutableArray array];
+    for (NSDate *date = start; date && [self.displayCalendar compareDate:date toDate:end toUnitGranularity:NSCalendarUnitDay] != NSOrderedDescending;
+         date = [self.displayCalendar dateByAddingUnit:NSCalendarUnitDay value:1 toDate:date options:0]) {
+        [dates addObject:date];
+    }
+    return dates;
+}
+
 // Customize the appearance of dayView
-- (void)calendar:(JTCalendarManager *)calendar prepareDayView:(JTCalendarDayView *)dayView {
-    // resetting
-    //let longPressRecognizer = UILongPressGestureRecognizer(target: dayView, action: "longPressed:")
-    
-    UILongPressGestureRecognizer *longPress = [[UILongPressGestureRecognizer alloc]
-                                               initWithTarget:self
-                                               action:@selector(handleLongPress:)];
-    longPress.minimumPressDuration = 0.45;
-    [dayView addGestureRecognizer:longPress];
+- (void)prepareDayView:(AXCalendarDayCell *)dayView {
+    // Day views are reused and prepared repeatedly when the calendar reloads.
+    // Keep exactly one range-selection recognizer on each view.
+    NSString *recognizerName = @"com.aximilate.axtimes.calendar.rangeSelection";
+    BOOL hasRangeSelection = NO;
+    for (UIGestureRecognizer *recognizer in dayView.gestureRecognizers) {
+        if ([recognizer.name isEqualToString:recognizerName]) {
+            hasRangeSelection = YES;
+            break;
+        }
+    }
+    if (!hasRangeSelection) {
+        UILongPressGestureRecognizer *longPress = [[UILongPressGestureRecognizer alloc]
+                                                   initWithTarget:self
+                                                   action:@selector(handleLongPress:)];
+        longPress.name = recognizerName;
+        longPress.minimumPressDuration = 0.45;
+        [dayView addGestureRecognizer:longPress];
+    }
 
 
     dayView.squareView.hidden = YES;
@@ -343,8 +567,8 @@
     dayView.textLabel.textColor = [UIColor blackColor];
 
     // Today and in current month
-    if ([self.calendarManager.dateHelper date:[NSDate date] isTheSameDayThan:dayView.date] &&
-        [self.calendarManager.dateHelper date:self.calendarContentView.date isTheSameMonthThan:dayView.date]) {
+    if ([self.displayCalendar isDate:[NSDate date] inSameDayAsDate:dayView.date] &&
+        [self.displayCalendar isDate:self.calendarContentView.date equalToDate:dayView.date toUnitGranularity:NSCalendarUnitMonth]) {
         dayView.circleRatio = 0.55;
         dayView.circleView.hidden = NO;
         dayView.circleView.backgroundColor = C_TODAY;
@@ -352,7 +576,7 @@
 
         // special case if today is also selected
         if (self.selectedDateViewModel.currentlySelectedDate &&
-            [self.calendarManager.dateHelper date:self.selectedDateViewModel.currentlySelectedDate isTheSameDayThan:dayView.date]) {
+            [self.displayCalendar isDate:self.selectedDateViewModel.currentlySelectedDate inSameDayAsDate:dayView.date]) {
             dayView.squareView.layer.borderColor = [C_SELECTEDDATE CGColor];
             dayView.squareView.layer.backgroundColor = [[UIColor clearColor] CGColor];
             dayView.squareView.hidden = NO;
@@ -362,14 +586,14 @@
     }
     // Selected date
     else if (self.selectedDateViewModel.currentlySelectedDate &&
-             [self.calendarManager.dateHelper date:self.selectedDateViewModel.currentlySelectedDate isTheSameDayThan:dayView.date]) {
+             [self.displayCalendar isDate:self.selectedDateViewModel.currentlySelectedDate inSameDayAsDate:dayView.date]) {
         dayView.squareView.layer.borderColor = [C_SELECTEDDATE CGColor];
         dayView.squareView.layer.backgroundColor = [[UIColor clearColor] CGColor];
         dayView.squareView.hidden = NO;
     }
 
     // Other month RETURN
-    if (![self.calendarManager.dateHelper date:self.calendarContentView.date isTheSameMonthThan:dayView.date]) {
+    if (![self.displayCalendar isDate:self.calendarContentView.date equalToDate:dayView.date toUnitGranularity:NSCalendarUnitMonth]) {
         dayView.textLabel.textColor = C_NEXTMONTH;
         return;
     }
@@ -404,52 +628,17 @@
     }
 }
 
-- (void)calendar:(JTCalendarManager *)calendar didTouchDayView:(JTCalendarDayView *)dayView {
-    NSDate *currentDate = self.calendarContentView.date;
-    NSDate *selectedDate = dayView.date;
-    
-    BOOL otherMonth = ![self.calendarManager.dateHelper date:currentDate isTheSameMonthThan:selectedDate];
-    
-    // Animation for the circleView
-    // dayView.circleView.transform = CGAffineTransformScale(CGAffineTransformIdentity, 0.1, 0.1);
-    
-    if (otherMonth) {
-        [UIView transitionWithView:dayView
-                          duration:.25
-                           options:0
-                        animations:^{
-                            // dayView.circleView.transform = CGAffineTransformIdentity;
-                            
-                            // Load the previous or next page if touch a day from another month
-                            //                            if (otherMonth) {
-                            if ([currentDate compare:selectedDate] == NSOrderedAscending) {
-                                [self.calendarContentView loadNextPageWithInAnimation];
-                            } else {
-                                [self.calendarContentView loadPreviousPageWithInAnimation];
-                            }
-                            //                            }
-                        } completion:^(BOOL finished) {
-                            [self selectDate:selectedDate];
-                        }];
-    } else {
-        [self selectDate:selectedDate];
+- (void)didTouchDayView:(AXCalendarDayCell *)dayView {
+    [self selectDate:dayView.date];
+}
+
+- (void)calendarDidSwipeToDate:(NSDate *)date {
+    if (!self.calendarContentView.weekModeEnabled) {
+        NSDateComponents *components = [self.displayCalendar components:NSCalendarUnitYear | NSCalendarUnitMonth fromDate:date];
+        components.day = 1;
+        date = [self.displayCalendar dateFromComponents:components];
     }
-}
-
-- (void)calendarDidLoadNextPage:(JTCalendarManager *)calendar {
-    self.loadingPage = YES;
-}
-
-- (void)calendarDidLoadPreviousPage:(JTCalendarManager *)calendar {
-    self.loadingPage = YES;
-}
-
-- (void)calendar:(JTCalendarManager *)calendar prepareMenuItemView:(UIView *)menuItemView date:(NSDate *)date {
-    UILabel *label;
-    if ([menuItemView isKindOfClass:[UILabel class]]) {
-        label = (UILabel *)menuItemView;
-        label.text = [[NSDateFormatter formatter_Month_Year_Static:YES] stringFromDate:date];
-    }
+    [self selectDate:date];
 }
 
 #pragma mark - private methods
@@ -511,15 +700,9 @@
 - (void)selectDate:(NSDate *)date {
     self.selectedDateViewModel.currentlySelectedDate = date;
     [self tryToEnableAddButton];
-    self.calendarManager.date = self.selectedDateViewModel.currentlySelectedDate;
-
-//    if (!self.calendarManager.settings.weekModeEnabled) { // TODO enable later 
-        [self displayDayEntriesListWithDate:date];
-//    } else {
-//        [self displayTimeLineViewController:date];
-//    }
-    
-    [self.calendarManager reload];
+    self.calendarContentView.date = date;
+    self.calendarMenuView.text = [[NSDateFormatter formatter_Month_Year_Static:YES] stringFromDate:date];
+    [self displayDayEntriesListWithDate:date];
 }
 
 - (BOOL)haveDayEntryForDate:(NSDate *)date {
@@ -627,19 +810,6 @@
         return [section objects][0];
     }
     return nil;
-}
-
-- (void)scrollViewDidEndDecelerating:(UIScrollView *)scrollView {
-    if (self.loadingPage) {
-        NSDateComponents *components = [[NSCalendar defaultCalendar_Static:YES]
-                                        components:CALENDARUNITCOMPONENTS
-                                        fromDate:self.calendarManager.date];
-        components.day = 1;
-        NSDate *selectDate = [[NSCalendar defaultCalendar_Static:YES]
-                              dateFromComponents:components];
-        [self selectDate:selectDate];
-        self.loadingPage = NO;
-    }
 }
 
 - (void)tryToEnableAddButton {

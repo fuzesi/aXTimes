@@ -292,3 +292,6 @@
 
 "watch_connection_unconfirmed" = "Verbindung nicht bestätigt";
 "watch_connection_unconfirmed_message" = "Das iPhone hat die Anfrage nicht bestätigt. Prüfe die Verbindung und öffne die Watch-App erneut, um den Status zu aktualisieren.";
+
+"calendar_show_week" = "Wochenansicht anzeigen";
+"calendar_show_month" = "Monatsansicht anzeigen";
