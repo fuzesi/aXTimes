@@ -20,7 +20,6 @@
 #import "AXSummaryRegularTableViewCell.h"
 #import "UIViewController+RESideMenu.h"
 #import "RESideMenu.h"
-#import "SKSTableViewCellIndicator.h"
 #import "NSDateFormatter+AXDateFormatters.h"
 #import "NSCalendar+AXNSCalendarCategory.h"
 #import "NSDate+AXNSDateCategory.h"
@@ -568,18 +567,6 @@ static NSString *dayTypesSummaryCellString = @"DayTypesSummaryTableViewCell";
         return cell;
     }
 }
-
-//- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath
-//{
-//    NSLog(@"Section: %d, Row:%d, Subrow:%d", indexPath.section, indexPath.row, indexPath.subRow);
-//    
-//}
-//
-//- (void)tableView:(SKSTableView *)tableView didSelectSubRowAtIndexPath:(NSIndexPath *)indexPath
-//{
-//    NSLog(@"Section: %d, Row:%d, Subrow:%d", indexPath.section, indexPath.row, indexPath.subRow);
-//    
-//}
 
 //- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
 //    if (indexPath.section == 2) {

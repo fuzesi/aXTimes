@@ -166,7 +166,6 @@
 		DA7971B118B10C9E007645AD /* AXWorkingWeekTableViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = DA7971B018B10C9E007645AD /* AXWorkingWeekTableViewController.m */; };
 		DA7E04791D5DC8A300AA2ADE /* AXDisplaySubProjectTableViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = DA7E04781D5DC8A300AA2ADE /* AXDisplaySubProjectTableViewController.m */; };
 		DA7FE1C31A7E644D00171110 /* AXDefaultPauseTableViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = DA7FE1C21A7E644D00171110 /* AXDefaultPauseTableViewController.m */; };
-		DA7FFF691D4E91E900D40501 /* SKSIndexPath.m in Sources */ = {isa = PBXBuildFile; fileRef = DA7FFF681D4E91E900D40501 /* SKSIndexPath.m */; };
 		DA802BFF1E3906D2007FC5A7 /* DateFormatter+Helper.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA802BFE1E3906D2007FC5A7 /* DateFormatter+Helper.swift */; };
 		DA802C011E3912F3007FC5A7 /* NumberFormatter+Helper.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA802C001E3912F3007FC5A7 /* NumberFormatter+Helper.swift */; };
 		DA82432E1D19492500F98AED /* AXClientSelectionTableViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = DA82432D1D19492500F98AED /* AXClientSelectionTableViewController.m */; };
@@ -199,8 +198,6 @@
 		DA9342FC1E5455B50024B517 /* Date+Comparison.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA20F4681DD23D0900E9E1C8 /* Date+Comparison.swift */; };
 		DA96285C1CE237600065CD98 /* expandableImage.png in Resources */ = {isa = PBXBuildFile; fileRef = DA9628541CE237600065CD98 /* expandableImage.png */; };
 		DA96285D1CE237600065CD98 /* expandableImage@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = DA9628551CE237600065CD98 /* expandableImage@2x.png */; };
-		DA96285E1CE237600065CD98 /* SKSTableView.m in Sources */ = {isa = PBXBuildFile; fileRef = DA9628571CE237600065CD98 /* SKSTableView.m */; };
-		DA96285F1CE237600065CD98 /* SKSTableViewCell.m in Sources */ = {isa = PBXBuildFile; fileRef = DA9628591CE237600065CD98 /* SKSTableViewCell.m */; };
 		DA9628601CE237600065CD98 /* SKSTableViewCellIndicator.m in Sources */ = {isa = PBXBuildFile; fileRef = DA96285B1CE237600065CD98 /* SKSTableViewCellIndicator.m */; };
 		DA97F7D11EAC13FA00E11DB1 /* ValueTransformer+Helper.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA97F7D01EAC13FA00E11DB1 /* ValueTransformer+Helper.swift */; };
 		DA984D021DCB858700600A6D /* Project+Calculations.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA984D011DCB858700600A6D /* Project+Calculations.swift */; };
@@ -680,8 +677,6 @@
 		DA7E04781D5DC8A300AA2ADE /* AXDisplaySubProjectTableViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = AXDisplaySubProjectTableViewController.m; sourceTree = "<group>"; };
 		DA7FE1C11A7E644D00171110 /* AXDefaultPauseTableViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = AXDefaultPauseTableViewController.h; path = ../ViewControllers/AXDefaultPauseTableViewController.h; sourceTree = "<group>"; };
 		DA7FE1C21A7E644D00171110 /* AXDefaultPauseTableViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = AXDefaultPauseTableViewController.m; path = ../ViewControllers/AXDefaultPauseTableViewController.m; sourceTree = "<group>"; };
-		DA7FFF671D4E91E900D40501 /* SKSIndexPath.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SKSIndexPath.h; sourceTree = "<group>"; };
-		DA7FFF681D4E91E900D40501 /* SKSIndexPath.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SKSIndexPath.m; sourceTree = "<group>"; };
 		DA802BFE1E3906D2007FC5A7 /* DateFormatter+Helper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "DateFormatter+Helper.swift"; sourceTree = "<group>"; };
 		DA802C001E3912F3007FC5A7 /* NumberFormatter+Helper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = "NumberFormatter+Helper.swift"; path = "../aXTimes/Categories/NumberFormatter+Helper.swift"; sourceTree = "<group>"; };
 		DA82432C1D19492500F98AED /* AXClientSelectionTableViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AXClientSelectionTableViewController.h; sourceTree = "<group>"; };
@@ -720,10 +715,6 @@
 		DA92D88A1E4DD21E000A6B21 /* SettingsManager+ColorRotation.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "SettingsManager+ColorRotation.swift"; sourceTree = "<group>"; };
 		DA9628541CE237600065CD98 /* expandableImage.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = expandableImage.png; sourceTree = "<group>"; };
 		DA9628551CE237600065CD98 /* expandableImage@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "expandableImage@2x.png"; sourceTree = "<group>"; };
-		DA9628561CE237600065CD98 /* SKSTableView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SKSTableView.h; sourceTree = "<group>"; };
-		DA9628571CE237600065CD98 /* SKSTableView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SKSTableView.m; sourceTree = "<group>"; };
-		DA9628581CE237600065CD98 /* SKSTableViewCell.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SKSTableViewCell.h; sourceTree = "<group>"; };
-		DA9628591CE237600065CD98 /* SKSTableViewCell.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SKSTableViewCell.m; sourceTree = "<group>"; };
 		DA96285A1CE237600065CD98 /* SKSTableViewCellIndicator.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SKSTableViewCellIndicator.h; sourceTree = "<group>"; };
 		DA96285B1CE237600065CD98 /* SKSTableViewCellIndicator.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SKSTableViewCellIndicator.m; sourceTree = "<group>"; };
 		DA97F7D01EAC13FA00E11DB1 /* ValueTransformer+Helper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = "ValueTransformer+Helper.swift"; path = "../ValueTransformer+Helper.swift"; sourceTree = "<group>"; };
@@ -1657,18 +1648,12 @@
 			children = (
 				DA9628541CE237600065CD98 /* expandableImage.png */,
 				DA9628551CE237600065CD98 /* expandableImage@2x.png */,
-				DA9628561CE237600065CD98 /* SKSTableView.h */,
-				DA9628571CE237600065CD98 /* SKSTableView.m */,
 				DA2FB3C01D302D560058B40F /* SKSTableViewCellProtocol.h */,
 				DA2FB3BD1D2F15F30058B40F /* SKSTableViewCellMulti.h */,
 				DA2FB3BE1D2F15F30058B40F /* SKSTableViewCellMulti.m */,
 				DA2FB3BB1D2F13730058B40F /* SKSTableViewCellMulti.xib */,
-				DA9628581CE237600065CD98 /* SKSTableViewCell.h */,
-				DA9628591CE237600065CD98 /* SKSTableViewCell.m */,
 				DA96285A1CE237600065CD98 /* SKSTableViewCellIndicator.h */,
 				DA96285B1CE237600065CD98 /* SKSTableViewCellIndicator.m */,
-				DA7FFF671D4E91E900D40501 /* SKSIndexPath.h */,
-				DA7FFF681D4E91E900D40501 /* SKSIndexPath.m */,
 			);
 			name = SKSTableView;
 			sourceTree = "<group>";
@@ -2178,7 +2163,6 @@
 				DA9B70E81EA009DC0079EB89 /* Pause+CoreDataClass.swift in Sources */,
 				DA4F57BE1E81E93E00DD7B92 /* Dictionary+Helper.swift in Sources */,
 				DA3EF5BA172C291E0063861E /* AXAppDelegate.m in Sources */,
-				DA96285F1CE237600065CD98 /* SKSTableViewCell.m in Sources */,
 				DA20F46D1DD2713400E9E1C8 /* Calendar+Helper.swift in Sources */,
 				DADFC2F117495DF700242F90 /* AXPauseViewController.m in Sources */,
 				DA1EA61B1EB27F1700BFC3C9 /* DataManagementTableViewController.swift in Sources */,
@@ -2237,7 +2221,6 @@
 				DA8D34511D7722F200D4D6B0 /* NSNumberFormatter+AXNSNumberFormatterCategory.m in Sources */,
 				DA4E9A741BC056B800EF93F9 /* AXLeftMenuViewController.m in Sources */,
 				DA9DB0EE1E9F8DEA0042E831 /* DefaultPauseSetting+CoreDataClass.swift in Sources */,
-				DA96285E1CE237600065CD98 /* SKSTableView.m in Sources */,
 				DA9E342518F3F53A0018191E /* AXSummaryDisplayInformation.m in Sources */,
 				DAFED80B1E3969A200A2E685 /* String+Helper.swift in Sources */,
 				DA6B77B21BBFE86400EB579C /* DefaultPauseSetting.m in Sources */,
@@ -2294,7 +2277,6 @@
 				DA63267F1CFDB598006A66CD /* UIViewController+Container.m in Sources */,
 				DA9B70F11EA017190079EB89 /* Project+CoreDataProperties.swift in Sources */,
 				DA8FEB512085503E002031B6 /* ProductCell.swift in Sources */,
-				DA7FFF691D4E91E900D40501 /* SKSIndexPath.m in Sources */,
 				DA9DB0F71E9FAE7B0042E831 /* DayEntry+Sharing.swift in Sources */,
 				DA20F46B1DD23EE300E9E1C8 /* Date+Calculation.swift in Sources */,
 				DA63263D1CFD8A50006A66CD /* AXOverviewViewController.m in Sources */,
