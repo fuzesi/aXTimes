@@ -159,6 +159,103 @@ final class UnitTest: XCTestCase {
         settingsWindow.isHidden = true
     }
 
+    func testReportHierarchyPreservesDisplayedValues() throws {
+        let context = try makeContext()
+        let parent = Project(context: context)
+        parent.name = "Parent"
+        parent.filterActive = true
+        parent.colourAsHex = "#123456"
+        let child = Project(context: context)
+        child.name = "Child"
+        child.filterActive = true
+        child.parent = parent
+        let hidden = Project(context: context)
+        hidden.name = "Filtered out"
+        hidden.filterActive = false
+        hidden.parent = parent
+        let request = NSFetchRequest<NSFetchRequestResult>(entityName: "Project")
+        request.predicate = NSPredicate(format: "parent == nil")
+        request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
+        let results = NSFetchedResultsController(fetchRequest: request, managedObjectContext: context,
+                                                 sectionNameKeyPath: nil, cacheName: nil)
+        try results.performFetch()
+        let target = AXDayTypesCalculationResult()
+        target.wholeRangeTargetDays = 1
+        target.limitedRangeTargetDays = 1
+        let parentResult = try XCTUnwrap(AXCalculation().calculationResult(forFetchedEntries: [], for: target, andProject: parent))
+        let childResult = try XCTUnwrap(AXCalculation().calculationResult(forFetchedEntries: [], for: target, andProject: child))
+        parentResult.displayInfo.netWorkingTimeHours = "12 h"
+        parentResult.displayInfo.netWorkingTimeDays = "1.5 d"
+        parentResult.displayInfo.overtimeHours = "-2 h"
+        parentResult.displayInfo.overtimeDays = "-0.25 d"
+        parentResult.displayInfo.overtimeUseColor = true
+        parentResult.displayInfo.overTimeColor = .red
+        parentResult.displayInfo.plannedWorkingTimeDays = "10"
+        parentResult.displayInfo.vacation = "2"
+        childResult.displayInfo.netWorkingTimeHours = "4 h"
+        childResult.displayInfo.netWorkingTimeDays = "0.5 d"
+        parentResult.displayInfo.averageTimePerDay = "3 h"
+        childResult.displayInfo.averageTimePerDay = "1 h"
+        parentResult.displayInfo.income = "120 EUR"
+        childResult.displayInfo.income = "40 EUR"
+        let controller = UIStoryboard(name: "MainStoryboard", bundle: nil).instantiateViewController(withIdentifier: "AXSummaryCalendarViewController")
+        controller.setValue(SelectedDateViewModel(date: Date()), forKey: "selectedDateViewModel")
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        controller.view.layoutIfNeeded()
+        controller.setValue(results, forKey: "fetchedResultsController")
+        controller.setValue(parentResult, forKey: "calculationResult")
+        controller.setValue([parent.objectID: parentResult, child.objectID: childResult], forKey: "projectResults")
+        _ = controller.perform(NSSelectorFromString("rebuildVisibleReportRows"))
+        let table = try XCTUnwrap(controller.value(forKey: "tableView") as? UITableView)
+        table.reloadData()
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.numberOfRows(inSection: 1), 4)
+        func label(_ cell: UITableViewCell?, _ key: String) -> String? {
+            (cell?.value(forKey: key) as? UILabel)?.text
+        }
+        XCTAssertEqual(label(table.cellForRow(at: IndexPath(row: 0, section: 1)), "timeRangeLabel"), "12 h")
+        XCTAssertEqual(label(table.cellForRow(at: IndexPath(row: 1, section: 1)), "timeRangeLabel"), "-2 h")
+        let overtime = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 1, section: 1))?.value(forKey: "timeRangeLabel") as? UILabel)
+        XCTAssertEqual(overtime.textColor, .red)
+        XCTAssertEqual(label(table.cellForRow(at: IndexPath(row: 0, section: 0)), "workDayLabel"), "10")
+        XCTAssertEqual(label(table.cellForRow(at: IndexPath(row: 0, section: 0)), "vacationLabel"), "2")
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 0, section: 1))
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.numberOfRows(inSection: 1), 5)
+        XCTAssertEqual(label(table.cellForRow(at: IndexPath(row: 1, section: 1)), "timeRangeLabel"), "12 h")
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 1, section: 1))
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.numberOfRows(inSection: 1), 6)
+        XCTAssertEqual(label(table.cellForRow(at: IndexPath(row: 2, section: 1)), "timeRangeLabel"), "4 h")
+        XCTAssertEqual(label(table.cellForRow(at: IndexPath(row: 2, section: 1)), "totalTimeLabel"), "0.5 d")
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 0, section: 1))
+        XCTAssertEqual(table.numberOfRows(inSection: 1), 4)
+        table.scrollToRow(at: IndexPath(row: 2, section: 1), at: .top, animated: false)
+        table.layoutIfNeeded()
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 2, section: 1))
+        table.layoutIfNeeded()
+        XCTAssertEqual(label(table.cellForRow(at: IndexPath(row: 3, section: 1)), "customDetailTextLabel"), "3 h")
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 3, section: 1))
+        table.layoutIfNeeded()
+        XCTAssertEqual(label(table.cellForRow(at: IndexPath(row: 4, section: 1)), "customDetailTextLabel"), "1 h")
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 2, section: 1))
+        XCTAssertEqual(table.numberOfRows(inSection: 1), 4)
+        table.scrollToRow(at: IndexPath(row: 3, section: 1), at: .bottom, animated: false)
+        table.layoutIfNeeded()
+        XCTAssertEqual(label(table.cellForRow(at: IndexPath(row: 3, section: 1)), "customDetailTextLabel"), "120 EUR")
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 3, section: 1))
+        table.scrollToRow(at: IndexPath(row: 4, section: 1), at: .bottom, animated: false)
+        table.layoutIfNeeded()
+        XCTAssertEqual(label(table.cellForRow(at: IndexPath(row: 4, section: 1)), "customDetailTextLabel"), "120 EUR")
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 4, section: 1))
+        table.scrollToRow(at: IndexPath(row: 5, section: 1), at: .bottom, animated: false)
+        table.layoutIfNeeded()
+        XCTAssertEqual(label(table.cellForRow(at: IndexPath(row: 5, section: 1)), "customDetailTextLabel"), "40 EUR")
+        window.isHidden = true
+    }
+
     func testProjectSummaryExpandsOnlyFilteredChildren() throws {
         let context = try makeContext()
         let parent = Project(context: context)

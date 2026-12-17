@@ -9,9 +9,8 @@
 #import <MessageUI/MessageUI.h>
 #import "AXCalendarViewControllerProtocol.h"
 #import "AXSuperCalendarViewController.h"
-#import "SKSTableView.h"
 
-@interface AXSummaryCalendarViewController : AXSuperCalendarViewController<AXCalendarViewControllerProtocol, SKSTableViewDelegate, NSFetchedResultsControllerDelegate>
+@interface AXSummaryCalendarViewController : AXSuperCalendarViewController<AXCalendarViewControllerProtocol, UITableViewDataSource, UITableViewDelegate, NSFetchedResultsControllerDelegate>
 
 @property (strong, nonatomic) SelectedDateViewModel *selectedDateViewModel;
 

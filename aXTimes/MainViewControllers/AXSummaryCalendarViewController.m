@@ -35,6 +35,17 @@ typedef NS_ENUM (NSUInteger, SegmentType) {
     SegmentTypeProjects
 };
 
+// A visible report row retains the original metric and project coordinates.
+@interface AXReportRow : NSObject
+@property (nonatomic) NSInteger section;
+@property (nonatomic) NSInteger row;
+@property (nonatomic) NSInteger subRow;
+@property (nonatomic) NSInteger subSubRow;
+@property (strong, nonatomic) NSIndexPath *indexPath;
+@end
+@implementation AXReportRow
+@end
+
 static NSString *summaryAllCellString = @"SummaryAllCell";
 static NSString *summaryRegularCellString = @"SummaryRegularCell";
 static NSString *dayTypesSummaryCellString = @"DayTypesSummaryTableViewCell";
@@ -66,15 +77,15 @@ static NSString *dayTypesSummaryCellString = @"DayTypesSummaryTableViewCell";
 @property UIEdgeInsets cellEdgeInsets;
 
 @property (nonatomic, strong) UIActivityViewController *activityViewController;
-@property (strong, nonatomic) SKSTableView *activeTableViewCenter;
+@property (strong, nonatomic) UITableView *activeTableViewCenter;
 @property (strong, nonatomic) NSLayoutConstraint *activeTableViewContraint;
 
 @property (strong, nonatomic) IBOutlet UIButton *nextButton;
 @property (strong, nonatomic) IBOutlet UIButton *previousButton;
 @property (strong, nonatomic) IBOutlet NSLayoutConstraint *tableViewConstraint;
 @property (strong, nonatomic) IBOutlet NSLayoutConstraint *tableView2Constraint;
-@property (strong, nonatomic) IBOutlet SKSTableView *tableView;
-@property (strong, nonatomic) IBOutlet SKSTableView *tableView2;
+@property (strong, nonatomic) IBOutlet UITableView *tableView;
+@property (strong, nonatomic) IBOutlet UITableView *tableView2;
 @property (strong, nonatomic) IBOutlet UILabel *headerLabel;
 @property (strong, nonatomic) IBOutlet UISegmentedControl *calendarSegmentedControl;
 @property (strong, nonatomic) IBOutlet UIView *headerView;
@@ -85,6 +96,9 @@ static NSString *dayTypesSummaryCellString = @"DayTypesSummaryTableViewCell";
 @property (strong, nonatomic) NSMutableDictionary<NSManagedObjectID *, AXSummaryCalculationResult *> *projectResults;
 
 @property (nonatomic, strong) SettingsManager *settingsManager;
+@property (nonatomic, strong) NSMutableSet<NSNumber *> *expandedMetrics;
+@property (nonatomic, strong) NSMutableSet<NSString *> *expandedReportProjects;
+@property (nonatomic, strong) NSArray<AXReportRow *> *visibleReportRows;
 
 @end
 
@@ -179,7 +193,10 @@ static NSString *dayTypesSummaryCellString = @"DayTypesSummaryTableViewCell";
     [self.tableView registerNib:dayTypesSummaryCellNib forCellReuseIdentifier:dayTypesSummaryCellString];
     [self.tableView2 registerNib:dayTypesSummaryCellNib forCellReuseIdentifier:dayTypesSummaryCellString];
 
-    self.tableView.SKSTableViewDelegate = self;
+    self.expandedMetrics = [NSMutableSet set];
+    self.expandedReportProjects = [NSMutableSet set];
+    self.tableView.dataSource = self;
+    self.tableView.delegate = self;
 
 	self.activeTableViewCenter = self.tableView;
 	self.activeTableViewContraint = self.tableViewConstraint;
@@ -233,38 +250,113 @@ static NSString *dayTypesSummaryCellString = @"DayTypesSummaryTableViewCell";
     return 2;
 }
 
+- (NSString *)projectExpansionKeyForMetric:(NSInteger)metric project:(NSInteger)project {
+    return [NSString stringWithFormat:@"%ld:%ld", (long)metric, (long)project];
+}
+
+- (AXReportRow *)reportRowForMetric:(NSInteger)metric project:(NSInteger)project child:(NSInteger)child {
+    AXReportRow *row = [AXReportRow new];
+    row.section = 1;
+    row.row = metric;
+    row.subRow = project;
+    row.subSubRow = child;
+    return row;
+}
+
+- (void)rebuildVisibleReportRows {
+    NSMutableArray<AXReportRow *> *rows = [NSMutableArray array];
+    NSArray<Project *> *projects = self.fetchedResultsController.fetchedObjects ?: @[];
+    for (NSInteger metric = 0; metric < 4; metric++) {
+        [rows addObject:[self reportRowForMetric:metric project:0 child:0]];
+        if (metric == 1 || ![self.expandedMetrics containsObject:@(metric)]) continue;
+        [projects enumerateObjectsUsingBlock:^(Project *project, NSUInteger index, BOOL *stop) {
+            NSInteger projectIndex = (NSInteger)index + 1;
+            [rows addObject:[self reportRowForMetric:metric project:projectIndex child:0]];
+            NSString *key = [self projectExpansionKeyForMetric:metric project:projectIndex];
+            if ([self.expandedReportProjects containsObject:key]) {
+                NSInteger childIndex = 0;
+                for (__unused Project *child in project.sortedSubProjectsWithFilterActivated) {
+                    [rows addObject:[self reportRowForMetric:metric project:projectIndex child:++childIndex]];
+                }
+            }
+        }];
+    }
+    self.visibleReportRows = rows;
+}
+
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    if (section == 1) {
-        // net time, overtime, average time per day, salary
-        return 4;
-    } else {
-        // alles in einer zelle: sollarbeitszeit, days off, public holiday, vacation, sickness
-        return 1;
-    }
+    if (section == 0) return 1;
+    if (!self.visibleReportRows) [self rebuildVisibleReportRows];
+    return self.visibleReportRows.count;
 }
 
-- (NSInteger)tableView:(SKSTableView *)tableView numberOfSubRowsAtSection:(NSInteger)section atRow:(NSInteger)row {
-    if (section == 1) {
-        return [self numberOfProjects];
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    AXReportRow *row;
+    if (indexPath.section == 0) {
+        row = [AXReportRow new];
+        row.section = 0;
     } else {
-        return 0;
+        row = self.visibleReportRows[indexPath.row];
     }
-}
-
-- (NSInteger)tableView:(SKSTableView *)tableView numberOfSubSubRowsAtSection:(NSInteger)section atRow:(NSInteger)row atSubRow:(NSInteger)subRow {
-    if (section == 1) {
-        if ([self.fetchedResultsController sections] == nil) {
-            return 0;
+    row.indexPath = indexPath;
+    UITableViewCell *cell;
+    if (row.subSubRow > 0) cell = [self reportSubSubRowInTable:tableView atRow:row];
+    else if (row.subRow > 0) cell = [self reportSubRowInTable:tableView atRow:row];
+    else cell = [self reportMainRowInTable:tableView atRow:row];
+    if ([cell conformsToProtocol:@protocol(SKSTableViewCellProtocol)]) {
+        UITableViewCell<SKSTableViewCellProtocol> *expandableCell = (id)cell;
+        BOOL expanded = row.subRow == 0 ? [self.expandedMetrics containsObject:@(row.row)] :
+            [self.expandedReportProjects containsObject:[self projectExpansionKeyForMetric:row.row project:row.subRow]];
+        [expandableCell setExpanded:expandableCell.isExpandable && expanded];
+        [expandableCell removeIndicatorView];
+        if (expandableCell.isExpandable) {
+            UIButton *button = [expandableCell getExpandButton];
+            button.transform = expanded ? CGAffineTransformMakeRotation(M_PI) : CGAffineTransformIdentity;
+            [button removeTarget:self action:@selector(reportExpandButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
+            [button addTarget:self action:@selector(reportExpandButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
+            if (expanded) [expandableCell addIndicatorView];
         }
-        Project *tempProject = [self.fetchedResultsController objectAtIndexPath:[NSIndexPath indexPathForRow:subRow - 1 inSection:0]];
-        
-        return [[tempProject sortedSubProjectsWithFilterActivated] count];
-    } else {
-        return 0;
     }
+    return cell;
 }
 
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(SKSIndexPath *)indexPath {
+- (void)toggleReportRowAtIndexPath:(NSIndexPath *)indexPath table:(UITableView *)tableView {
+    if (!indexPath || indexPath.section != 1 || indexPath.row >= self.visibleReportRows.count) return;
+    AXReportRow *row = self.visibleReportRows[indexPath.row];
+    UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
+    if (![cell conformsToProtocol:@protocol(SKSTableViewCellProtocol)] || ![(id<SKSTableViewCellProtocol>)cell isExpandable]) return;
+    if (row.subRow == 0) {
+        NSNumber *key = @(row.row);
+        if ([self.expandedMetrics containsObject:key]) {
+            [self.expandedMetrics removeObject:key];
+            NSString *prefix = [NSString stringWithFormat:@"%ld:", (long)row.row];
+            for (NSString *projectKey in self.expandedReportProjects.allObjects) {
+                if ([projectKey hasPrefix:prefix]) [self.expandedReportProjects removeObject:projectKey];
+            }
+        } else {
+            [self.expandedMetrics addObject:key];
+        }
+    } else if (row.subSubRow == 0) {
+        NSString *key = [self projectExpansionKeyForMetric:row.row project:row.subRow];
+        if ([self.expandedReportProjects containsObject:key]) [self.expandedReportProjects removeObject:key];
+        else [self.expandedReportProjects addObject:key];
+    }
+    [self rebuildVisibleReportRows];
+    [tableView reloadSections:[NSIndexSet indexSetWithIndex:1] withRowAnimation:UITableViewRowAnimationNone];
+}
+
+- (void)reportExpandButtonPressed:(UIButton *)button {
+    UITableView *tableView = self.activeTableViewCenter;
+    CGPoint position = [button convertPoint:CGPointZero toView:tableView];
+    [self toggleReportRowAtIndexPath:[tableView indexPathForRowAtPoint:position] table:tableView];
+}
+
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+    [tableView deselectRowAtIndexPath:indexPath animated:YES];
+    [self toggleReportRowAtIndexPath:indexPath table:tableView];
+}
+
+- (UITableViewCell *)reportMainRowInTable:(UITableView *)tableView atRow:(AXReportRow *)indexPath {
     if (indexPath.section == 1) {
         if (indexPath.row == 0 ||
             indexPath.row == 1) {
@@ -348,16 +440,7 @@ static NSString *dayTypesSummaryCellString = @"DayTypesSummaryTableViewCell";
     }
 }
 
-- (BOOL)tableView:(SKSTableView *)tableView shouldExpandSubRowsOfCellAtIndexPath:(NSIndexPath *)indexPath {
-    return NO;
-}
-
-- (BOOL)tableView:(SKSTableView *)tableView shouldExpandSubSubRowsOfCellAtSection:(NSInteger)section atRow:(NSInteger)row atSubRow:(NSInteger)subRow {
-    return NO;
-}
-
-
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForSubRowAtIndexPath:(SKSIndexPath *)indexPath {
+- (UITableViewCell *)reportSubRowInTable:(UITableView *)tableView atRow:(AXReportRow *)indexPath {
     NSIndexPath *fetchIndexPath = [NSIndexPath indexPathForRow:indexPath.subRow - 1
                                                      inSection:0];
     Project *tempProject = [self.fetchedResultsController objectAtIndexPath:fetchIndexPath];
@@ -427,7 +510,7 @@ static NSString *dayTypesSummaryCellString = @"DayTypesSummaryTableViewCell";
     }
 }
 
-- (UITableViewCell *)tableView:(SKSTableView *)tableView cellForSubSubRowAtIndexPath:(SKSIndexPath *)indexPath {
+- (UITableViewCell *)reportSubSubRowInTable:(UITableView *)tableView atRow:(AXReportRow *)indexPath {
     Project *tempProject = [self.fetchedResultsController objectAtIndexPath:[NSIndexPath indexPathForRow:indexPath.subRow - 1
                                                                                                inSection:0]];
     
@@ -835,7 +918,10 @@ static NSString *dayTypesSummaryCellString = @"DayTypesSummaryTableViewCell";
                                            withDayTypesCalculationResult:dayTypecalculationsResult];
     self.calculationResult = overAll;
     
-    [self.activeTableViewCenter refreshData];
+    [self.expandedMetrics removeAllObjects];
+    [self.expandedReportProjects removeAllObjects];
+    [self rebuildVisibleReportRows];
+    [self.activeTableViewCenter reloadData];
 }
 
 - (AXSummaryCalculationResult *)processEntriesForProject:(Project *)project
@@ -870,7 +956,7 @@ static NSString *dayTypesSummaryCellString = @"DayTypesSummaryTableViewCell";
 	}
 }
 
-- (SKSTableView *)getNonActiveTableView {
+- (UITableView *)getNonActiveTableView {
 	if (self.activeTableViewCenter == self.tableView) {
 		return self.tableView2;
 	} else {
@@ -915,7 +1001,7 @@ static NSString *dayTypesSummaryCellString = @"DayTypesSummaryTableViewCell";
 	}
 
 	CGRect finalPositionForNewTable =  self.activeTableViewCenter.frame;
-	SKSTableView *newTable = [self getNonActiveTableView];
+	UITableView *newTable = [self getNonActiveTableView];
 
 	if (forward) {
 		CGRect finalPositionForNewRightTable =  self.activeTableViewCenter.frame;
@@ -928,7 +1014,8 @@ static NSString *dayTypesSummaryCellString = @"DayTypesSummaryTableViewCell";
 		[self getConstraint:newTable].constant = applicationFrameWidth;
 
 		self.activeTableViewCenter = newTable;
-        newTable.SKSTableViewDelegate = self;
+        newTable.dataSource = self;
+        newTable.delegate = self;
 
 		[self setupWithDate:[self.calendar dateFromComponents:components]];
 
@@ -942,8 +1029,9 @@ static NSString *dayTypesSummaryCellString = @"DayTypesSummaryTableViewCell";
 			 [[self getNonActiveTableView] setFrame:finalPositonForOldTable];
 			 [self getConstraint:[self getNonActiveTableView]].constant = -applicationFrameWidth;
 		 } completion:^(BOOL finished) {
-			 SKSTableView *nonactive = [self getNonActiveTableView];
-			 nonactive.SKSTableViewDelegate = nil;
+			 UITableView *nonactive = [self getNonActiveTableView];
+			 nonactive.dataSource = nil;
+             nonactive.delegate = nil;
 			 [self.activeTableViewCenter scrollToRowAtIndexPath:[NSIndexPath indexPathForItem:0 inSection:0] atScrollPosition:UITableViewScrollPositionTop animated:NO];
 		 }];
 	} else {
@@ -957,7 +1045,8 @@ static NSString *dayTypesSummaryCellString = @"DayTypesSummaryTableViewCell";
 		[self getConstraint:newTable].constant = -applicationFrameWidth;
 
 		self.activeTableViewCenter = newTable;
-        newTable.SKSTableViewDelegate = self;
+        newTable.dataSource = self;
+        newTable.delegate = self;
 
 		[self setupWithDate:[self.calendar dateFromComponents:components]];
 
@@ -971,8 +1060,9 @@ static NSString *dayTypesSummaryCellString = @"DayTypesSummaryTableViewCell";
 			 [[self getNonActiveTableView] setFrame:finalPositonForOldTable];
 			 [self getConstraint:[self getNonActiveTableView]].constant = applicationFrameWidth;
 		 } completion:^(BOOL finished) {
-			 SKSTableView *nonactive = [self getNonActiveTableView];
-             nonactive.SKSTableViewDelegate = nil;
+			 UITableView *nonactive = [self getNonActiveTableView];
+             nonactive.dataSource = nil;
+             nonactive.delegate = nil;
 			 [self.activeTableViewCenter scrollToRowAtIndexPath:[NSIndexPath indexPathForItem:0 inSection:0] atScrollPosition:UITableViewScrollPositionTop animated:NO];
 		 }];
 	}
