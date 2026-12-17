@@ -7,10 +7,9 @@
 //
 
 #import <UIKit/UIKit.h>
-#import "SKSTableView.h"
 #import <CoreData/CoreData.h>
 
-@interface AXProjectsSummaryViewController : UIViewController<SKSTableViewDelegate>
+@interface AXProjectsSummaryViewController : UIViewController<UITableViewDataSource, UITableViewDelegate>
 
 @property (strong, nonatomic) NSFetchedResultsController *fetchedResultsController;
 - (void)reload;

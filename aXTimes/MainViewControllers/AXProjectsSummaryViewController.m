@@ -15,16 +15,26 @@ static NSString *projectSummarySubCellString = @"ProjectSummarySubTableViewCell"
 
 @interface AXProjectsSummaryViewController ()
 
-@property (strong, readwrite, nonatomic) SKSTableView *tableView;
+@property (strong, readwrite, nonatomic) UITableView *tableView;
+@property (strong, nonatomic) NSMutableSet<Project *> *expandedProjects;
+@property (strong, nonatomic) NSArray<NSDictionary *> *visibleProjectRows;
 
 @end
 
 @implementation AXProjectsSummaryViewController
 
+- (void)setFetchedResultsController:(NSFetchedResultsController *)fetchedResultsController {
+    if (_fetchedResultsController == fetchedResultsController) return;
+    _fetchedResultsController = fetchedResultsController;
+    if (self.isViewLoaded) [self reload];
+}
+
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.tableView = [[SKSTableView alloc] initWithFrame:CGRectZero
-                                                   style:UITableViewStyleGrouped];
+    self.expandedProjects = [NSMutableSet set];
+    self.tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleGrouped];
+    self.tableView.dataSource = self;
+    self.tableView.delegate = self;
 
     [self.view addSubview:self.tableView];
     self.tableView.translatesAutoresizingMaskIntoConstraints = NO;
@@ -34,7 +44,6 @@ static NSString *projectSummarySubCellString = @"ProjectSummarySubTableViewCell"
         [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         [self.tableView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor]
     ]];
-    self.tableView.SKSTableViewDelegate = self;
     self.tableView.rowHeight = UITableViewAutomaticDimension;
     self.tableView.estimatedRowHeight = 44.0;
     self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
@@ -51,6 +60,7 @@ static NSString *projectSummarySubCellString = @"ProjectSummarySubTableViewCell"
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
+    [self rebuildVisibleProjectRows];
     [self.tableView reloadData];
 }
 
@@ -60,102 +70,80 @@ static NSString *projectSummarySubCellString = @"ProjectSummarySubTableViewCell"
     return 1;
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return [self numberOfProjects];
-}
-
-- (NSInteger)tableView:(SKSTableView *)tableView numberOfSubRowsAtSection:(NSInteger)section atRow:(NSInteger)row {
-    if ([self.fetchedResultsController sections] == nil) {
-        return 0;
+- (void)rebuildVisibleProjectRows {
+    NSArray<Project *> *projects = self.fetchedResultsController.fetchedObjects ?: @[];
+    [self.expandedProjects intersectSet:[NSSet setWithArray:projects]];
+    NSMutableArray *rows = [NSMutableArray array];
+    for (Project *project in projects) {
+        [rows addObject:@{ @"project": project }];
+        if ([self.expandedProjects containsObject:project]) {
+            for (Project *child in project.sortedSubProjectsWithFilterActivated) {
+                [rows addObject:@{ @"project": child, @"parent": project }];
+            }
+        }
     }
-    Project *tempProject = [self.fetchedResultsController objectAtIndexPath:[NSIndexPath indexPathForRow:row inSection:0]];
-    
-    return [[tempProject sortedSubProjectsWithFilterActivated] count];
+    self.visibleProjectRows = rows;
 }
 
-- (NSInteger)tableView:(SKSTableView *)tableView numberOfSubSubRowsAtSection:(NSInteger)section atRow:(NSInteger)row atSubRow:(NSInteger)subRow {
-    return 0;
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+    if (!self.visibleProjectRows) [self rebuildVisibleProjectRows];
+    return self.visibleProjectRows.count;
 }
 
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(SKSIndexPath *)indexPath {
-    ProjectSummaryTableViewCell *cell = nil;
-    cell = [tableView dequeueReusableCellWithIdentifier:projectSummaryCellString
-                                           forIndexPath:indexPath.indexPath];
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    NSDictionary *row = self.visibleProjectRows[indexPath.row];
+    Project *project = row[@"project"];
+    if (row[@"parent"]) {
+        ProjectSummarySubTableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:projectSummarySubCellString forIndexPath:indexPath];
+        cell.backgroundColor = GLOBALBACKGROUNDCOLOR2;
+        [cell setExpandable:NO];
+        [cell setProject:project];
+        return cell;
+    }
+    ProjectSummaryTableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:projectSummaryCellString forIndexPath:indexPath];
     [cell setSecondaryColor:GLOBALBACKGROUNDCOLOR2];
     cell.backgroundColor = GLOBALBACKGROUNDCOLOR;
-    NSIndexPath *fetchIndexPath = [NSIndexPath indexPathForRow:indexPath.row
-                                                     inSection:0];
-    Project *parentProject = [self.fetchedResultsController objectAtIndexPath:fetchIndexPath];
-
-    if ([[parentProject sortedSubProjectsWithFilterActivated] count] > 0) {
-        [cell setExpandable:YES];
-    } else {
-        [cell setExpandable:NO];
+    BOOL expandable = project.sortedSubProjectsWithFilterActivated.count > 0;
+    [cell setExpandable:expandable];
+    [cell setExpanded:expandable && [self.expandedProjects containsObject:project]];
+    [cell removeIndicatorView];
+    if (expandable) {
+        UIButton *button = [cell getExpandButton];
+        button.transform = [cell isExpanded] ? CGAffineTransformMakeRotation(M_PI) : CGAffineTransformIdentity;
+        [button addTarget:self action:@selector(toggleExpandedProject:) forControlEvents:UIControlEventTouchUpInside];
+        if ([cell isExpanded]) [cell addIndicatorView];
     }
-    
-    [cell setProject:parentProject isProjectSubproject:NO];
-    
+    [cell setProject:project isProjectSubproject:NO];
     return cell;
 }
 
-- (BOOL)tableView:(SKSTableView *)tableView shouldExpandSubRowsOfCellAtIndexPath:(NSIndexPath *)indexPath {
-    return NO;
+- (void)toggleProjectAtIndexPath:(NSIndexPath *)indexPath {
+    if (!indexPath || indexPath.section != 0 || indexPath.row >= self.visibleProjectRows.count) return;
+    NSDictionary *row = self.visibleProjectRows[indexPath.row];
+    Project *project = row[@"project"];
+    if (row[@"parent"] || project.sortedSubProjectsWithFilterActivated.count == 0) return;
+    if ([self.expandedProjects containsObject:project]) [self.expandedProjects removeObject:project];
+    else [self.expandedProjects addObject:project];
+    [self rebuildVisibleProjectRows];
+    [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:0] withRowAnimation:UITableViewRowAnimationNone];
 }
 
-- (BOOL)tableView:(SKSTableView *)tableView shouldExpandSubSubRowsOfCellAtSection:(NSInteger)section atRow:(NSInteger)row atSubRow:(NSInteger)subRow {
-    return NO;
+- (void)toggleExpandedProject:(UIButton *)button {
+    CGPoint position = [button convertPoint:CGPointZero toView:self.tableView];
+    [self toggleProjectAtIndexPath:[self.tableView indexPathForRowAtPoint:position]];
 }
 
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForSubRowAtIndexPath:(SKSIndexPath *)indexPath {
-    /*
-    ProjectSummaryTableViewCell *cell = nil;
-    cell = [tableView dequeueReusableCellWithIdentifier:projectSummaryCellString
-                                           forIndexPath:indexPath.indexPath];
-    cell.backgroundColor = GLOBALBACKGROUNDCOLOR2;
-    NSIndexPath *fetchIndexPath = [NSIndexPath indexPathForRow:indexPath.row
-                                                     inSection:0];
-    Project *parentProject = [self.fetchedResultsController objectAtIndexPath:fetchIndexPath];
-    NSArray<Project *> *subProjects = [parentProject sortedSubProjectsWithFilterActivated];
-    Project *subProject = subProjects[indexPath.subRow - 1];
-    
-    [cell setExpandable:NO];
-
-    [cell setProject:subProject isProjectSubproject:YES];
-    
-    return cell;
-     */
-    ProjectSummarySubTableViewCell *cell = nil;
-    cell = [tableView dequeueReusableCellWithIdentifier:projectSummarySubCellString
-                                           forIndexPath:indexPath.indexPath];
-    cell.backgroundColor = GLOBALBACKGROUNDCOLOR2;
-    NSIndexPath *fetchIndexPath = [NSIndexPath indexPathForRow:indexPath.row
-                                                     inSection:0];
-    Project *parentProject = [self.fetchedResultsController objectAtIndexPath:fetchIndexPath];
-    NSArray<Project *> *subProjects = [parentProject sortedSubProjectsWithFilterActivated];
-    Project *subProject = subProjects[indexPath.subRow - 1];
-    
-    [cell setExpandable:NO];
-    
-    [cell setProject:subProject];
-    
-    return cell;
-    
-}
-
-#pragma mark - private methods
-
-- (NSUInteger)numberOfProjects {
-    if ([self.fetchedResultsController sections] == nil) {
-        return 0;
-    }
-    id <NSFetchedResultsSectionInfo> sectionInfo = [[self.fetchedResultsController sections] objectAtIndex:0];
-    return [sectionInfo numberOfObjects];
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+    [tableView deselectRowAtIndexPath:indexPath animated:YES];
+    [self toggleProjectAtIndexPath:indexPath];
 }
 
 #pragma mark - public methods
 
 - (void)reload {
-    [self.tableView refreshData];
+    [self.expandedProjects removeAllObjects];
+    [self rebuildVisibleProjectRows];
+    [self.tableView reloadData];
 }
 
 

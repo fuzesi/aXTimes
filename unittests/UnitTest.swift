@@ -159,6 +159,67 @@ final class UnitTest: XCTestCase {
         settingsWindow.isHidden = true
     }
 
+    func testProjectSummaryExpandsOnlyFilteredChildren() throws {
+        let context = try makeContext()
+        let parent = Project(context: context)
+        parent.name = "Parent"
+        parent.colourAsHex = "#123456"
+        parent.filterActive = true
+        let visible = Project(context: context)
+        visible.name = "Alpha"
+        visible.colourAsHex = "#654321"
+        visible.filterActive = true
+        visible.parent = parent
+        let hidden = Project(context: context)
+        hidden.name = "Beta"
+        hidden.filterActive = false
+        hidden.parent = parent
+        let request = NSFetchRequest<NSFetchRequestResult>(entityName: "Project")
+        request.predicate = NSPredicate(format: "parent == nil")
+        request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
+        let results = NSFetchedResultsController(fetchRequest: request, managedObjectContext: context,
+                                                 sectionNameKeyPath: nil, cacheName: nil)
+        try results.performFetch()
+        let controller = AXProjectsSummaryViewController()
+        controller.fetchedResultsController = results
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        controller.view.layoutIfNeeded()
+        let table = try XCTUnwrap(controller.value(forKey: "tableView") as? UITableView)
+        table.reloadData()
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 1)
+        let parentCell = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 0, section: 0)) as? ProjectSummaryTableViewCell)
+        XCTAssertEqual(parentCell.projectColor.backgroundColor, parent.color)
+        XCTAssertEqual(parentCell.workingTimeValueLabel.text, parent.netTimeHoursDisplayValue)
+        XCTAssertEqual(parentCell.remainingBudgetValueLabel.text, parent.remainingBudgetHoursTotalDisplayValue())
+        XCTAssertEqual(parentCell.incomeValueLabel.text, parent.incomeDisplayValue())
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 0, section: 0))
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 2)
+        let childCell = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 1, section: 0)) as? ProjectSummarySubTableViewCell)
+        XCTAssertEqual(childCell.projectName.text, visible.displayNameForTreeView())
+        XCTAssertEqual(childCell.projectColor.backgroundColor, visible.color)
+        XCTAssertEqual(childCell.workingTimeValueLabel.text, visible.netTimeHoursDisplayValue)
+        XCTAssertEqual(childCell.incomeValueLabel.text, visible.incomeDisplayValue())
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 0, section: 0))
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 1)
+        hidden.filterActive = true
+        controller.reload()
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 0, section: 0))
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 3)
+        let emptyRequest = NSFetchRequest<NSFetchRequestResult>(entityName: "Project")
+        emptyRequest.predicate = NSPredicate(format: "name == %@", "missing")
+        emptyRequest.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
+        let emptyResults = NSFetchedResultsController(fetchRequest: emptyRequest, managedObjectContext: context,
+                                                      sectionNameKeyPath: nil, cacheName: nil)
+        try emptyResults.performFetch()
+        controller.fetchedResultsController = emptyResults
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 0)
+        window.isHidden = true
+    }
+
     func testProjectFilterHierarchyAndSelection() throws {
         let context = try makeContext()
         let parent = Project(context: context)
