@@ -7,7 +7,6 @@
 //
 
 #import <UIKit/UIKit.h>
-#import "SKSTableView.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -22,7 +21,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)triggerCheckInOnProject:(Project *)project;
 @end
 
-@interface AXProjectCheckinSettingsViewController : UIViewController<UITableViewDataSource, UITableViewDelegate, NSFetchedResultsControllerDelegate, SKSTableViewDelegate>
+@interface AXProjectCheckinSettingsViewController : UIViewController<UITableViewDataSource, UITableViewDelegate, NSFetchedResultsControllerDelegate>
 
 @property (strong, nonatomic) id <AXProjectCheckinSettingsViewControllerProtocol> _Nullable projectSelectionDelegate;
 @property (strong, nonatomic) id <AXInitiateCheckInOnSpecificProjectProtocol> _Nullable checkInOnProjectDelegate;

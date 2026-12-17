@@ -11,7 +11,154 @@ private final class EmptyColorPickerModel: NSObject, ColorPickerViewModelProtoco
     func selectedIndexPath(indexPath: IndexPath) {}
 }
 
+private final class ProjectSelectionSpy: NSObject, AXProjectCheckinSettingsViewControllerProtocol {
+    var selected: Project
+    var changes: [Project] = []
+    init(_ project: Project) { selected = project }
+    func relevantProject() -> Project { selected }
+    func projectSelectionChanged(_ project: Project) { selected = project; changes.append(project) }
+    func projectStart() -> Date { Date(timeIntervalSince1970: 0) }
+    func projectEnd() -> Date { Date(timeIntervalSince1970: 4_000_000_000) }
+}
+
+private final class ProjectCheckInSpy: NSObject, AXInitiateCheckInOnSpecificProjectProtocol {
+    var checkedInProject: Project?
+    func triggerCheckIn(on project: Project) { checkedInProject = project }
+}
+
 final class UnitTest: XCTestCase {
+    func testProjectSelectionPreservesHierarchyAndSelection() throws {
+        let context = try makeContext()
+        let basic = Project(context: context)
+        basic.name = GlobalConstants.basicGlobalProjectName
+        basic.basicProject = true
+        let parent = Project(context: context)
+        parent.name = "Parent"
+        parent.colourAsHex = "#123456"
+        let childA = Project(context: context)
+        childA.name = "Alpha"
+        childA.parent = parent
+        let childB = Project(context: context)
+        childB.name = "Beta"
+        childB.parent = parent
+        let leaf = Project(context: context)
+        leaf.name = "Standalone"
+        leaf.colourAsHex = "#abc123"
+        let request = NSFetchRequest<Project>(entityName: "Project")
+        request.predicate = NSPredicate(format: "parent == nil AND name != %@", GlobalConstants.basicGlobalProjectName)
+        request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
+        let results = NSFetchedResultsController(fetchRequest: request, managedObjectContext: context,
+                                                 sectionNameKeyPath: nil, cacheName: nil)
+        try results.performFetch()
+        let spy = ProjectSelectionSpy(childB)
+        let controller = AXProjectCheckinSettingsViewController()
+        controller.projectSelectionDelegate = spy
+        controller.childContext = context
+        controller.setValue(results, forKey: "fetchedResultsController")
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        controller.view.layoutIfNeeded()
+        let table = try XCTUnwrap(controller.value(forKey: "tableView") as? UITableView)
+        table.reloadData()
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 1)
+        XCTAssertEqual(table.numberOfRows(inSection: 1), 4)
+        XCTAssertEqual(table.cellForRow(at: IndexPath(row: 1, section: 1))?.textLabel?.text, "Alpha")
+        XCTAssertEqual(table.cellForRow(at: IndexPath(row: 2, section: 1))?.textLabel?.text, "Beta")
+        XCTAssertEqual(table.cellForRow(at: IndexPath(row: 2, section: 1))?.accessoryType, .checkmark)
+        let parentCell = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 0, section: 1)))
+        let colorView = try XCTUnwrap(parentCell.value(forKey: "colorView") as? UIView)
+        XCTAssertEqual(colorView.backgroundColor, parent.color)
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 1, section: 1))
+        XCTAssertTrue(spy.selected === childA)
+        XCTAssertEqual(spy.changes.count, 1)
+        XCTAssertEqual(table.cellForRow(at: IndexPath(row: 1, section: 1))?.accessoryType, .checkmark)
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 0, section: 1))
+        XCTAssertEqual(table.numberOfRows(inSection: 1), 2)
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 0, section: 1))
+        XCTAssertEqual(table.numberOfRows(inSection: 1), 4)
+        XCTAssertEqual(table.cellForRow(at: IndexPath(row: 1, section: 1))?.accessoryType, .checkmark)
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 3, section: 1))
+        XCTAssertTrue(spy.selected === leaf)
+        XCTAssertEqual(table.cellForRow(at: IndexPath(row: 3, section: 1))?.accessoryType, .checkmark)
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 0, section: 0))
+        XCTAssertTrue(spy.selected === basic)
+        XCTAssertEqual(table.cellForRow(at: IndexPath(row: 0, section: 0))?.accessoryType, .checkmark)
+        window.isHidden = true
+
+        let checkIn = ProjectCheckInSpy()
+        let checkInController = AXProjectCheckinSettingsViewController()
+        checkInController.checkInOnProjectDelegate = checkIn
+        checkInController.childContext = context
+        checkInController.setValue(results, forKey: "fetchedResultsController")
+        let checkInWindow = UIWindow(frame: window.frame)
+        checkInWindow.rootViewController = checkInController
+        checkInWindow.makeKeyAndVisible()
+        checkInController.view.layoutIfNeeded()
+        let checkInTable = try XCTUnwrap(checkInController.value(forKey: "tableView") as? UITableView)
+        checkInTable.reloadData()
+        checkInTable.layoutIfNeeded()
+        let leafRow = checkInTable.numberOfRows(inSection: 1) - 1
+        checkInTable.delegate?.tableView?(checkInTable, didSelectRowAt: IndexPath(row: leafRow, section: 1))
+        XCTAssertNil(checkIn.checkedInProject)
+        _ = checkInController.perform(NSSelectorFromString("done"))
+        XCTAssertTrue(checkIn.checkedInProject === leaf)
+        checkInWindow.isHidden = true
+
+        let importController = AXProjectCheckinSettingsViewController()
+        importController.isOldDataImport = true
+        importController.childContext = context
+        importController.setValue(results, forKey: "fetchedResultsController")
+        let importWindow = UIWindow(frame: window.frame)
+        importWindow.rootViewController = importController
+        importWindow.makeKeyAndVisible()
+        importController.view.layoutIfNeeded()
+        let importTable = try XCTUnwrap(importController.value(forKey: "tableView") as? UITableView)
+        importTable.reloadData()
+        importTable.layoutIfNeeded()
+        let importLeafRow = importTable.numberOfRows(inSection: 1) - 1
+        importTable.delegate?.tableView?(importTable, didSelectRowAt: IndexPath(row: importLeafRow, section: 1))
+        let importedSelection = importController.perform(NSSelectorFromString("getSelectedProject"))?.takeUnretainedValue() as? Project
+        XCTAssertTrue(importedSelection === leaf)
+        importWindow.isHidden = true
+
+        let settings = SettingsManager()
+        let wasNoProject = settings.isCheckinSettingNoProject
+        let wasLastProject = settings.isCheckinSettingLastProject
+        defer {
+            settings.isCheckinSettingNoProject = false
+            settings.isCheckinSettingLastProject = false
+            settings.isCheckinSettingNoProject = wasNoProject
+            settings.isCheckinSettingLastProject = wasLastProject
+        }
+        let settingsController = AXProjectCheckinSettingsViewController()
+        settingsController.childContext = context
+        settingsController.setValue(results, forKey: "fetchedResultsController")
+        let settingsWindow = UIWindow(frame: window.frame)
+        settingsWindow.rootViewController = settingsController
+        settingsWindow.makeKeyAndVisible()
+        settingsController.view.layoutIfNeeded()
+        let settingsTable = try XCTUnwrap(settingsController.value(forKey: "tableView") as? UITableView)
+        settingsTable.reloadData()
+        settingsTable.layoutIfNeeded()
+        XCTAssertEqual(settingsTable.numberOfRows(inSection: 0), 2)
+        settingsTable.delegate?.tableView?(settingsTable, didSelectRowAt: IndexPath(row: 1, section: 0))
+        XCTAssertTrue(settings.isCheckinSettingLastProject)
+        XCTAssertFalse(settings.isCheckinSettingNoProject)
+        settingsTable.delegate?.tableView?(settingsTable, didSelectRowAt: IndexPath(row: 0, section: 0))
+        XCTAssertTrue(settings.isCheckinSettingNoProject)
+        XCTAssertFalse(settings.isCheckinSettingLastProject)
+        XCTAssertTrue(basic.defaultProject?.boolValue == true)
+        let settingsLeafRow = settingsTable.numberOfRows(inSection: 1) - 1
+        settingsTable.delegate?.tableView?(settingsTable, didSelectRowAt: IndexPath(row: settingsLeafRow, section: 1))
+        XCTAssertFalse(settings.isCheckinSettingNoProject)
+        XCTAssertFalse(settings.isCheckinSettingLastProject)
+        XCTAssertTrue(leaf.defaultProject?.boolValue == true)
+        XCTAssertFalse(basic.defaultProject?.boolValue == true)
+        settingsWindow.isHidden = true
+    }
+
     func testProjectFilterHierarchyAndSelection() throws {
         let context = try makeContext()
         let parent = Project(context: context)

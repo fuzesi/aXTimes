@@ -8,17 +8,21 @@
 
 #import "AXProjectCheckinSettingsViewController.h"
 
-#import "SKSTableViewCell.h"
-#import "UITableView+Helper.h"
 
+
+typedef NS_ENUM(NSInteger, AXProjectSelectionKind) {
+    AXProjectSelectionUnset, AXProjectSelectionNoProject, AXProjectSelectionLastProject, AXProjectSelectionProject
+};
 
 static NSString *ColorCellString = @"ColorSimpleProjectListTableViewCell";
 
 @interface AXProjectCheckinSettingsViewController ()
-@property (strong, readwrite, nonatomic) SKSTableView *tableView;
+@property (strong, readwrite, nonatomic) UITableView *tableView;
+@property (strong, nonatomic) NSMutableSet<Project *> *expandedProjects;
+@property (strong, nonatomic) NSArray<NSDictionary *> *visibleProjectRows;
+@property (nonatomic) AXProjectSelectionKind selectionKind;
+@property (strong, nonatomic) Project *chosenProject;
 @property (strong, nonatomic) NSFetchedResultsController *fetchedResultsController;
-@property BOOL madeChanges;
-@property (strong, nonatomic) Project *selectedProject;
 @property (nonatomic, strong) SettingsManager *settingsManager;
 @end
 
@@ -33,11 +37,11 @@ static NSString *ColorCellString = @"ColorSimpleProjectListTableViewCell";
 
     self.title = self.controllerTitle;
     
+    self.expandedProjects = [NSMutableSet set];
     self.tableView = ({
-        SKSTableView *tableView = [[SKSTableView alloc] initWithFrame:CGRectZero
-                                                                style:UITableViewStyleGrouped];
-        // do not set the regular delegates otherwise the tableview will not work
-        tableView.SKSTableViewDelegate = self;
+        UITableView *tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleGrouped];
+        tableView.dataSource = self;
+        tableView.delegate = self;
         tableView;
     });
     [self.view addSubview:self.tableView];
@@ -60,7 +64,6 @@ static NSString *ColorCellString = @"ColorSimpleProjectListTableViewCell";
                                                                                     target:self
                                                                                     action:@selector(cancel)];
         self.navigationItem.leftBarButtonItem = leftButton;
-        self.madeChanges = NO;
     }
     
     UINib *colorCellNib;
@@ -74,6 +77,8 @@ static NSString *ColorCellString = @"ColorSimpleProjectListTableViewCell";
     self.tableView.estimatedRowHeight = 44.0;
     
     [self.settingsManager defaultProjectCheck];
+    [self initializeSelection];
+    [self rebuildVisibleProjectRows];
 }
 
 #pragma mark - UITableView Datasource
@@ -82,252 +87,142 @@ static NSString *ColorCellString = @"ColorSimpleProjectListTableViewCell";
     return 2;
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    if (section == 0) {
-        if ((self.projectSelectionDelegate || self.checkInOnProjectDelegate) ||
-            self.isOldDataImport) {
-            return 1;
+- (void)initializeSelection {
+    if (self.projectSelectionDelegate) {
+        Project *project = [self.projectSelectionDelegate relevantProject];
+        if (!project || [project.objectID isEqual:[[AXDataStore sharedInstance] getBasicProject].objectID]) {
+            self.selectionKind = AXProjectSelectionNoProject;
         } else {
-            return 2;
+            self.selectionKind = AXProjectSelectionProject;
+            self.chosenProject = project;
+        }
+    } else if (self.settingsManager.isCheckinSettingNoProject) {
+        self.selectionKind = AXProjectSelectionNoProject;
+    } else if (self.settingsManager.isCheckinSettingLastProject) {
+        if (self.checkInOnProjectDelegate || self.isOldDataImport) {
+            self.chosenProject = [[AXDataStore sharedInstance] lastProjectCheckedInOn];
+            if (!self.chosenProject || [self.chosenProject.objectID isEqual:[[AXDataStore sharedInstance] getBasicProject].objectID]) {
+                self.chosenProject = nil;
+                self.selectionKind = AXProjectSelectionNoProject;
+            } else {
+                self.selectionKind = AXProjectSelectionProject;
+            }
+        } else {
+            self.selectionKind = AXProjectSelectionLastProject;
         }
     } else {
-        if ([self.fetchedResultsController sections] == nil) {
-            return 0;
+        for (Project *project in self.fetchedResultsController.fetchedObjects) {
+            if (project.defaultProject.boolValue) self.chosenProject = project;
+            for (Project *child in project.sortedSubProjects) {
+                if (child.defaultProject.boolValue) self.chosenProject = child;
+            }
         }
-        id <NSFetchedResultsSectionInfo> sectionInfo = [[self.fetchedResultsController sections] objectAtIndex:0];
-        return [sectionInfo numberOfObjects];
+        self.selectionKind = self.chosenProject ? AXProjectSelectionProject : AXProjectSelectionUnset;
+    }
+    for (Project *project in self.fetchedResultsController.fetchedObjects) {
+        if (self.chosenProject && [project.sortedSubProjects containsObject:self.chosenProject]) {
+            [self.expandedProjects addObject:project];
+        }
     }
 }
 
-- (NSInteger)tableView:(SKSTableView *)tableView numberOfSubRowsAtSection:(NSInteger)section atRow:(NSInteger)row {
-    if (section == 0) {
-        return 0;
-    } else {
-        Project *tempProject = [self.fetchedResultsController objectAtIndexPath:[NSIndexPath indexPathForRow:row inSection:0]];
-        
-        return [tempProject.subProjects count];
+- (void)rebuildVisibleProjectRows {
+    NSArray<Project *> *projects = self.fetchedResultsController.fetchedObjects ?: @[];
+    [self.expandedProjects intersectSet:[NSSet setWithArray:projects]];
+    NSMutableArray *rows = [NSMutableArray array];
+    for (Project *project in projects) {
+        [rows addObject:@{ @"project": project }];
+        if ([self.expandedProjects containsObject:project]) {
+            for (Project *child in project.sortedSubProjects) {
+                [rows addObject:@{ @"project": child, @"parent": project }];
+            }
+        }
     }
+    self.visibleProjectRows = rows;
 }
 
-- (NSInteger)tableView:(SKSTableView *)tableView numberOfSubSubRowsAtSection:(NSInteger)section atRow:(NSInteger)row atSubRow:(NSInteger)subRow {
-    return 0;
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+    if (section == 0) return (self.projectSelectionDelegate || self.checkInOnProjectDelegate || self.isOldDataImport) ? 1 : 2;
+    return self.visibleProjectRows.count;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    static NSString *CellIdentifier = @"SKSTableViewCell";
-    
-    ColorSimpleProjectListTableViewCell *colorCell;
-    SKSTableViewCell *cell;
-    
-    if (indexPath.section == 1) {
-        colorCell = [tableView
-                     dequeueReusableCellWithIdentifier:ColorCellString
-                     forIndexPath:indexPath];
-        [colorCell setSecondaryColor:GLOBALBACKGROUNDCOLOR2];
-    } else {
-        cell = [tableView dequeueReusableCellWithIdentifier:CellIdentifier];
-        if (!cell) {
-            cell = [[SKSTableViewCell alloc]
-                    initWithStyle:UITableViewCellStyleDefault
-                    reuseIdentifier:CellIdentifier];
-        }
-        [cell setSecondaryColor:GLOBALBACKGROUNDCOLOR2];
-    }
-    
     if (indexPath.section == 0) {
-        cell.expandable = NO;
-        if (indexPath.row == 0) {
-            cell.textLabel.text = NSLS_SETTINGS_DEFAULTPROJECT_NOPROJECT;
-            if (self.projectSelectionDelegate) {
-                if ([self.projectSelectionDelegate relevantProject] == nil ||
-                    [[self.projectSelectionDelegate relevantProject].objectID isEqual:[[AXDataStore sharedInstance] getBasicProject].objectID]) {
-                    cell.accessoryType = UITableViewCellAccessoryCheckmark;
-                } else {
-                    cell.accessoryType = UITableViewCellAccessoryNone;
-                }
-            } else if (self.checkInOnProjectDelegate || self.isOldDataImport) {
-                if (!self.madeChanges) {
-                    if ([self.settingsManager isCheckinSettingNoProject]) {
-                        cell.accessoryType = UITableViewCellAccessoryCheckmark;
-                    } else {
-                        cell.accessoryType = UITableViewCellAccessoryNone;
-                    }
-                } else {
-                    if (self.selectedProject == nil ||
-                        [self.selectedProject.objectID isEqual:[[AXDataStore sharedInstance] getBasicProject].objectID]) {
-                        cell.accessoryType = UITableViewCellAccessoryCheckmark;
-                    } else {
-                        cell.accessoryType = UITableViewCellAccessoryNone;
-                    }
-                }
-            } else {
-                if ([self.settingsManager isCheckinSettingNoProject]) {
-                    cell.accessoryType = UITableViewCellAccessoryCheckmark;
-                } else {
-                    cell.accessoryType = UITableViewCellAccessoryNone;
-                }
-            }
-        } else {
-            cell.textLabel.text = NSLS_SETTINGS_DEFAULTPROJECT_LASTPROJECT;
-            if ([self.settingsManager isCheckinSettingLastProject]) {
-                cell.accessoryType = UITableViewCellAccessoryCheckmark;
-            } else {
-                cell.accessoryType = UITableViewCellAccessoryNone;
-            }
-        }
+        static NSString *identifier = @"ProjectSelectionOption";
+        UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:identifier];
+        if (!cell) cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:identifier];
+        cell.textLabel.text = indexPath.row == 0 ? NSLS_SETTINGS_DEFAULTPROJECT_NOPROJECT : NSLS_SETTINGS_DEFAULTPROJECT_LASTPROJECT;
+        AXProjectSelectionKind kind = indexPath.row == 0 ? AXProjectSelectionNoProject : AXProjectSelectionLastProject;
+        cell.accessoryType = self.selectionKind == kind ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
+        return cell;
+    }
+    NSDictionary *row = self.visibleProjectRows[indexPath.row];
+    Project *project = row[@"project"];
+    if (row[@"parent"]) {
+        static NSString *identifier = @"ProjectSelectionChild";
+        UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:identifier];
+        if (!cell) cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:identifier];
+        cell.backgroundColor = GLOBALBACKGROUNDCOLOR2;
+        cell.textLabel.text = project.name;
+        cell.accessoryType = self.selectionKind == AXProjectSelectionProject && [project isEqual:self.chosenProject] ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
+        return cell;
+    }
+    ColorSimpleProjectListTableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:ColorCellString forIndexPath:indexPath];
+    [cell setSecondaryColor:GLOBALBACKGROUNDCOLOR2];
+    cell.customTextLabel.text = project.name;
+    cell.colorView.backgroundColor = project.color;
+    BOOL expandable = project.subProjects.count > 0;
+    [cell setExpandable:expandable];
+    [cell setExpanded:expandable && [self.expandedProjects containsObject:project]];
+    [cell removeIndicatorView];
+    if (expandable) {
+        UIButton *button = [cell getExpandButton];
+        button.transform = [cell isExpanded] ? CGAffineTransformMakeRotation(M_PI) : CGAffineTransformIdentity;
+        [button removeTarget:self action:@selector(toggleExpandedProject:) forControlEvents:UIControlEventTouchUpInside];
+        [button addTarget:self action:@selector(toggleExpandedProject:) forControlEvents:UIControlEventTouchUpInside];
+        if ([cell isExpanded]) [cell addIndicatorView];
     } else {
-        Project *tempProject = [self.fetchedResultsController objectAtIndexPath:[NSIndexPath indexPathForRow:indexPath.row inSection:0]];
-        
-        colorCell.customTextLabel.text = tempProject.name;
-        colorCell.colorView.backgroundColor = [tempProject color];
-        
-        if ([tempProject.subProjects count] > 0) {
-            colorCell.expandable = YES;
-            colorCell.accessoryType = UITableViewCellAccessoryNone;
-        } else {
-            colorCell.expandable = NO;
-            if (self.projectSelectionDelegate) {
-                if ([tempProject isEqual:[self.projectSelectionDelegate relevantProject]]) {
-                    colorCell.accessoryType = UITableViewCellAccessoryCheckmark;
-                } else {
-                    colorCell.accessoryType = UITableViewCellAccessoryNone;
-                }
-            } else if (self.checkInOnProjectDelegate || self.isOldDataImport) {
-                if (!self.madeChanges) {
-                    if ([self.settingsManager isCheckinSettingLastProject]) {
-                        if ([tempProject isEqual:[[AXDataStore sharedInstance] lastProjectCheckedInOn]]) {
-                            colorCell.accessoryType = UITableViewCellAccessoryCheckmark;
-                        } else {
-                            colorCell.accessoryType = UITableViewCellAccessoryNone;
-                        }
-                    } else {
-                        if ([tempProject.defaultProject boolValue]) {
-                            colorCell.accessoryType = UITableViewCellAccessoryCheckmark;
-                        } else {
-                            colorCell.accessoryType = UITableViewCellAccessoryNone;
-                        }
-                    }
-                } else {
-                    if ([tempProject isEqual:self.selectedProject]) {
-                        colorCell.accessoryType = UITableViewCellAccessoryCheckmark;
-                    } else {
-                        colorCell.accessoryType = UITableViewCellAccessoryNone;
-                    }
-                }
-            } else {
-                if ([tempProject.defaultProject boolValue]) {
-                    colorCell.accessoryType = UITableViewCellAccessoryCheckmark;
-                } else {
-                    colorCell.accessoryType = UITableViewCellAccessoryNone;
-                }
-            }
-        }
-        return colorCell;
+        cell.accessoryType = self.selectionKind == AXProjectSelectionProject && [project isEqual:self.chosenProject] ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
     }
-    
-//    [cell removeIndicatorView];
-    //TODO check if really necessary
-    
     return cell;
 }
 
-- (BOOL)tableView:(SKSTableView *)tableView shouldExpandSubRowsOfCellAtIndexPath:(NSIndexPath *)indexPath {
-    if (indexPath.section == 1) {
-        Project *tempProject = [self.fetchedResultsController objectAtIndexPath:[NSIndexPath indexPathForRow:indexPath.row inSection:0]];
-        
-        NSArray<Project *> *subProjects = [tempProject.subProjects allObjects];
-        if ([subProjects count] > 0) {            
-            if (self.projectSelectionDelegate) {
-                for (Project *item in subProjects) {
-                    if ([item isEqual:[self.projectSelectionDelegate relevantProject]]) {
-                        return YES;
-                    }
-                }
-            } else if (self.checkInOnProjectDelegate || self.isOldDataImport) {
-                if (!self.madeChanges) {
-                    for (Project *item in subProjects) {
-                        if ([item.defaultProject boolValue]) {
-                            return YES;
-                        }
-                    }
-                } else {
-                    for (Project *item in subProjects) {
-                        if ([item isEqual:self.selectedProject]) {
-                            return YES;
-                        }
-                    }
-                }
-            } else {
-                for (Project *item in subProjects) {
-                    if ([item.defaultProject boolValue]) {
-                        return YES;
-                    }
-                }
-            }
+- (void)toggleProjectAtIndexPath:(NSIndexPath *)indexPath {
+    if (!indexPath || indexPath.section != 1) return;
+    NSDictionary *row = self.visibleProjectRows[indexPath.row];
+    Project *project = row[@"project"];
+    if (row[@"parent"] || project.subProjects.count == 0) return;
+    if ([self.expandedProjects containsObject:project]) [self.expandedProjects removeObject:project];
+    else [self.expandedProjects addObject:project];
+    [self rebuildVisibleProjectRows];
+    [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:1] withRowAnimation:UITableViewRowAnimationNone];
+}
+
+- (void)toggleExpandedProject:(UIButton *)button {
+    CGPoint position = [button convertPoint:CGPointZero toView:self.tableView];
+    [self toggleProjectAtIndexPath:[self.tableView indexPathForRowAtPoint:position]];
+}
+
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+    [tableView deselectRowAtIndexPath:indexPath animated:YES];
+    AXProjectSelectionKind kind;
+    Project *project = nil;
+    if (indexPath.section == 0) {
+        kind = indexPath.row == 0 ? AXProjectSelectionNoProject : AXProjectSelectionLastProject;
+    } else {
+        NSDictionary *row = self.visibleProjectRows[indexPath.row];
+        project = row[@"project"];
+        if (!row[@"parent"] && project.subProjects.count > 0) {
+            [self toggleProjectAtIndexPath:indexPath];
+            return;
         }
+        kind = AXProjectSelectionProject;
     }
-    
-    return NO;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForSubRowAtIndexPath:(SKSIndexPath *)indexPath {
-    static NSString *CellIdentifier = @"UITableViewCell";
-    
-    UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:CellIdentifier];
-    
-    if (!cell) {
-        cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-                                      reuseIdentifier:CellIdentifier];
-    }
-    [cell setBackgroundColor:GLOBALBACKGROUNDCOLOR2];
-
-    Project *tempProject = [self.fetchedResultsController objectAtIndexPath:[NSIndexPath indexPathForRow:indexPath.row inSection:0]];
-    
-    NSArray<Project *> *subProjects = [tempProject sortedSubProjects];
-    Project *subProject = subProjects[indexPath.subRow - 1];
-    [self configureCell:cell withProject:subProject];
-    
-    return cell;
-}
-
-#pragma mark - table view delegate methods
-
-- (void)tableView:(SKSTableView *)tableView didSelectRowAtRealIndexPath:(NSIndexPath *)indexPath{
-    if ([[tableView cellForRowAtIndexPath:indexPath] conformsToProtocol:@protocol(SKSTableViewCellProtocol)]) {
-        UITableViewCell<SKSTableViewCellProtocol> *cell = [tableView cellForRowAtIndexPath:indexPath];
-        if (![cell isExpandable]) {
-            if([tableView toggleCheckmark:indexPath]) {
-                self.madeChanges = YES;
-                if (self.isOldDataImport) {
-                    self.selectedProject = [self getSelectedProject];
-                } else {
-                    self.selectedProject = [self saveSettings];
-                }
-            }
-        }
-    }
-}
-
-- (void)tableView:(SKSTableView *)tableView didSelectSubRowAtRealIndexPath:(NSIndexPath *)indexPath{
-    if([tableView toggleCheckmark:indexPath]) {
-        self.madeChanges = YES;
-        if (self.isOldDataImport) {
-            self.selectedProject = [self getSelectedProject];
-        } else {
-            self.selectedProject = [self saveSettings];
-        }
-    }
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath
-{
-//    NSLog(@"Section: %d, Row:%d, Subrow:%d", indexPath.section, indexPath.row, indexPath.subRow);
-}
-
-- (void)tableView:(SKSTableView *)tableView didSelectSubRowAtIndexPath:(NSIndexPath *)indexPath
-{
-//    NSLog(@"Section: %d, Row:%d, Subrow:%d", indexPath.section, indexPath.row, indexPath.subRow);
-//    [tableView toggleCheckmark:[NSIndexPath indexPathForRow:indexPath.row + indexPath.subRow inSection:indexPath.section]];
+    if (self.selectionKind == kind && (kind != AXProjectSelectionProject || [project isEqual:self.chosenProject])) return;
+    self.selectionKind = kind;
+    self.chosenProject = project;
+    if (!self.isOldDataImport) [self saveSettings];
+    [tableView reloadData];
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
@@ -344,79 +239,11 @@ static NSString *ColorCellString = @"ColorSimpleProjectListTableViewCell";
 
 #pragma mark - private methods
 
-- (void)configureCell:(UITableViewCell *)cell withProject:(Project *)project {
-    cell.textLabel.text = project.name;
-    if (self.projectSelectionDelegate) {
-        if ([project isEqual:[self.projectSelectionDelegate relevantProject]]) {
-            cell.accessoryType = UITableViewCellAccessoryCheckmark;
-        } else {
-            cell.accessoryType = UITableViewCellAccessoryNone;
-        }
-    } else if (self.checkInOnProjectDelegate || self.isOldDataImport) {
-        if (!self.madeChanges) {
-            if ([self.settingsManager isCheckinSettingLastProject]) {
-                if ([project isEqual:[[AXDataStore sharedInstance] lastProjectCheckedInOn]]) {
-                    cell.accessoryType = UITableViewCellAccessoryCheckmark;
-                } else {
-                    cell.accessoryType = UITableViewCellAccessoryNone;
-                }
-            } else {
-                if ([project.defaultProject boolValue]) {
-                    cell.accessoryType = UITableViewCellAccessoryCheckmark;
-                } else {
-                    cell.accessoryType = UITableViewCellAccessoryNone;
-                }
-            }
-        } else {
-            if ([project isEqual:self.selectedProject]) {
-                cell.accessoryType = UITableViewCellAccessoryCheckmark;
-            } else {
-                cell.accessoryType = UITableViewCellAccessoryNone;
-            }
-        }
-    } else {
-        if ([project.defaultProject boolValue]) {
-            cell.accessoryType = UITableViewCellAccessoryCheckmark;
-        } else {
-            cell.accessoryType = UITableViewCellAccessoryNone;
-        }
-    }
-}
-
-
-- (void)configureCell:(UITableViewCell *)cell atIndexPath:(NSIndexPath *)indexPath {
-    Project *tempProject = [self.fetchedResultsController objectAtIndexPath:indexPath];
-    
-    cell.detailTextLabel.textColor = GLOBALFONTCOLOR;
-    cell.backgroundColor = GLOBALBACKGROUNDCOLOR;
-    cell.selectionStyle = UITableViewCellSelectionStyleNone;
-    cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-    cell.accessoryView = nil;
-    cell.detailTextLabel.text = @"";
-    [cell.textLabel setText:tempProject.name];
-}
-
 - (Project *)saveSettings {
     Project *selectedProject = nil;
-    NSIndexPath *realIndexPath;
-    BOOL done = NO;
-    
-    for (int section = 0; section < [self.tableView numberOfSections]; section++) {
-        if (done) {
-            break;
-        }
-        for (int row = 0; row < [self.tableView numberOfRowsInSection:section]; row++) {
-            realIndexPath = [NSIndexPath indexPathForRow:row inSection:section];
-            UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:realIndexPath];
-            if (cell.accessoryType == UITableViewCellAccessoryCheckmark) {
-                done = YES;
-                break;
-            }
-        }
-    }
-    
-    if (realIndexPath.section == 0) {
-        if (realIndexPath.row == 0) {
+    if (self.selectionKind == AXProjectSelectionUnset) return nil;
+    if (self.selectionKind != AXProjectSelectionProject) {
+        if (self.selectionKind == AXProjectSelectionNoProject) {
             if (self.projectSelectionDelegate ||
                 self.checkInOnProjectDelegate) {
                 Project *basicProject = [[AXDataStore sharedInstance] getBasicProjectWithContext:self.childContext];
@@ -456,22 +283,9 @@ static NSString *ColorCellString = @"ColorSimpleProjectListTableViewCell";
             }
         }
     } else {
-        SKSIndexPath *subrowIndexPath = [self.tableView correspondingIndexPathForRowAtIndexPath:realIndexPath];
-        Project *tempProject = [self.fetchedResultsController
-                                objectAtIndexPath:[NSIndexPath
-                                                   indexPathForRow:subrowIndexPath.row
-                                                   inSection:0]];
-        
-        NSArray<Project *> *projects = [tempProject sortedSubProjects];
-        
-        Project *projectInQuestion;
-        
-        if ([projects count] > 0) {
-            projectInQuestion = projects[subrowIndexPath.subRow - 1];
-        } else {
-            projectInQuestion = tempProject;
-        }
-        
+        Project *projectInQuestion = self.chosenProject;
+        if (!projectInQuestion) return nil;
+
         if (self.projectSelectionDelegate ||
             self.checkInOnProjectDelegate) {
             [self.projectSelectionDelegate projectSelectionChanged:projectInQuestion];
@@ -505,49 +319,10 @@ static NSString *ColorCellString = @"ColorSimpleProjectListTableViewCell";
 }
 
 - (Project *)getSelectedProject {
-    Project *selectedProject = nil;
-    NSIndexPath *realIndexPath;
-    BOOL done = NO;
-
-    for (int section = 0; section < [self.tableView numberOfSections]; section++) {
-        if (done) {
-            break;
-        }
-        for (int row = 0; row < [self.tableView numberOfRowsInSection:section]; row++) {
-            realIndexPath = [NSIndexPath indexPathForRow:row inSection:section];
-            UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:realIndexPath];
-            if (cell.accessoryType == UITableViewCellAccessoryCheckmark) {
-                done = YES;
-                break;
-            }
-        }
+    if (self.selectionKind == AXProjectSelectionNoProject) {
+        return [[AXDataStore sharedInstance] getBasicProjectWithContext:self.childContext];
     }
-
-    if (realIndexPath.section == 0) {
-        if (realIndexPath.row == 0) {
-            Project *basicProject = [[AXDataStore sharedInstance] getBasicProjectWithContext:self.childContext];
-            selectedProject = basicProject;
-        }
-    } else {
-        SKSIndexPath *subrowIndexPath = [self.tableView correspondingIndexPathForRowAtIndexPath:realIndexPath];
-        Project *tempProject = [self.fetchedResultsController
-                                objectAtIndexPath:[NSIndexPath
-                                                   indexPathForRow:subrowIndexPath.row
-                                                   inSection:0]];
-
-        NSArray<Project *> *projects = [tempProject sortedSubProjects];
-
-        Project *projectInQuestion;
-
-        if ([projects count] > 0) {
-            projectInQuestion = projects[subrowIndexPath.subRow - 1];
-        } else {
-            projectInQuestion = tempProject;
-        }
-        selectedProject = projectInQuestion;
-    }
-
-    return selectedProject;
+    return self.selectionKind == AXProjectSelectionProject ? self.chosenProject : nil;
 }
 
 #pragma mark - Fetched results controller
@@ -620,6 +395,7 @@ static NSString *ColorCellString = @"ColorSimpleProjectListTableViewCell";
 
 - (void)controllerDidChangeContent:(NSFetchedResultsController *)controller {
 //    [self.tableView endUpdates];
+    [self rebuildVisibleProjectRows];
     [self.tableView reloadData];
 }
 

@@ -7,11 +7,15 @@ Stand: 16. Dezember 2026. Grundlage sind der aktuelle App-Quellcode und die bish
 - **JTCalendar**: Aus dem App-Build entfernt und durch eigene UIKit-Kalenderansichten ersetzt. Auswahl, Monats- und Wochenwechsel, Tagesfarben und Projektpunkte sind automatisiert geprüft. Eine isolierte Prüfung mit einer Backup-Kopie deckte 30 Tage mit Projektpunkten, 100 Stichproben zu Tagesmarkierungen und 336 Projektfarben ab; sie ist keine vollständige Prüfung aller Datenkombinationen. Die ursprünglichen Quelldateien liegen weiterhin im Repository.
 - **DDCalendar / OBDragDrop**: Tages- und Zeitleistenansicht sowie zugehörige Gesten. Der Zeitachsen-Controller ist im Projekt vorhanden; seine Umschaltung ist in der aktuellen Detailansicht nicht aktiv. Vor Änderungen prüfen, welche Funktionen benötigt und wie sie erreichbar gemacht werden sollen.
 - **RESideMenu**: Navigation und Seitenmenü. Die veraltete appweite Berührungssperre während Menüanimationen wurde durch eine auf das Menü begrenzte Sperre ersetzt. Ein vollständiger Austausch der Komponente und die Prüfung der Navigation zwischen allen Hauptansichten stehen noch aus.
-- **SKSTableView**: Der Projektfilter im Seitenmenü verwendet eine UIKit-Tabelle; die bestehenden Projektzellen bleiben zunächst erhalten. Hierarchie, Projektfarbe und Filterauswahl werden im isolierten Test geprüft. Projektauswahl und Auswertungen verwenden SKSTableView weiterhin und müssen vor einem Austausch jeweils separat geprüft werden.
+- **SKSTableView**: Projektfilter und Projektauswahl verwenden UIKit-Tabellen; bestehende Projektzellen bleiben zunächst erhalten. Isolierte Tests prüfen Hierarchie, Projektfarben und Auswahl einschließlich Check-in und Import. Die Auswertungen verwenden SKSTableView weiterhin und müssen vor einem Austausch separat geprüft werden.
 - **UAAppReviewManager**: Aus dem App-Build entfernt. In den Einstellungen bleiben der vorhandene Support-Link und ein direkter App-Store-Bewertungslink verfügbar. Der ursprüngliche Quellcode liegt noch im Repository. Es wird keine automatische Bewertungsaufforderung ausgelöst; der Bewertungslink öffnet den App Store auf Wunsch der Nutzerin oder des Nutzers.
 - **IAPHelper / ursprüngliche StoreKit-API**: In-App-Käufe und Wiederherstellung. Die bestehende Projektfreischaltung nutzt die Kennung `com.aximilate.axtimespro.projects` und einen lokal gespeicherten Status. Isolierte Tests prüfen dessen Erhalt, das Speichern und die Benachrichtigung. Dies simuliert keine echte StoreKit-Transaktion und beweist keine Wiederherstellung aus dem App Store. Vor der Umstellung auf die aktuelle API müssen Kauf und Wiederherstellung zusätzlich mit StoreKit-Test beziehungsweise Sandbox-Konto geprüft werden.
 
 Diese Quelltextkopien haben keine im Projekt zuverlässig ausgewiesene Paketversion. Es darf daher nicht angenommen werden, dass sie dem aktuellen Stand ihres jeweiligen Ursprungsprojekts entsprechen.
+
+## Erscheinungsbild
+
+Die App verwendet vorerst auch bei aktiviertem iOS-Dunkelmodus das helle Erscheinungsbild, da viele vorhandene Ansichten feste helle Hintergründe verwenden. Ein vollständig abgestimmter Dunkelmodus mit geeigneten Farben und Kontrasten bleibt eine eigene Modernisierungsaufgabe.
 
 ## Swift-6-Prüfung
 
