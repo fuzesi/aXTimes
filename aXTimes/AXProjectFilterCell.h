@@ -7,14 +7,13 @@
 //
 
 #import <UIKit/UIKit.h>
-#import "SKSTableViewCellProtocol.h"
+#import "AXExpandableCell.h"
 
 /**
- *  SKSTableViewCell is a custom table view cell class extended from UITableViewCell class. This class is used to represent the
- *  expandable rows of the SKSTableView object.
+ *  Displays a project, its color, selection and optional expansion control.
  */
 
-@interface SKSTableViewCellMulti : UITableViewCell<SKSTableViewCellProtocol>
+@interface AXProjectFilterCell : UITableViewCell<AXExpandableCell>
 
 /**
  * The boolean value showing the receiver is expandable or not. The default value of this property is NO.
@@ -50,6 +49,5 @@
  */
 - (BOOL)containsIndicatorView;
 
-- (void)expandButtonAnimation;
 
 @end

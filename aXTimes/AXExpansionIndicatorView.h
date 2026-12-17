@@ -9,11 +9,10 @@
 #import <UIKit/UIKit.h>
 
 /**
- *  SKSTableViewCellIndicator is a custom class extended from UIView class. It is used to add a indicator view as subview for 
- *  the SKSTableViewCell object when it is expanded.
+ *  Draws the indicator shown below an expanded row.
  */
 
-@interface SKSTableViewCellIndicator : UIView
+@interface AXExpansionIndicatorView : UIView
 
 @property (retain, nonatomic) UIColor *indicatorColor;
 

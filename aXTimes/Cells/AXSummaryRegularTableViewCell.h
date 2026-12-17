@@ -7,9 +7,9 @@
 //
 
 #import <UIKit/UIKit.h>
-#import "SKSTableViewCellProtocol.h"
+#import "AXExpandableCell.h"
 
-@interface AXSummaryRegularTableViewCell : UITableViewCell<SKSTableViewCellProtocol>
+@interface AXSummaryRegularTableViewCell : UITableViewCell<AXExpandableCell>
 @property (strong, nonatomic) IBOutlet UILabel *customTextLabel;
 @property (strong, nonatomic) IBOutlet UIImageView *customImageView;
 @property (strong, nonatomic) IBOutlet UIView *iconBackground;

@@ -302,8 +302,8 @@ static NSString *dayTypesSummaryCellString = @"DayTypesSummaryTableViewCell";
     if (row.subSubRow > 0) cell = [self reportSubSubRowInTable:tableView atRow:row];
     else if (row.subRow > 0) cell = [self reportSubRowInTable:tableView atRow:row];
     else cell = [self reportMainRowInTable:tableView atRow:row];
-    if ([cell conformsToProtocol:@protocol(SKSTableViewCellProtocol)]) {
-        UITableViewCell<SKSTableViewCellProtocol> *expandableCell = (id)cell;
+    if ([cell conformsToProtocol:@protocol(AXExpandableCell)]) {
+        UITableViewCell<AXExpandableCell> *expandableCell = (id)cell;
         BOOL expanded = row.subRow == 0 ? [self.expandedMetrics containsObject:@(row.row)] :
             [self.expandedReportProjects containsObject:[self projectExpansionKeyForMetric:row.row project:row.subRow]];
         [expandableCell setExpanded:expandableCell.isExpandable && expanded];
@@ -323,7 +323,7 @@ static NSString *dayTypesSummaryCellString = @"DayTypesSummaryTableViewCell";
     if (!indexPath || indexPath.section != 1 || indexPath.row >= self.visibleReportRows.count) return;
     AXReportRow *row = self.visibleReportRows[indexPath.row];
     UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
-    if (![cell conformsToProtocol:@protocol(SKSTableViewCellProtocol)] || ![(id<SKSTableViewCellProtocol>)cell isExpandable]) return;
+    if (![cell conformsToProtocol:@protocol(AXExpandableCell)] || ![(id<AXExpandableCell>)cell isExpandable]) return;
     if (row.subRow == 0) {
         NSNumber *key = @(row.row);
         if ([self.expandedMetrics containsObject:key]) {

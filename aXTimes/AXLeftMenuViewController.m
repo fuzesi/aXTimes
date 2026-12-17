@@ -10,7 +10,7 @@
 #import "UIViewController+RESideMenu.h"
 #import "UITableView+Helper.h"
 
-#import "SKSTableViewCellMulti.h"
+#import "AXProjectFilterCell.h"
 
 @interface AXLeftMenuViewController ()
 
@@ -50,10 +50,10 @@
         [self.tableView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor]
     ]];
     
-    UINib *cellNib = [UINib nibWithNibName:NSStringFromClass([SKSTableViewCellMulti class])
+    UINib *cellNib = [UINib nibWithNibName:NSStringFromClass([AXProjectFilterCell class])
                                     bundle:nil];
     [self.tableView registerNib:cellNib
-         forCellReuseIdentifier:NSStringFromClass([SKSTableViewCellMulti class])];
+         forCellReuseIdentifier:NSStringFromClass([AXProjectFilterCell class])];
     
     [[NSNotificationCenter defaultCenter]
      addObserver:self
@@ -116,7 +116,7 @@
         return cell;
     }
 
-    SKSTableViewCellMulti *cell = [tableView dequeueReusableCellWithIdentifier:NSStringFromClass([SKSTableViewCellMulti class]) forIndexPath:indexPath];
+    AXProjectFilterCell *cell = [tableView dequeueReusableCellWithIdentifier:NSStringFromClass([AXProjectFilterCell class]) forIndexPath:indexPath];
     [self configureParentCell:cell project:project];
     cell.expanded = [self.expandedProjects containsObject:project];
     [cell removeIndicatorView];
@@ -173,7 +173,7 @@
 
 #pragma mark - private methods
 
-- (void)configureParentCell:(SKSTableViewCellMulti *)cell project:(Project *)tempProject {
+- (void)configureParentCell:(AXProjectFilterCell *)cell project:(Project *)tempProject {
     
     [cell setSecondaryColor:GLOBALBACKGROUNDCOLOR2];
     

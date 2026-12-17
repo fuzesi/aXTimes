@@ -6,18 +6,17 @@
 //  Copyright (c) 2013 Sakkaras. All rights reserved.
 //
 
-#import "SKSTableViewCellMulti.h"
-#import "SKSTableViewCellIndicator.h"
+#import "AXProjectFilterCell.h"
+#import "AXExpansionIndicatorView.h"
 
 #define kIndicatorViewTag -1
 
-@interface SKSTableViewCellMulti ()
+@interface AXProjectFilterCell ()
 @property (weak, nonatomic) IBOutlet NSLayoutConstraint *expandButtonWidthContraint;
-@property (retain, nonatomic) UIColor *primaryClr;
 @property (retain, nonatomic) UIColor *secondaryClr;
 @end
 
-@implementation SKSTableViewCellMulti
+@implementation AXProjectFilterCell
 
 - (id)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier
 {
@@ -125,7 +124,7 @@ static UIImage *_image = nil;
     CGPoint point = self.expandButton.center;
     
     CGRect frame = CGRectMake((point.x * 0.4), point.y * 1.4, 8 * 3.0, CGRectGetHeight(self.bounds) - point.y * 1.4);
-    SKSTableViewCellIndicator *indicatorView = [[SKSTableViewCellIndicator alloc] initWithFrame:frame];
+    AXExpansionIndicatorView *indicatorView = [[AXExpansionIndicatorView alloc] initWithFrame:frame];
     indicatorView.indicatorColor = self.secondaryClr;
     indicatorView.tag = kIndicatorViewTag;
     [self.contentView addSubview:indicatorView];
@@ -146,25 +145,6 @@ static UIImage *_image = nil;
     return [self.contentView viewWithTag:kIndicatorViewTag] ? YES : NO;
 }
 
-- (void)expandButtonAnimation;
-{
-    [UIView animateWithDuration:0.2 animations:^{
-        if (self.isExpanded)
-        {
-            self.expandButton.imageView.transform = CGAffineTransformMakeRotation(M_PI);
-            [self addIndicatorView];
-        }
-        else
-        {
-            self.expandButton.imageView.transform = CGAffineTransformMakeRotation(0);
-        }
-    } completion:^(BOOL finished) {
-        if (!self.isExpanded)
-        {
-            [self removeIndicatorView];
-        }
-    }];
-}
 
 - (UIButton *)getExpandButton
 {
@@ -175,10 +155,6 @@ static UIImage *_image = nil;
     self.expandButtonWidthContraint.constant = 0;
 }
 
-- (void)setPrimaryColor:(UIColor *)color
-{
-    self.primaryClr = color;
-}
 
 - (void)setSecondaryColor:(UIColor *)color
 {

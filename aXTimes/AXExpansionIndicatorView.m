@@ -6,12 +6,12 @@
 //  Copyright (c) 2014 Sakkaras. All rights reserved.
 //
 
-#import "SKSTableViewCellIndicator.h"
+#import "AXExpansionIndicatorView.h"
 
-@interface SKSTableViewCellIndicator()
+@interface AXExpansionIndicatorView()
 @end
 
-@implementation SKSTableViewCellIndicator
+@implementation AXExpansionIndicatorView
 
 - (id)initWithFrame:(CGRect)frame {
     self = [super initWithFrame:frame];

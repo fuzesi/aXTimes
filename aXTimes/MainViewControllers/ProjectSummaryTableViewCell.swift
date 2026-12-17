@@ -8,7 +8,7 @@
 
 import UIKit
 
-class ProjectSummaryTableViewCell: UITableViewCell, SKSTableViewCellProtocol {
+class ProjectSummaryTableViewCell: UITableViewCell, AXExpandableCell {
 
     @IBOutlet weak var projectColor: UIView!
     @IBOutlet weak var projectName: UILabel!
@@ -24,7 +24,6 @@ class ProjectSummaryTableViewCell: UITableViewCell, SKSTableViewCellProtocol {
     @IBOutlet weak fileprivate var incomeDescriptionLabel: UILabel!
     @IBOutlet weak var incomeValueLabel: UILabel!
 
-    private var primaryColor: UIColor?
     private var secondaryColor: UIColor?
     private var expandable = false
     private var expanded = false
@@ -176,7 +175,7 @@ class ProjectSummaryTableViewCell: UITableViewCell, SKSTableViewCellProtocol {
         self.expandable = expandable
     }
 
-    // MARK: - SKSTableViewCellProtocol
+    // MARK: - AXExpandableCell
 
     func isExpandable() -> Bool {
         return self.expandable
@@ -194,9 +193,6 @@ class ProjectSummaryTableViewCell: UITableViewCell, SKSTableViewCellProtocol {
         return accessoryView as? UIButton
     }
 
-    func setPrimaryColor(_ color: UIColor!) {
-        primaryColor = color
-    }
 
     func setSecondaryColor(_ color: UIColor!) {
         secondaryColor = color
@@ -216,7 +212,7 @@ class ProjectSummaryTableViewCell: UITableViewCell, SKSTableViewCellProtocol {
                            width: bounds.width * 3.0,
                            height: height)
 
-        let indicatorView = SKSTableViewCellIndicator(frame: frame)
+        let indicatorView = AXExpansionIndicatorView(frame: frame)
         indicatorView.indicatorColor = self.secondaryColor
         indicatorView.tag = kIndicatorViewTag
         self.contentView.addSubview(indicatorView)
@@ -232,19 +228,4 @@ class ProjectSummaryTableViewCell: UITableViewCell, SKSTableViewCellProtocol {
         return self.contentView.viewWithTag(kIndicatorViewTag) != nil ? true : false
     }
 
-    func expandButtonAnimation() {
-        UIView.animate(
-            withDuration: 0.2,
-            animations: {
-                if self.isExpanded() {
-                    self.accessoryView?.transform = CGAffineTransform(rotationAngle: CGFloat.pi)
-                } else {
-                    self.accessoryView?.transform = CGAffineTransform(rotationAngle: 0)
-                }
-        }, completion: { (_) in
-            if !self.isExpanded() {
-                self.removeIndicatorView()
-            }
-        })
-    }
 }

@@ -7,9 +7,9 @@
 //
 
 #import <UIKit/UIKit.h>
-#import "SKSTableViewCellProtocol.h"
+#import "AXExpandableCell.h"
 
-@interface AXSummaryAllTableViewCell : UITableViewCell<SKSTableViewCellProtocol>
+@interface AXSummaryAllTableViewCell : UITableViewCell<AXExpandableCell>
 @property (strong, nonatomic) IBOutlet UILabel *customTextLabel;
 @property (strong, nonatomic) IBOutlet UILabel *timeRangeLabel;
 @property (strong, nonatomic) IBOutlet UILabel *totalTimeLabel;

@@ -7,13 +7,12 @@
 //
 
 #import "AXSummaryRegularTableViewCell.h"
-#import "SKSTableViewCellIndicator.h"
+#import "AXExpansionIndicatorView.h"
 
 #define kIndicatorViewTag -1
 
 @interface AXSummaryRegularTableViewCell()
 
-@property (retain, nonatomic) UIColor *primaryClr;
 @property (retain, nonatomic) UIColor *secondaryClr;
 
 @end
@@ -123,7 +122,7 @@ static UIImage *_image = nil;
     CGRect bounds = self.accessoryView.bounds;
     
     CGRect frame = CGRectMake((point.x - CGRectGetWidth(bounds) * 1.5), point.y * 1.4, CGRectGetWidth(bounds) * 3.0, CGRectGetHeight(self.bounds) - point.y * 1.4);
-    SKSTableViewCellIndicator *indicatorView = [[SKSTableViewCellIndicator alloc] initWithFrame:frame];
+    AXExpansionIndicatorView *indicatorView = [[AXExpansionIndicatorView alloc] initWithFrame:frame];
     indicatorView.indicatorColor = self.secondaryClr;
     indicatorView.tag = kIndicatorViewTag;
     [self.contentView addSubview:indicatorView];
@@ -144,30 +143,12 @@ static UIImage *_image = nil;
     return [self.contentView viewWithTag:kIndicatorViewTag] ? YES : NO;
 }
 
-- (void)expandButtonAnimation;
-{
-    [UIView animateWithDuration:0.2 animations:^{
-        if (self.isExpanded) {
-            self.accessoryView.transform = CGAffineTransformMakeRotation(M_PI);
-        }
-        else
-        {
-            self.accessoryView.transform = CGAffineTransformMakeRotation(0);
-        }
-    } completion:^(BOOL finished) {
-        if (!self.isExpanded) [self removeIndicatorView];
-    }];
-}
 
 - (UIButton *)getExpandButton
 {
     return (UIButton *)self.accessoryView;
 }
 
-- (void)setPrimaryColor:(UIColor *)color
-{
-    self.primaryClr = color;
-}
 
 - (void)setSecondaryColor:(UIColor *)color
 {

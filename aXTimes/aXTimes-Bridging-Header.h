@@ -3,8 +3,8 @@
 //
 
 #import "AXEditCustomerTableViewController.h"
-#import "SKSTableViewCellProtocol.h"
-#import "SKSTableViewCellIndicator.h"
+#import "AXExpandableCell.h"
+#import "AXExpansionIndicatorView.h"
 #import "AXStandardTableViewCell.h"
 #import "AXDisplaySubProjectTableViewController.h"
 #import "AXEditProjectTableViewController.h"
