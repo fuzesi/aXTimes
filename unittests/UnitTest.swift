@@ -159,6 +159,33 @@ final class UnitTest: XCTestCase {
         settingsWindow.isHidden = true
     }
 
+    func testSideMenuUsesItsViewGeometryWithoutWindowScene() throws {
+        let previouslyEnabled = UIView.areAnimationsEnabled
+        UIView.setAnimationsEnabled(false)
+        defer { UIView.setAnimationsEnabled(previouslyEnabled) }
+        for (size, offset) in [(CGSize(width: 390, height: 844), 25.0),
+                               (CGSize(width: 844, height: 390), 70.0)] {
+            let menu = RESideMenu()
+            menu.contentViewController = UIViewController()
+            menu.leftMenuViewController = UIViewController()
+            menu.rightMenuViewController = UIViewController()
+            menu.scaleContentView = false
+            menu.animationDuration = 0
+            menu.contentViewInPortraitOffsetCenterX = 25
+            menu.contentViewInLandscapeOffsetCenterX = 70
+            menu.loadViewIfNeeded()
+            menu.view.frame = CGRect(origin: .zero, size: size)
+            menu.view.layoutIfNeeded()
+            let content = try XCTUnwrap(menu.value(forKey: "contentViewContainer") as? UIView)
+            menu.presentLeftMenuViewController()
+            XCTAssertEqual(content.center.x, size.width + offset, accuracy: 0.1)
+            menu.hideViewController()
+            menu.presentRightMenuViewController()
+            XCTAssertEqual(content.center.x, -offset, accuracy: 0.1)
+            menu.hideViewController()
+        }
+    }
+
     func testReportHierarchyPreservesDisplayedValues() throws {
         let context = try makeContext()
         let parent = Project(context: context)
