@@ -6,6 +6,7 @@
 //  Copyright © 2016 aXimilate. All rights reserved.
 //
 
+#import "AXUtility.h"
 #import "AXDayEntryDetailsTableViewController.h"
 #import "AXDayEntryEditViewController.h"
 #import "AXDayEntrySummaryTableViewCell.h"
@@ -342,14 +343,13 @@ static NSString *colorCellString = @"ColorRightSideTableViewCell";
 }
 
 - (void)copyEntry {
-    if (self.dayEntry != nil &&
-        self.dayEntry.checkOutTime == nil) {
-        UIAlertView *alert = [[UIAlertView alloc] initWithTitle:NSLS_WARNINGPOPUP
-                                                        message:NSLS_CANTCOPY_INCOMPLETE
-                                                       delegate:nil
-                                              cancelButtonTitle:nil
-                                              otherButtonTitles:NSLS_OKPOPUP, nil];
-        [alert show];
+    [AXDayEntryDetailsTableViewController presentCopyForEntry:self.dayEntry from:self];
+}
+
++ (void)presentCopyForEntry:(DayEntry *)entry from:(UIViewController *)presenter {
+    if (entry != nil &&
+        entry.checkOutTime == nil) {
+        [AXUtility showWarning:NSLS_CANTCOPY_INCOMPLETE from:presenter];
         return;
     }
     
@@ -360,14 +360,12 @@ static NSString *colorCellString = @"ColorRightSideTableViewCell";
     navigationController.modalTransitionStyle = UIModalTransitionStyleCoverVertical;
     
     AXCpyViewController *viewController = (AXCpyViewController *)navigationController.viewControllers[0];
-    [viewController setCurrentDayEntry:self.dayEntry];
+    [viewController setCurrentDayEntry:entry];
     
-    UIViewController *presenter;
-    presenter = [UIApplication topViewControllerWithBase:[[[UIApplication sharedApplication] keyWindow] rootViewController]];
     [presenter presentViewController:navigationController
                             animated:YES
                           completion:^{
-                              [viewController.datePicker setDate:[self.dayEntry.checkInTime addDays:+1]];
+                              [viewController.datePicker setDate:[entry.checkInTime addDays:+1]];
     }];
 }
 
@@ -396,22 +394,6 @@ static NSString *colorCellString = @"ColorRightSideTableViewCell";
     [[NSNotificationCenter defaultCenter]
      postNotificationName:NOTIFICATION_JUMP_TO_DATE
      object:self.dayEntry.checkInTime];
-}
-
-- (NSArray<id<UIPreviewActionItem>> *)previewActionItems {
-    UIPreviewAction *copyAction = [UIPreviewAction
-                                   actionWithTitle:NSLS_COPYENTRY
-                                   style:UIPreviewActionStyleDefault
-                                   handler:^(UIPreviewAction * _Nonnull action,
-                                             UIViewController * _Nonnull previewViewController) {
-                                       if ([previewViewController isKindOfClass:[AXDayEntryDetailsTableViewController class]]) {
-                                           AXDayEntryDetailsTableViewController *controller = (AXDayEntryDetailsTableViewController *)previewViewController;
-                                           [controller copyEntry];
-                                       }
-                                   }];
-    NSArray *actions = @[copyAction];
-    // and return them
-    return actions;
 }
 
 @end

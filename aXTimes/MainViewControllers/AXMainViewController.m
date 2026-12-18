@@ -131,14 +131,14 @@ typedef void (^animationFinishBlock_t)(BOOL finished);
 	CGSize pagesScrollViewSize = self.scrollView.frame.size;
     
     // Other width values which were returned were not correct
-    CGFloat widthApplicationFrame = [UIScreen mainScreen].applicationFrame.size.width;
-	self.scrollView.contentSize = CGSizeMake(widthApplicationFrame * self.pageControl.numberOfPages, pagesScrollViewSize.height);
+    CGFloat viewWidth = CGRectGetWidth(self.view.bounds);
+	self.scrollView.contentSize = CGSizeMake(viewWidth * self.pageControl.numberOfPages, pagesScrollViewSize.height);
 	self.scrollView.delegate = self;
 
 	CGRect frame = self.scrollView.bounds;
 	frame.origin.x = 10.0f;
 	frame.origin.y = 10.0f;
-	frame.size.width = widthApplicationFrame - 20.0f;
+	frame.size.width = viewWidth - 20.0f;
 	frame.size.height = frame.size.height;
 
 	UIView *timeLabelsContainerView = [[UIView alloc] initWithFrame:frame];
@@ -500,11 +500,11 @@ typedef void (^animationFinishBlock_t)(BOOL finished);
 	self.elapsedTimeLabel.adjustsFontSizeToFitWidth = YES;
 	[view addSubview:self.elapsedTimeLabel];
 
-    CGFloat widthApplicationFrame = [UIScreen mainScreen].applicationFrame.size.width;
+    CGFloat viewWidth = CGRectGetWidth(self.view.bounds);
     CGFloat xCoordinateDoppelPunkt = 87;
-    if (widthApplicationFrame == 375) {
+    if (viewWidth == 375) {
         xCoordinateDoppelPunkt = xCoordinateDoppelPunkt + 375 - 320;
-    } else if (widthApplicationFrame == 414) {
+    } else if (viewWidth == 414) {
         xCoordinateDoppelPunkt = xCoordinateDoppelPunkt + 414 - 320;
     }
 	self.doppelPunkt = [[UILabel alloc] initWithFrame:CGRectMake(xCoordinateDoppelPunkt, 0, 15, 70)];
@@ -902,15 +902,7 @@ typedef void (^animationFinishBlock_t)(BOOL finished);
 	self.elapsedTimeLabel.text = [self.currentPause totalTimeUntilNowWithSeconds];
 	[self doppelPunktCheck:[self.currentPause hoursPaused]];
 
-	int currentPage = 0;
-	CGFloat pageWidth = self.scrollView.frame.size.width;
-
-	[UIView beginAnimations:nil context:NULL];
-	[UIView setAnimationDuration:ANIMATIONDURATION];
-	[UIView setAnimationCurve:UIViewAnimationCurveEaseInOut];
-	self.scrollView.contentOffset = CGPointMake(pageWidth * currentPage, 0.0f);
-
-    [UIView commitAnimations];
+    [self animateToPage:0];
 }
 
 - (void)pauseOut {
@@ -1007,16 +999,15 @@ typedef void (^animationFinishBlock_t)(BOOL finished);
 }
 
 #pragma mark - outlet actions
+- (void)animateToPage:(NSInteger)page {
+    CGFloat offset = CGRectGetWidth(self.scrollView.bounds) * page;
+    [UIView animateWithDuration:ANIMATIONDURATION delay:0 options:UIViewAnimationOptionCurveEaseInOut animations:^{
+        self.scrollView.contentOffset = CGPointMake(offset, 0);
+    } completion:nil];
+}
+
 - (IBAction)pageControlAction:(id)sender {
-	NSUInteger currentPage = self.pageControl.currentPage;
-	CGFloat pageWidth = self.scrollView.frame.size.width;
-
-	[UIView beginAnimations:nil context:NULL];
-	[UIView setAnimationDuration:ANIMATIONDURATION];
-	[UIView setAnimationCurve:UIViewAnimationCurveEaseInOut];
-	self.scrollView.contentOffset = CGPointMake(pageWidth * currentPage, 0.0f);
-
-    [UIView commitAnimations];
+    [self animateToPage:self.pageControl.currentPage];
 }
 
 - (void)motionEnded:(UIEventSubtype)motion withEvent:(UIEvent *)event {

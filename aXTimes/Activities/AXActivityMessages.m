@@ -59,7 +59,7 @@
     // https://stackoverflow.com/a/43289676/1113632
     [[UINavigationBar appearance] setBarTintColor:SELECTIONCOLOR];
     [[UINavigationBar appearance] setBackgroundImage:[UIImage imageWithSolidColor:SELECTIONCOLOR withWidth:1 andHeight:1] forBarMetrics:UIBarMetricsDefault];
-    [[UIButton appearanceWhenContainedIn:[UINavigationBar class], nil] setTintColor:GLOBALBACKGROUNDCOLOR];
+    [[UIButton appearanceWhenContainedInInstancesOfClasses:@[[UINavigationBar class]]] setTintColor:GLOBALBACKGROUNDCOLOR];
     [UINavigationBar appearance].titleTextAttributes = @{NSForegroundColorAttributeName: GLOBALBACKGROUNDCOLOR};
 	MFMessageComposeViewController *composeController = [MFMessageComposeViewController new];
 //    MFMessageComposeViewController *composeController = [((AXAppDelegate *)[UIApplication sharedApplication].delegate) getMessageController];
@@ -73,9 +73,7 @@
 	composeController.messageComposeDelegate = self;
 	self.messagesController = composeController;
 
-	[activityViewController presentViewController:self.messagesController animated:YES completion:^{
-        [[UIApplication sharedApplication] setStatusBarStyle:UIStatusBarStyleLightContent];
-    }];
+	[activityViewController presentViewController:self.messagesController animated:YES completion:nil];
 }
 
 // - (UIViewController *)activityViewController {

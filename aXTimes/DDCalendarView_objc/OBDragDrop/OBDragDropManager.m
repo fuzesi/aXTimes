@@ -53,7 +53,6 @@
 
 @interface OBDragDropManager (Private)
 
--(void) handleApplicationOrientationChange:(NSNotification*)notification;
 -(void) cleanupOvum:(OBOvum*)ovum;
 -(CGFloat) distanceFrom:(CGPoint)point1 to:(CGPoint)point2;
 
@@ -78,55 +77,6 @@
 }
 
 
--(id) init
-{
-  self = [super init];
-  if (self)
-  {
-    __weak id __self = self;
-    [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidChangeStatusBarOrientationNotification
-                                                      object:[UIApplication sharedApplication]
-                                                       queue:[NSOperationQueue mainQueue]
-                                                  usingBlock:^(NSNotification *notification) {
-                                                    [__self handleApplicationOrientationChange:notification];
-                                                  }];
-  }
-  return self;
-}
-
-
--(void) dealloc
-{
-  [[NSNotificationCenter defaultCenter] removeObserver:self name:UIApplicationDidChangeStatusBarOrientationNotification object:[UIApplication sharedApplication]];
-
-}
-
-
-// Utility function from http://stackoverflow.com/questions/6697605/iphone-uiwindow-rotating-depending-on-current-orientation
-//
-- (CGAffineTransform)transformForOrientation:(UIInterfaceOrientation)orientation
-{
-  switch (orientation)
-  {
-    case UIInterfaceOrientationLandscapeLeft:
-      return CGAffineTransformMakeRotation(-90.0 * M_PI / 180);
-    case UIInterfaceOrientationLandscapeRight:
-      return CGAffineTransformMakeRotation(90.0 * M_PI / 180);
-    case UIInterfaceOrientationPortraitUpsideDown:
-      return CGAffineTransformMakeRotation(M_PI);
-    case UIInterfaceOrientationPortrait:
-    default:
-      return CGAffineTransformIdentity;
-  }
-}
-
--(void) handleApplicationOrientationChange:(NSNotification*)notification
-{
-  UIInterfaceOrientation orientation = [[UIApplication sharedApplication] statusBarOrientation];
-  self.overlayWindow.transform = [self transformForOrientation:orientation]; //self.mainWindow.transform;
-}
-
-
 -(void) prepareOverlayWindowUsingMainWindow:(UIWindow*)mainWindow
 {
   if (self.overlayWindow)
@@ -135,11 +85,13 @@
     self.overlayWindow = nil;
   }
 
-  self.overlayWindow = [[UIWindow alloc] initWithFrame:mainWindow.frame];
+  UIWindowScene *scene = mainWindow.windowScene;
+  if (!scene) return;
+  self.overlayWindow = [[UIWindow alloc] initWithWindowScene:scene];
+  self.overlayWindow.frame = mainWindow.frame;
   self.overlayWindow.windowLevel = UIWindowLevelAlert;
   self.overlayWindow.hidden = YES;
   self.overlayWindow.userInteractionEnabled = NO;
-  self.overlayWindow.transform = [self transformForOrientation:[[UIApplication sharedApplication] statusBarOrientation]];
 }
 
 
@@ -262,7 +214,7 @@
 }
 
 
--(void) animateOvumDrop:(OBOvum*)ovum withAnimation:(void (^)()) dropAnimation completion:(void (^)(BOOL completed))completion
+-(void) animateOvumDrop:(OBOvum*)ovum withAnimation:(void (^)(void)) dropAnimation completion:(void (^)(BOOL completed))completion
 {
   if (dropAnimation == nil)
     return;

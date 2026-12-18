@@ -8,9 +8,7 @@
 
 #import <MessageUI/MessageUI.h>
 
-@protocol WatchCommunicationAppDelegate;
-
-@interface AXAppDelegate : UIResponder <UIApplicationDelegate, WatchCommunicationAppDelegate>
+@interface AXAppDelegate : UIResponder <UIApplicationDelegate>
 
 @property (strong, nonatomic) UIWindow *window;
 @property (nonatomic, strong) UIStoryboard *storyboard;

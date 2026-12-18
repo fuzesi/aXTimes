@@ -5,6 +5,7 @@
 //  Created by fuesec on 5/11/13.
 //  Copyright (c) 2013 aXimilate. All rights reserved.
 //
+#import "AXUtility.h"
 #import <os/log.h>
 
 #import "AXSummaryCalendarViewController.h"
@@ -728,12 +729,8 @@ static NSString *dayTypesSummaryCellString = @"DayTypesSummaryTableViewCell";
         }
     }
     @catch (NSException *exception) {
-        UIAlertView *alert = [[UIAlertView alloc] initWithTitle:NSLS_WARNINGPOPUP
-                                                        message:exception.reason
-                                                       delegate:nil
-                                              cancelButtonTitle:nil
-                                              otherButtonTitles:NSLS_OKPOPUP, nil];
-        [alert show];
+        [AXUtility showWarning:exception.reason from:self];
+        return;
     }
     
     NSString *recipientFromSettings = [self.settingsManager exportEmail];

@@ -34,7 +34,6 @@
 	self.layer.borderColor = color.CGColor;
 	self.backgroundColor = backgroundColor;
 	self.signalColor = color;
-	self.adjustsImageWhenHighlighted = NO;
 }
 
 - (void)setFrame:(CGRect)frame {

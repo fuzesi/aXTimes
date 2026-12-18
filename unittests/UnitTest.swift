@@ -29,6 +29,27 @@ private final class ProjectCheckInSpy: NSObject, AXInitiateCheckInOnSpecificProj
 
 final class UnitTest: XCTestCase {
     @MainActor
+    private func showTestController(_ controller: UIViewController) throws -> () -> Void {
+        // Use the visible host instead of racing UIWindow's asynchronous appearance callbacks.
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let host = try XCTUnwrap(scene.keyWindow?.rootViewController)
+        host.addChild(controller)
+        controller.beginAppearanceTransition(true, animated: false)
+        controller.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        host.view.addSubview(controller.view)
+        controller.didMove(toParent: host)
+        controller.endAppearanceTransition()
+        return {
+            guard controller.parent === host else { return }
+            controller.willMove(toParent: nil)
+            controller.beginAppearanceTransition(false, animated: false)
+            controller.view.removeFromSuperview()
+            controller.endAppearanceTransition()
+            controller.removeFromParent()
+        }
+    }
+
+    @MainActor
     func testProjectSelectionPreservesHierarchyAndSelection() throws {
         let context = try makeContext()
         let basic = Project(context: context)
@@ -57,9 +78,8 @@ final class UnitTest: XCTestCase {
         controller.projectSelectionDelegate = spy
         controller.childContext = context
         controller.setValue(results, forKey: "fetchedResultsController")
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
+        let dismissController = try showTestController(controller)
+        defer { dismissController() }
         controller.view.layoutIfNeeded()
         let table = try XCTUnwrap(controller.value(forKey: "tableView") as? UITableView)
         table.reloadData()
@@ -87,16 +107,15 @@ final class UnitTest: XCTestCase {
         table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 0, section: 0))
         XCTAssertTrue(spy.selected === basic)
         XCTAssertEqual(table.cellForRow(at: IndexPath(row: 0, section: 0))?.accessoryType, .checkmark)
-        window.isHidden = true
+        dismissController()
 
         let checkIn = ProjectCheckInSpy()
         let checkInController = AXProjectCheckinSettingsViewController()
         checkInController.checkInOnProjectDelegate = checkIn
         checkInController.childContext = context
         checkInController.setValue(results, forKey: "fetchedResultsController")
-        let checkInWindow = UIWindow(frame: window.frame)
-        checkInWindow.rootViewController = checkInController
-        checkInWindow.makeKeyAndVisible()
+        let dismissCheckInController = try showTestController(checkInController)
+        defer { dismissCheckInController() }
         checkInController.view.layoutIfNeeded()
         let checkInTable = try XCTUnwrap(checkInController.value(forKey: "tableView") as? UITableView)
         checkInTable.reloadData()
@@ -106,15 +125,14 @@ final class UnitTest: XCTestCase {
         XCTAssertNil(checkIn.checkedInProject)
         _ = checkInController.perform(NSSelectorFromString("done"))
         XCTAssertTrue(checkIn.checkedInProject === leaf)
-        checkInWindow.isHidden = true
+        dismissCheckInController()
 
         let importController = AXProjectCheckinSettingsViewController()
         importController.isOldDataImport = true
         importController.childContext = context
         importController.setValue(results, forKey: "fetchedResultsController")
-        let importWindow = UIWindow(frame: window.frame)
-        importWindow.rootViewController = importController
-        importWindow.makeKeyAndVisible()
+        let dismissImportController = try showTestController(importController)
+        defer { dismissImportController() }
         importController.view.layoutIfNeeded()
         let importTable = try XCTUnwrap(importController.value(forKey: "tableView") as? UITableView)
         importTable.reloadData()
@@ -123,7 +141,7 @@ final class UnitTest: XCTestCase {
         importTable.delegate?.tableView?(importTable, didSelectRowAt: IndexPath(row: importLeafRow, section: 1))
         let importedSelection = importController.perform(NSSelectorFromString("getSelectedProject"))?.takeUnretainedValue() as? Project
         XCTAssertTrue(importedSelection === leaf)
-        importWindow.isHidden = true
+        dismissImportController()
 
         let settings = SettingsManager()
         let wasNoProject = settings.isCheckinSettingNoProject
@@ -137,9 +155,8 @@ final class UnitTest: XCTestCase {
         let settingsController = AXProjectCheckinSettingsViewController()
         settingsController.childContext = context
         settingsController.setValue(results, forKey: "fetchedResultsController")
-        let settingsWindow = UIWindow(frame: window.frame)
-        settingsWindow.rootViewController = settingsController
-        settingsWindow.makeKeyAndVisible()
+        let dismissSettingsController = try showTestController(settingsController)
+        defer { dismissSettingsController() }
         settingsController.view.layoutIfNeeded()
         let settingsTable = try XCTUnwrap(settingsController.value(forKey: "tableView") as? UITableView)
         settingsTable.reloadData()
@@ -158,7 +175,6 @@ final class UnitTest: XCTestCase {
         XCTAssertFalse(settings.isCheckinSettingLastProject)
         XCTAssertTrue(leaf.defaultProject?.boolValue == true)
         XCTAssertFalse(basic.defaultProject?.boolValue == true)
-        settingsWindow.isHidden = true
     }
 
     func testSideMenuOpensAndClosesWithoutChangingContent() throws {
@@ -250,9 +266,8 @@ final class UnitTest: XCTestCase {
         childResult.displayInfo.income = "40 EUR"
         let controller = UIStoryboard(name: "MainStoryboard", bundle: nil).instantiateViewController(withIdentifier: "AXSummaryCalendarViewController")
         controller.setValue(SelectedDateViewModel(date: Date()), forKey: "selectedDateViewModel")
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
+        let dismissController = try showTestController(controller)
+        defer { dismissController() }
         controller.view.layoutIfNeeded()
         controller.setValue(results, forKey: "fetchedResultsController")
         controller.setValue(parentResult, forKey: "calculationResult")
@@ -303,7 +318,6 @@ final class UnitTest: XCTestCase {
         table.scrollToRow(at: IndexPath(row: 5, section: 1), at: .bottom, animated: false)
         table.layoutIfNeeded()
         XCTAssertEqual(label(table.cellForRow(at: IndexPath(row: 5, section: 1)), "customDetailTextLabel"), "40 EUR")
-        window.isHidden = true
     }
 
     @MainActor
@@ -330,9 +344,8 @@ final class UnitTest: XCTestCase {
         try results.performFetch()
         let controller = AXProjectsSummaryViewController()
         controller.fetchedResultsController = results
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
+        let dismissController = try showTestController(controller)
+        defer { dismissController() }
         controller.view.layoutIfNeeded()
         let table = try XCTUnwrap(controller.value(forKey: "tableView") as? UITableView)
         table.reloadData()
@@ -365,7 +378,6 @@ final class UnitTest: XCTestCase {
         try emptyResults.performFetch()
         controller.fetchedResultsController = emptyResults
         XCTAssertEqual(table.numberOfRows(inSection: 0), 0)
-        window.isHidden = true
     }
 
     @MainActor
@@ -391,15 +403,21 @@ final class UnitTest: XCTestCase {
         try results.performFetch()
         let controller = AXLeftMenuViewController()
         controller.setValue(results, forKey: "fetchedResultsController")
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
+        let dismissController = try showTestController(controller)
+        defer { dismissController() }
         controller.view.layoutIfNeeded()
         let table = try XCTUnwrap(controller.value(forKey: "tableView") as? UITableView)
         table.reloadData()
         table.layoutIfNeeded()
         XCTAssertEqual(table.numberOfRows(inSection: 1), 1)
         let parentCell = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 0, section: 1)))
+        XCTAssertEqual(parentCell.bounds.height, 44, accuracy: 1)
+        let label = try XCTUnwrap(parentCell.value(forKey: "customTextLabel") as? UILabel)
+        let originalFont = label.font
+        label.font = UIFont.systemFont(ofSize: 44)
+        let size = parentCell.contentView.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
+        XCTAssertGreaterThanOrEqual(size.height, label.font.lineHeight + 9)
+        label.font = originalFont
         let colorView = try XCTUnwrap(parentCell.value(forKey: "colorView") as? UIView)
         XCTAssertEqual(colorView.backgroundColor, parent.color)
         let expand = try XCTUnwrap(parentCell.value(forKey: "expandButton") as? UIButton)
@@ -430,7 +448,6 @@ final class UnitTest: XCTestCase {
         collapse.sendActions(for: .touchUpInside)
         table.layoutIfNeeded()
         XCTAssertEqual(table.numberOfRows(inSection: 1), 1)
-        window.isHidden = true
     }
 
     @MainActor
@@ -501,13 +518,34 @@ final class UnitTest: XCTestCase {
         wait(for: [finished], timeout: 2)
     }
     private func makeContext() throws -> NSManagedObjectContext {
-        let modelURL = try XCTUnwrap(Bundle.main.url(forResource: "DataModel", withExtension: "momd"))
-        let model = try XCTUnwrap(NSManagedObjectModel(contentsOf: modelURL))
+        // Core Data resolves entity classes process-wide. Share only the model,
+        // never the host application's coordinator, store or registered objects.
+        let host = try XCTUnwrap(AXDataStore.sharedInstance()?.managedObjectContext)
+        let model = try XCTUnwrap(host.persistentStoreCoordinator?.managedObjectModel)
         let coordinator = NSPersistentStoreCoordinator(managedObjectModel: model)
         try coordinator.addPersistentStore(ofType: NSInMemoryStoreType, configurationName: nil, at: nil)
         let context = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
         context.persistentStoreCoordinator = coordinator
         return context
+    }
+
+    func testContextsKeepSavedDataInIndependentMemoryStores() throws {
+        let source = try makeContext()
+        let other = try makeContext()
+        let first = try XCTUnwrap(source.persistentStoreCoordinator)
+        let second = try XCTUnwrap(other.persistentStoreCoordinator)
+        XCTAssertTrue(first.managedObjectModel === second.managedObjectModel)
+        XCTAssertFalse(first === second)
+        for coordinator in [first, second] {
+            XCTAssertEqual(coordinator.persistentStores.map(\.type), [NSInMemoryStoreType])
+        }
+
+        _ = try BackupCodec(context: source).decode(project(), entity: "Project")
+        try source.save()
+        source.reset()
+        let request = NSFetchRequest<Project>(entityName: "Project")
+        XCTAssertEqual(try source.fetch(request).map(\.name), ["Testprojekt"])
+        XCTAssertEqual(try other.count(for: request), 0)
     }
 
     private func project() -> [String: Any] {
@@ -570,8 +608,12 @@ final class UnitTest: XCTestCase {
         let encoded = try sourceCodec.encode(original)
 
         let destinationContext = try makeContext()
-        let restored = try BackupCodec(context: destinationContext).decode(encoded, entity: "DayEntry")
+        _ = try BackupCodec(context: destinationContext).decode(encoded, entity: "DayEntry")
         try destinationContext.save()
+        destinationContext.reset()
+        let entries = try destinationContext.fetch(NSFetchRequest<DayEntry>(entityName: "DayEntry"))
+        XCTAssertEqual(entries.count, 1)
+        let restored = try XCTUnwrap(entries.first)
         XCTAssertEqual(restored.value(forKey: "identifier") as? String, "entry-1")
         XCTAssertEqual(restored.value(forKey: "comment") as? String, "Test")
         XCTAssertEqual(restored.value(forKey: "checkInTime") as? Date, original.value(forKey: "checkInTime") as? Date)
@@ -762,6 +804,15 @@ final class UnitTest: XCTestCase {
         XCTAssertNil(store.getDayType(forCalendarDay: dates[3]))
     }
 
+    @MainActor
+    func testLegacyImportVisibilityTracksAppAvailability() {
+        let controller = DataManagementTableViewController(style: .grouped)
+        controller.canImportLegacyData = { false }
+        XCTAssertEqual(controller.numberOfSections(in: controller.tableView), 2)
+        controller.canImportLegacyData = { true }
+        XCTAssertEqual(controller.numberOfSections(in: controller.tableView), 3)
+    }
+
     func testBackupRestoreOpensSingleDocumentPicker() throws {
         #if !targetEnvironment(simulator)
         throw XCTSkip("Document picker test runs only in the simulator")
@@ -770,6 +821,7 @@ final class UnitTest: XCTestCase {
         let previousKeyWindow = scene.windows.first { $0.isKeyWindow }
         let window = UIWindow(windowScene: scene)
         let controller = DataManagementTableViewController(style: .grouped)
+        controller.canImportLegacyData = { false }
         window.rootViewController = controller
         window.makeKeyAndVisible()
         defer {
@@ -812,6 +864,35 @@ final class UnitTest: XCTestCase {
                 }
             }
         }
+    }
+
+    @MainActor
+    func testEntrySwipeRejectsReplacedRow() throws {
+        let context = try makeContext()
+        let entity = try XCTUnwrap(NSEntityDescription.entity(forEntityName: "DayEntry", in: context))
+        let list = AXDayEntriesListViewController()
+        list.date = Date()
+        list.entries = []
+        list.loadViewIfNeeded()
+        let table = try XCTUnwrap(list.view.subviews.first { $0 is UITableView } as? UITableView)
+        let delegate = try XCTUnwrap(table.delegate)
+        let row = IndexPath(row: 0, section: 1)
+        XCTAssertNil(delegate.tableView?(table, trailingSwipeActionsConfigurationForRowAt: row) ?? nil)
+        list.entries = [DayEntry(entity: entity, insertInto: context)]
+        let header = IndexPath(row: 0, section: 0)
+        XCTAssertNil(delegate.tableView?(table, trailingSwipeActionsConfigurationForRowAt: header) ?? nil)
+        XCTAssertNil(delegate.tableView?(table, contextMenuConfigurationForRowAt: header, point: .zero) ?? nil)
+        XCTAssertNotNil(delegate.tableView?(table, contextMenuConfigurationForRowAt: row, point: .zero) ?? nil)
+        let swipe = try XCTUnwrap(delegate.tableView?(table, trailingSwipeActionsConfigurationForRowAt: row) ?? nil)
+        XCTAssertFalse(swipe.performsFirstActionWithFullSwipe)
+        let action = try XCTUnwrap(swipe.actions.first)
+        XCTAssertEqual(action.style, .destructive)
+        let replacement = DayEntry(entity: entity, insertInto: context)
+        list.entries = [replacement]
+        var result: Bool?
+        action.handler(action, table) { result = $0 }
+        XCTAssertEqual(result, false)
+        XCTAssertTrue(list.entries.firstObject as? DayEntry === replacement)
     }
 
     func testDayEntriesAndProjectSummaryFillTheirContainer() throws {
@@ -1372,6 +1453,16 @@ final class StoreKitIntegrationTest: XCTestCase {
         session.clearTransactions()
         defer { session.clearTransactions() }
         let id = "com.aximilate.axtimespro.test.projects"
+        // Observe delayed StoreKit deliveries for the duration of this local purchase.
+        let updates = Task {
+            for await result in Transaction.updates {
+                guard !Task.isCancelled else { break }
+                if case .verified(let transaction) = result, transaction.productID == id {
+                    await transaction.finish()
+                }
+            }
+        }
+        defer { updates.cancel() }
         let products = try await Product.products(for: [id])
         let product = try XCTUnwrap(products.first)
         guard case .success(.verified(let transaction)) = try await product.purchase() else {

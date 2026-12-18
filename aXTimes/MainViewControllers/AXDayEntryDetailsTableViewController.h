@@ -11,4 +11,5 @@
 @interface AXDayEntryDetailsTableViewController : UITableViewController
 @property (strong, nonatomic) DayEntry *dayEntry;
 - (void)copyEntry;
++ (void)presentCopyForEntry:(DayEntry *)entry from:(UIViewController *)presenter;
 @end

@@ -12,9 +12,6 @@
 - (NSString *)numberAsSecondsToCountdownString;
 - (NSString *)numberToTimeString;
 - (NSString *)stringValueNumberFormatted;
-- (NSString *)timeFormatted;
-
-- (NSString *)stringValueNumberFormatted;
 - (NSNumber *)add:(NSNumber *)number;
 
 @end

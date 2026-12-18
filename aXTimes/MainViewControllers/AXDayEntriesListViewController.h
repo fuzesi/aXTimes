@@ -8,7 +8,7 @@
 
 #import <UIKit/UIKit.h>
 
-@interface AXDayEntriesListViewController : UIViewController<UITableViewDelegate, UITableViewDataSource, UIViewControllerPreviewingDelegate>
+@interface AXDayEntriesListViewController : UIViewController<UITableViewDelegate, UITableViewDataSource>
 
 @property (strong, nonatomic) NSMutableArray<DayEntry *> *entries;
 @property (strong, nonatomic) NSDate *date;

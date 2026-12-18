@@ -9,7 +9,14 @@
 import Foundation
 
 extension UIApplication {
-    @objc class func topViewController(base: UIViewController? = UIApplication.shared.keyWindow?.rootViewController) -> UIViewController? {
+    private static var activeRootViewController: UIViewController? {
+        let scene = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive && $0.keyWindow != nil }
+        return scene?.keyWindow?.rootViewController ?? UIApplication.shared.delegate?.window??.rootViewController
+    }
+
+    @objc class func topViewController(base: UIViewController? = UIApplication.activeRootViewController) -> UIViewController? {
 
         if let nav = base as? UINavigationController {
             return topViewController(base: nav.visibleViewController)

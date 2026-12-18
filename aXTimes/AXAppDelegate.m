@@ -20,7 +20,7 @@
 
 static NSString *kReadPasteboardDataQuery = @"readPasteboardData";
 
-@interface AXAppDelegate ()
+@interface AXAppDelegate () <WatchCommunicationAppDelegate>
 
 @property (strong, nonatomic) SettingsManager *settingsManager;
 
@@ -61,7 +61,8 @@ static NSString *kReadPasteboardDataQuery = @"readPasteboardData";
 //        DebugLog(@"%@", asdf);
 //    }
 
-    [IAPProducts store];
+    // Start the payment queue observer at launch, before any purchases.
+    (void)[IAPProducts store];
     
     [[NSNotificationCenter defaultCenter]
      addObserver:self
@@ -107,13 +108,11 @@ static NSString *kReadPasteboardDataQuery = @"readPasteboardData";
 #pragma mark - appearance methods
 
 - (void)setupApperance {
-    [UIApplication sharedApplication].statusBarHidden = NO;
-    [[UIApplication sharedApplication] setStatusBarStyle:UIStatusBarStyleLightContent];
     
     // Picker views
-    [[UITableView appearanceWhenContainedIn:[UIPickerView class], nil]
+    [[UITableView appearanceWhenContainedInInstancesOfClasses:@[[UIPickerView class]]]
      setBackgroundColor:[UIColor clearColor]];
-//    [[UILabel appearanceWhenContainedIn:[UIPickerView class], nil]
+//    [[UILabel appearanceWhenContainedInInstancesOfClasses:@[[UIPickerView class]]]
 //     setTextColor:[UIColor blackColor]];
     [[UIPickerView appearance] setBackgroundColor:GLOBALBACKGROUNDCOLOR];
     
@@ -128,7 +127,7 @@ static NSString *kReadPasteboardDataQuery = @"readPasteboardData";
     [[UINavigationBar appearance] setBarTintColor:SELECTIONCOLOR]; // background
     [[UINavigationBar appearance] setTitleTextAttributes:[NSDictionary dictionaryWithObject:GLOBALBACKGROUNDCOLOR forKey:NSForegroundColorAttributeName]];
     [[UINavigationBar appearance] setTintColor:GLOBALBACKGROUNDCOLOR];
-    [[UIButton appearanceWhenContainedIn:[UINavigationBar class], nil] setTintColor:GLOBALBACKGROUNDCOLOR];
+    [[UIButton appearanceWhenContainedInInstancesOfClasses:@[[UINavigationBar class]]] setTintColor:GLOBALBACKGROUNDCOLOR];
     [UINavigationBar appearance].translucent = NO;
     UINavigationBarAppearance *navigationAppearance = [UINavigationBarAppearance new];
     [navigationAppearance configureWithOpaqueBackground];

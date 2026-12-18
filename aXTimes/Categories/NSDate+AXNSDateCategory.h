@@ -23,7 +23,6 @@
 
 - (NSDate *)updateDayMonthYearComponentWithDate:(NSDate *)date;
 - (BOOL)isSameMonthOnlyMonthComponent:(NSDate *)date;
-- (NSDate *)truncateHours;
 
 - (BOOL)isWithinBeginDate:(NSDate *)begin andEndDate:(NSDate *)end;
 - (NSDate *)addMinutes:(NSInteger)minutes;

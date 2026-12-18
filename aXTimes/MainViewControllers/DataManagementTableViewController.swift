@@ -17,6 +17,10 @@ private enum SectionIndex: Int {
 
 class DataManagementTableViewController: UITableViewController {
 
+    var canImportLegacyData: () -> Bool = {
+        UIApplication.shared.canOpenURL(URL(string: "com.aximilate.axtimes://")!)
+    }
+
     private let dataSharingService = DataSharingController(settingsManager: SettingsManager())
     private var dataSharingProcess: DataSharingProcessProtocol!
 
@@ -28,18 +32,13 @@ class DataManagementTableViewController: UITableViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        UIApplication.shared.statusBarStyle = .lightContent
         UIBarButtonItem.appearance().setTitleTextAttributes([NSAttributedString.Key.foregroundColor: UIColor.white], for: .normal)
     }
 
     // MARK: - Table view data source
 
     override func numberOfSections(in tableView: UITableView) -> Int {
-        var sections = 2
-        if UIApplication.shared.canOpenURL(URL(string: "com.aximilate.axtimes://")!) {
-            sections += 1
-        }
-        return sections
+        canImportLegacyData() ? 3 : 2
     }
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
@@ -115,7 +114,7 @@ class DataManagementTableViewController: UITableViewController {
     private func startImportOldData() {
         let oldAppURLString = "com.aximilate.axtimes://"
         let application = UIApplication.shared
-        if application.canOpenURL(URL(string: oldAppURLString)!) {
+        if canImportLegacyData() {
             application.open(
                 URL(string: "\(oldAppURLString)?triggerexport")!,
                 options: [:],
@@ -146,7 +145,6 @@ class DataManagementTableViewController: UITableViewController {
         controller.title = LocalizationConstants.restoreBackupPickertitle
         navigationController.navigationBar.barTintColor = nil
         navigationController.navigationBar.titleTextAttributes = [NSAttributedString.Key.foregroundColor: UIColor.black]
-        UIApplication.shared.statusBarStyle = .default
         UIBarButtonItem.appearance().setTitleTextAttributes([NSAttributedString.Key.foregroundColor:ColorPalette.signature], for: .normal)
 
         present(

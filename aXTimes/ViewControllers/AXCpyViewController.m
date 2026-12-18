@@ -6,6 +6,7 @@
 //  Copyright (c) 2015 aXimilate. All rights reserved.
 //
 
+#import "AXUtility.h"
 #import "AXCpyViewController.h"
 #import "NSDate+AXNSDateCategory.h"
 #import "AXRootViewController.h"
@@ -39,7 +40,6 @@
     NSDateComponents *componentsTomorrow = [[NSDateComponents alloc] init];
     [componentsTomorrow setDay:1]; // Tomorrow
     NSDate *tomorrow = [gregorian dateByAddingComponents:componentsTomorrow toDate:now options:0];
-    NSDate *nextPossibleWorkday = tomorrow;
     NSDateFormatter *nowDateFormatter = [[NSDateFormatter alloc] init];
     [nowDateFormatter setDateFormat:@"e"];
     NSInteger weekdayNumber = ((NSInteger)[[nowDateFormatter stringFromDate:tomorrow] integerValue]) - 1; // 0-6
@@ -108,16 +108,6 @@
     }
     
     
-    if (notAllowedToCopy) {
-        UIAlertView *alert = [[UIAlertView alloc]
-                              initWithTitle:NSLS_WARNINGPOPUP
-                              message:alertMessage
-                              delegate:nil
-                              cancelButtonTitle:nil
-                              otherButtonTitles:NSLS_OKPOPUP, nil];
-        [alert show];
-    }
-    
     UINavigationController *navigationController;
 
     if ([self.presentingViewController isKindOfClass:[AXRootViewController class]]) {
@@ -134,8 +124,11 @@
         [navigationController popViewControllerAnimated:NO];
     }
     
-    [self.presentingViewController dismissViewControllerAnimated:YES completion:^{
-        if (!notAllowedToCopy) {
+    UIViewController *presenter = self.presentingViewController;
+    [presenter dismissViewControllerAnimated:YES completion:^{
+        if (notAllowedToCopy) {
+            [AXUtility showWarning:alertMessage from:presenter];
+        } else {
             DayEntry *entry = [self.currentDayEntry deepCopyToTargetDate:date];
 
             [[NSNotificationCenter defaultCenter]

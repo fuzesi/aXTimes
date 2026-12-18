@@ -459,7 +459,7 @@ fileprivate extension DataSharingController {
         return result
     }
     // swiftlint:disable cyclomatic_complexity
-    fileprivate func processSettings(withSettingsDictionary dictionary: [String: Any]) {
+    func processSettings(withSettingsDictionary dictionary: [String: Any]) {
         if let hoursPerDay = dictionary["settings_hoursperday"] as? NSNumber {
             settingsManager.hoursPerDay = hoursPerDay
         }
@@ -533,7 +533,7 @@ fileprivate extension DataSharingController {
 
     // MARK: - create backup
 
-    fileprivate func jsonDataForBackup() throws -> Data {
+    func jsonDataForBackup() throws -> Data {
         guard let infoPlist = Bundle.main.infoDictionary else {
             throw BackupCreationError.metaInformationMissing
         }
@@ -666,7 +666,7 @@ fileprivate extension DataSharingController {
 
     // MARK: - restore from backup
 
-    fileprivate func wipeExistingData(withContext context: NSManagedObjectContext) throws {
+    func wipeExistingData(withContext context: NSManagedObjectContext) throws {
         // Delete through the child context so a rejected restore cannot perform
         // irreversible batch deletes directly against the persistent store.
         for entity in ["Pause", "DayEntry", "Project", "Customer", "DefaultPauseSetting", "WorkingWeekSetting", "DayType", "Comment"] {
@@ -675,7 +675,7 @@ fileprivate extension DataSharingController {
         }
     }
 
-    fileprivate func processEntities(withImportedDictionary importedDictionary: [String: Any],
+    func processEntities(withImportedDictionary importedDictionary: [String: Any],
                                      withContext context: NSManagedObjectContext) throws {
         let codec = BackupCodec(context: context)
         guard let dayEntries = importedDictionary["dayEntries"] as? [[String: Any]] else {
@@ -718,7 +718,7 @@ fileprivate extension DataSharingController {
 // MARK: - migration methods
 
 fileprivate extension DataSharingController {
-    fileprivate func wipeExistingDataForMigration(withContext context: NSManagedObjectContext) throws {
+    func wipeExistingDataForMigration(withContext context: NSManagedObjectContext) throws {
         try context.batchDeleteEntities(ofType: Pause.self)
         try context.batchDeleteEntities(ofType: DayEntry.self)
         try context.batchDeleteEntities(ofType: WorkingWeekSetting.self)
@@ -726,7 +726,7 @@ fileprivate extension DataSharingController {
         try context.batchDeleteEntities(ofType: Comment.self)
     }
 
-    fileprivate func processEntitiesFromMigration(
+    func processEntitiesFromMigration(
         withImportedDictionary importedDictionary: [String: Any],
         withContext context: NSManagedObjectContext,
         targetProject: Project) throws -> [DayEntry] {

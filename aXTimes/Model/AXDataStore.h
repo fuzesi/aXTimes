@@ -41,7 +41,6 @@ typedef NS_ENUM (NSInteger, DayTypus) {
 - (NSArray<DayEntry *> *)getDayEntriesForDate:(NSDate *)date;
 
 - (NSArray *)getAllManagedObjectsForClass:(Class)clazz;
-- (NSArray<DayEntry *> *)allDayEntriesSorted;
 - (NSUInteger)getCountForAllManagedObjectsForClass:(Class)clazz;
 
 - (NSManagedObject *)temporayManagedObjectForClass:(Class)clazz;

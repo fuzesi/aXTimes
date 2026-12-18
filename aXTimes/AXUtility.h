@@ -7,6 +7,8 @@
 //
 
 
+@class UIViewController;
+
 @interface AXUtility : NSObject
 
 + (NSString *)localeToExportLanguageString:(NSString *)localeString;
@@ -18,5 +20,7 @@
 + (void)dayTypeArrayChanged:(NSInteger)selectedSegment withDateArray:(NSMutableArray *)dateArray;
 
 + (void)handleCommentChange:(DayEntry *)dayEntry andText:(NSString *)textViewString;
+
++ (void)showWarning:(NSString *)message from:(UIViewController *)presenter;
 
 @end

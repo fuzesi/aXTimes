@@ -113,7 +113,6 @@
             
             NSDateComponents *components = [[NSDateComponents alloc] init];
             components.day = [[NSCalendar currentCalendar] ordinalityOfUnit:(NSCalendarUnitDay) inUnit:(NSCalendarUnitEra) forDate:date];
-            NSDate *dayBegin = [[NSCalendar currentCalendar] dateFromComponents:components];
             
             if (self.currentPause != nil &&
                 self.currentPause.startTime != nil) {
@@ -146,7 +145,6 @@
                 
                 
 
-                //datePicker.minimumDate = dayBegin;
                 
                 [datePicker setDate:self.currentDayEntry.checkInTime];
             }

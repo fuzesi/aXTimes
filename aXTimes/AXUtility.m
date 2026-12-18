@@ -11,6 +11,14 @@
 
 @implementation AXUtility
 
++ (void)showWarning:(NSString *)message from:(UIViewController *)presenter {
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:NSLS_WARNINGPOPUP
+                                                                  message:message
+                                                           preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:NSLS_OKPOPUP style:UIAlertActionStyleDefault handler:nil]];
+    [presenter presentViewController:alert animated:YES completion:nil];
+}
+
 + (NSString *)localeToExportLanguageString:(NSString *)localeString {
 	if ([localeString isEqualToString:NULLSTRING]) {
 		NSString *deviceLanguageLocaleString = [[NSLocale preferredLanguages] objectAtIndex:0];

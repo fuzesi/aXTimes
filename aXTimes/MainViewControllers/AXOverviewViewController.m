@@ -384,7 +384,7 @@
     self.containerView.translatesAutoresizingMaskIntoConstraints = NO;
     self.calendarContentViewHeightConstraint = [self.calendarContentView.heightAnchor constraintEqualToConstant:300];
     [NSLayoutConstraint activateConstraints:@[
-        [self.calendarMenuView.topAnchor constraintEqualToAnchor:self.topLayoutGuide.bottomAnchor],
+        [self.calendarMenuView.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
         [self.calendarMenuView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.calendarMenuView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         [self.calendarMenuView.heightAnchor constraintEqualToConstant:50],
@@ -831,12 +831,7 @@
             ![lastEntry.checkOutTime isSameDay:currentDate
                       withReceiverTimeZoneName:lastEntry.checkInTimeZone
                           andInputTimeZoneName:[[NSTimeZone systemTimeZone] name]]) {
-                UIAlertView *alert = [[UIAlertView alloc] initWithTitle:NSLS_WARNINGPOPUP
-                                                                message:NSLS_CANTADD_INCOMPLETE
-                                                               delegate:nil
-                                                      cancelButtonTitle:nil
-                                                      otherButtonTitles:NSLS_OKPOPUP, nil];
-                [alert show];
+                [AXUtility showWarning:NSLS_CANTADD_INCOMPLETE from:self];
                 return NO;
             }
     }
@@ -847,12 +842,7 @@
     // dayentry cuts over several days
     if (![tempDayEntry.checkInTime isSameDay:currentDate] && [tempDayEntry.checkInTime compare:currentDate] == NSOrderedAscending &&
         ![tempDayEntry.checkOutTime isSameDay:currentDate] && [tempDayEntry.checkOutTime compare:currentDate] == NSOrderedDescending) {
-        UIAlertView *alert = [[UIAlertView alloc] initWithTitle:NSLS_WARNINGPOPUP
-                                                        message:NSLS_CANTCREATEENTRY
-                                                       delegate:nil
-                                              cancelButtonTitle:nil
-                                              otherButtonTitles:NSLS_OKPOPUP, nil];
-        [alert show];
+        [AXUtility showWarning:NSLS_CANTCREATEENTRY from:self];
         return NO;
     }
     
@@ -862,8 +852,6 @@
 - (BOOL)allowedToCreateEntryFutureRule {
     NSDate *currentDate = self.selectedDateViewModel.currentlySelectedDate;
     NSDate *nowDate = [NSDate date];
-//    UIAlertView *alert = [[UIAlertView alloc] initWithTitle:NSLS_WARNINGPOPUP message:NSLS_FUTURERULE delegate:nil cancelButtonTitle:nil otherButtonTitles:NSLS_OKPOPUP, nil];
-//    [alert show];
     if ([currentDate compare:nowDate] == NSOrderedDescending) {
         return NO;
     }

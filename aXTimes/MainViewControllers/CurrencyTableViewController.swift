@@ -13,7 +13,7 @@ class CurrencyTableViewController: UITableViewController {
     private let cellIdentifier = "Cell"
 
     @objc let settingsManager = SettingsManager()
-    @objc var data = Locale.isoCurrencyCodes
+    @objc var data = Locale.Currency.isoCurrencies.map(\.identifier)
 
     override init(style: UITableView.Style) {
         super.init(style: .plain)

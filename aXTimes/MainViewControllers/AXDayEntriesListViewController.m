@@ -25,13 +25,6 @@
 
 #pragma mark - view lifecycle
 
-- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
-    [super traitCollectionDidChange:previousTraitCollection];
-    if (self.traitCollection.forceTouchCapability == UIForceTouchCapabilityAvailable) {
-        [self registerForPreviewingWithDelegate:self sourceView:self.view];
-    }
-}
-
 - (void)viewDidLoad {
     [super viewDidLoad];
     [[NSUserDefaults standardUserDefaults]
@@ -186,14 +179,27 @@
     }
 }
 
-- (NSArray<UITableViewRowAction *> *)tableView:(UITableView *)tableView editActionsForRowAtIndexPath:(NSIndexPath *)indexPath {
-    UITableViewRowAction *deleteAction = [UITableViewRowAction
-                                          rowActionWithStyle:UITableViewRowActionStyleDestructive
-                                          title:NSLS_DELETE
-                                          handler:^(UITableViewRowAction *action, NSIndexPath *indexPath) {
-                                              [self deleteEntryAtIndexPath:indexPath];
-                                          }];
-    return @[deleteAction];
+- (UISwipeActionsConfiguration *)tableView:(UITableView *)tableView
+    trailingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
+    if (indexPath.section != 1 || indexPath.row >= self.entries.count) {
+        return nil;
+    }
+
+    DayEntry *entry = self.entries[indexPath.row];
+    __weak typeof(self) weakSelf = self;
+    UIContextualAction *deleteAction = [UIContextualAction contextualActionWithStyle:UIContextualActionStyleDestructive
+        title:NSLS_DELETE handler:^(UIContextualAction *action, UIView *sourceView, void (^completion)(BOOL)) {
+            typeof(self) controller = weakSelf;
+            // A refresh may have moved another entry into this row while the action was open.
+            BOOL valid = indexPath.row < controller.entries.count && controller.entries[indexPath.row] == entry;
+            if (valid) {
+                [controller deleteEntryAtIndexPath:indexPath];
+            }
+            completion(valid);
+        }];
+    UISwipeActionsConfiguration *configuration = [UISwipeActionsConfiguration configurationWithActions:@[deleteAction]];
+    configuration.performsFirstActionWithFullSwipe = NO;
+    return configuration;
 }
 
 - (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -240,25 +246,39 @@
     [self.tableView endUpdates];
 }
 
-#pragma mark - UIViewControllerPreviewingDelegate
+#pragma mark - Entry preview
 
-- (UIViewController *)previewingContext:(id<UIViewControllerPreviewing>)previewingContext viewControllerForLocation:(CGPoint)location {
-    NSIndexPath *indexPath = [self.tableView indexPathForRowAtPoint:location];
-    UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:indexPath];
-    if (cell) {
-        if (indexPath.section == 1) {
-            AXDayEntryDetailsTableViewController *aXDayEntryDetailsTableViewController;
-            aXDayEntryDetailsTableViewController = [AXDayEntryDetailsTableViewController new];
-            aXDayEntryDetailsTableViewController.dayEntry = self.entries[indexPath.row];
-            previewingContext.sourceRect = cell.frame;
-            return aXDayEntryDetailsTableViewController;
-        }
+- (UIContextMenuConfiguration *)tableView:(UITableView *)tableView
+    contextMenuConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath point:(CGPoint)point {
+    if (indexPath.section != 1 || indexPath.row >= self.entries.count) {
+        return nil;
     }
-    return nil;
+
+    DayEntry *entry = self.entries[indexPath.row];
+    __weak typeof(self) weakSelf = self;
+    return [UIContextMenuConfiguration configurationWithIdentifier:nil previewProvider:^UIViewController *{
+        AXDayEntryDetailsTableViewController *details = [AXDayEntryDetailsTableViewController new];
+        details.dayEntry = entry;
+        return details;
+    } actionProvider:^UIMenu *(NSArray<UIMenuElement *> *suggestedActions) {
+        UIAction *copyAction = [UIAction actionWithTitle:NSLS_COPYENTRY image:nil identifier:nil handler:^(UIAction *action) {
+            typeof(self) controller = weakSelf;
+            if (controller && [controller.entries containsObject:entry]) {
+                [AXDayEntryDetailsTableViewController presentCopyForEntry:entry from:controller];
+            }
+        }];
+        return [UIMenu menuWithTitle:@"" children:@[copyAction]];
+    }];
 }
 
-- (void)previewingContext:(id<UIViewControllerPreviewing>)previewingContext commitViewController:(UIViewController *)viewControllerToCommit {
-    [self showViewController:viewControllerToCommit sender:self];
+- (void)tableView:(UITableView *)tableView willPerformPreviewActionForMenuWithConfiguration:(UIContextMenuConfiguration *)configuration
+         animator:(id<UIContextMenuInteractionCommitAnimating>)animator {
+    UIViewController *details = animator.previewViewController;
+    if (details) {
+        [animator addCompletion:^{
+            [self showViewController:details sender:self];
+        }];
+    }
 }
 
 @end

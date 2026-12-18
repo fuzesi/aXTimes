@@ -74,9 +74,7 @@
 	composeController.mailComposeDelegate = self;
 	self.mailController = composeController;
     
-	[activityViewController presentViewController:self.mailController animated:YES completion:^{
-        [[UIApplication sharedApplication] setStatusBarStyle:UIStatusBarStyleLightContent];
-    }];
+	[activityViewController presentViewController:self.mailController animated:YES completion:nil];
 }
 
 // - (UIViewController *)activityViewController {

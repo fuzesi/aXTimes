@@ -85,7 +85,7 @@
 // Can be deprecated in favor of the above API
 -(OBLongPressDragDropGestureRecognizer*) createLongPressDragDropGestureRecognizerWithSource:(id<OBOvumSource>)source;
 
--(void) animateOvumDrop:(OBOvum*)ovum withAnimation:(void (^)()) dropAnimation completion:(void (^)(BOOL completed))completion;
+-(void) animateOvumDrop:(OBOvum*)ovum withAnimation:(void (^)(void)) dropAnimation completion:(void (^)(BOOL completed))completion;
 
 -(void) updateOvum:(OBOvum *)ovum withZoom:(CGFloat)zoom;
 

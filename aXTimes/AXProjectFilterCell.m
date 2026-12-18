@@ -30,6 +30,11 @@
 
 - (void)awakeFromNib {
     [super awakeFromNib];
+    // Centered controls alone do not define a self-sizing row's height.
+    NSLayoutConstraint *minimumHeight = [self.contentView.heightAnchor constraintGreaterThanOrEqualToConstant:44];
+    minimumHeight.priority = UILayoutPriorityRequired - 1;
+    minimumHeight.active = YES;
+    [self.customTextLabel.topAnchor constraintGreaterThanOrEqualToAnchor:self.contentView.topAnchor constant:5].active = YES;
     if ([self.contentView respondsToSelector:@selector(setPreservesSuperviewLayoutMargins:)]) {
         self.contentView.preservesSuperviewLayoutMargins = YES;
     }

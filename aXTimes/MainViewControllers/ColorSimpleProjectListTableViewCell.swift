@@ -27,6 +27,10 @@ class ColorSimpleProjectListTableViewCell: UITableViewCell, AXExpandableCell {
             self.contentView.preservesSuperviewLayoutMargins = true
             self.preservesSuperviewLayoutMargins = true
 
+            let minimumHeight = contentView.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
+            minimumHeight.priority = UILayoutPriority(999)
+            minimumHeight.isActive = true
+            customTextLabel.topAnchor.constraint(greaterThanOrEqualTo: contentView.topAnchor, constant: 5).isActive = true
             self.setupTextUI()
             if #available(iOS 10.0, *) {
                 self.customTextLabel.adjustsFontForContentSizeCategory = true
@@ -133,7 +137,7 @@ class ColorSimpleProjectListTableViewCell: UITableViewCell, AXExpandableCell {
     }
 
     func getExpandButton() -> UIButton! {
-        return self.accessoryView as! UIButton
+        return accessoryView as? UIButton
     }
 
 
