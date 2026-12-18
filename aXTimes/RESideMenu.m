@@ -838,32 +838,34 @@
     return self.contentViewController.shouldAutorotate;
 }
 
-- (void)willAnimateRotationToInterfaceOrientation:(UIInterfaceOrientation)toInterfaceOrientation duration:(NSTimeInterval)duration
+- (void)updateVisibleMenuForSize:(CGSize)size
 {
-    if (self.visible) {
-        self.menuViewContainer.bounds = self.view.bounds;
-        self.contentViewContainer.transform = CGAffineTransformIdentity;
-        self.contentViewContainer.frame = self.view.bounds;
-        
-        if (self.scaleContentView) {
-            self.contentViewContainer.transform = CGAffineTransformMakeScale(self.contentViewScaleValue, self.contentViewScaleValue);
-        } else {
-            self.contentViewContainer.transform = CGAffineTransformIdentity;
-        }
-        
-        CGPoint center;
-        if (self.leftMenuVisible) {
-            CGFloat offset = UIInterfaceOrientationIsLandscape(toInterfaceOrientation) ? self.contentViewInLandscapeOffsetCenterX : self.contentViewInPortraitOffsetCenterX;
-            center = CGPointMake(offset + CGRectGetWidth(self.view.frame), self.contentViewContainer.center.y);
-        } else {
-            CGFloat offset = UIInterfaceOrientationIsLandscape(toInterfaceOrientation) ? self.contentViewInLandscapeOffsetCenterX : self.contentViewInPortraitOffsetCenterX;
-            center = CGPointMake(-offset, self.contentViewContainer.center.y);
-        }
-        
-        self.contentViewContainer.center = center;
+    if (!self.visible) {
+        [self updateContentViewShadow];
+        return;
     }
-    
+
+    CGRect bounds = self.view.bounds;
+    bounds.size = size;
+    self.menuViewContainer.bounds = bounds;
+    self.contentViewContainer.transform = CGAffineTransformIdentity;
+    self.contentViewContainer.frame = bounds;
+    if (self.scaleContentView) {
+        self.contentViewContainer.transform = CGAffineTransformMakeScale(self.contentViewScaleValue, self.contentViewScaleValue);
+    }
+
+    CGFloat offset = size.width > size.height ? self.contentViewInLandscapeOffsetCenterX : self.contentViewInPortraitOffsetCenterX;
+    CGFloat centerX = self.leftMenuVisible ? offset + size.width : -offset;
+    self.contentViewContainer.center = CGPointMake(centerX, self.contentViewContainer.center.y);
     [self updateContentViewShadow];
+}
+
+- (void)viewWillTransitionToSize:(CGSize)size withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator
+{
+    [super viewWillTransitionToSize:size withTransitionCoordinator:coordinator];
+    [coordinator animateAlongsideTransition:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+        [self updateVisibleMenuForSize:size];
+    } completion:nil];
 }
 
 #pragma mark -

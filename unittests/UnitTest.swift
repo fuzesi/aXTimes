@@ -179,9 +179,24 @@ final class UnitTest: XCTestCase {
             let content = try XCTUnwrap(menu.value(forKey: "contentViewContainer") as? UIView)
             menu.presentLeftMenuViewController()
             XCTAssertEqual(content.center.x, size.width + offset, accuracy: 0.1)
+            menu.setValue(true, forKey: "visible")
+            menu.setValue(true, forKey: "leftMenuVisible")
+            let resized = CGSize(width: size.height, height: size.width)
+            let resizedOffset = resized.width > resized.height ? 70.0 : 25.0
+            let resizeSelector = NSSelectorFromString("updateVisibleMenuForSize:")
+            typealias ResizeMenu = @convention(c) (AnyObject, Selector, CGSize) -> Void
+            let resize = unsafeBitCast(menu.method(for: resizeSelector), to: ResizeMenu.self)
+            resize(menu, resizeSelector, resized)
+            XCTAssertEqual(content.center.x, resized.width + resizedOffset, accuracy: 0.1)
+            resize(menu, resizeSelector, size)
             menu.hideViewController()
             menu.presentRightMenuViewController()
             XCTAssertEqual(content.center.x, -offset, accuracy: 0.1)
+            menu.setValue(true, forKey: "visible")
+            menu.setValue(false, forKey: "leftMenuVisible")
+            resize(menu, resizeSelector, resized)
+            XCTAssertEqual(content.center.x, -resizedOffset, accuracy: 0.1)
+            resize(menu, resizeSelector, size)
             menu.hideViewController()
         }
     }
