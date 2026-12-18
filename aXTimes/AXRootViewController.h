@@ -7,8 +7,11 @@
 //
 
 #import <UIKit/UIKit.h>
-#import "RESideMenu.h"
 
-@interface AXRootViewController : RESideMenu <RESideMenuDelegate>
-
+@interface AXRootViewController : UIViewController <UIGestureRecognizerDelegate>
+@property (strong, nonatomic) UIViewController *contentViewController;
+@property (strong, nonatomic) UIViewController *leftMenuViewController;
+- (void)presentLeftMenuViewController;
+- (void)presentRightMenuViewController;
+- (void)hideMenuViewController;
 @end

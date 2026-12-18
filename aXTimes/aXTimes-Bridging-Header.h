@@ -31,3 +31,5 @@
 #import "AXAttendanceRecorder.h"
 
 #import "AXLeftMenuViewController.h"
+
+#import "AXRootViewController.h"

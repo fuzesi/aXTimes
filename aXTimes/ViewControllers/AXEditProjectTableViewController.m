@@ -12,7 +12,7 @@
 #import "AXTextFieldTableViewCell.h"
 #import "AXDatePickerTableViewCell.h"
 
-#import "RESideMenu.h"
+#import "AXRootViewController.h"
 #import "AXClientSelectionTableViewController.h"
 #import "NSDecimalNumber+AXNSDecimalNumberCategory.h"
 #import "NSNumberFormatter+AXNSNumberFormatterCategory.h"
@@ -676,8 +676,8 @@ static NSString *SegmentedControlCellIdentifier = @"SegmentedControlCell";
             Project *project = [[AXDataStore sharedInstance] getBasicProject];
             project.defaultProject = @YES;
         }
-        if ([self.presentingViewController isKindOfClass:[RESideMenu class]]) {
-            RESideMenu *sideMenu = (RESideMenu *)self.presentingViewController;
+        if ([self.presentingViewController isKindOfClass:[AXRootViewController class]]) {
+            AXRootViewController *sideMenu = (AXRootViewController *)self.presentingViewController;
             if ([sideMenu.contentViewController isKindOfClass:[UITabBarController class]]) {
                 UITabBarController *tabBarController = (UITabBarController *)sideMenu.contentViewController;
                 if ([tabBarController.viewControllers[3] isKindOfClass:[UINavigationController class]]) {

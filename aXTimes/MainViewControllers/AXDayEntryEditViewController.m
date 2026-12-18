@@ -17,7 +17,7 @@
 #import "AXHourlyWageViewController.h"
 #import "AXUtility.h"
 #import "NSString+AXNSStringCategory.h"
-#import "RESideMenu.h"
+#import "AXRootViewController.h"
 #import "NSCalendar+AXNSCalendarCategory.h"
 #import "NSDate+AXNSDateCategory.h"
 #import "AXPauseViewController.h"
@@ -833,8 +833,8 @@ static NSString *DeletionCellIdentifier = @"DeletionCell";
         
     } else {
         UINavigationController *navigationController;
-        if ([self.presentingViewController isKindOfClass:[RESideMenu class]]) {
-            RESideMenu *sideMenu = (RESideMenu *)self.presentingViewController;
+        if ([self.presentingViewController isKindOfClass:[AXRootViewController class]]) {
+            AXRootViewController *sideMenu = (AXRootViewController *)self.presentingViewController;
             if ([sideMenu.contentViewController isKindOfClass:[UITabBarController class]]) {
                 UITabBarController *tabBarController = (UITabBarController *)sideMenu.contentViewController;
                 if ([tabBarController.viewControllers[1] isKindOfClass:[UINavigationController class]]) {

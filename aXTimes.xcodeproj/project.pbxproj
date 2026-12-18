@@ -93,8 +93,7 @@
 		DA4E9A741BC056B800EF93F9 /* AXLeftMenuViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = DA4E9A6F1BC056B800EF93F9 /* AXLeftMenuViewController.m */; };
 		DA4E9A761BC056B800EF93F9 /* AXRootViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = DA4E9A711BC056B800EF93F9 /* AXRootViewController.m */; };
 		DA4E9A7F1BC0570400EF93F9 /* RECommonFunctions.m in Sources */ = {isa = PBXBuildFile; fileRef = DA4E9A7C1BC0570400EF93F9 /* RECommonFunctions.m */; };
-		DA4E9A801BC0570400EF93F9 /* RESideMenu.m in Sources */ = {isa = PBXBuildFile; fileRef = DA4E9A7D1BC0570400EF93F9 /* RESideMenu.m */; };
-		DA4E9A811BC0570400EF93F9 /* UIViewController+RESideMenu.m in Sources */ = {isa = PBXBuildFile; fileRef = DA4E9A7E1BC0570400EF93F9 /* UIViewController+RESideMenu.m */; };
+		DA4E9A811BC0570400EF93F9 /* UIViewController+AXSideMenu.m in Sources */ = {isa = PBXBuildFile; fileRef = DA4E9A7E1BC0570400EF93F9 /* UIViewController+AXSideMenu.m */; };
 		DA4F57BE1E81E93E00DD7B92 /* Dictionary+Helper.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA4F57BD1E81E93E00DD7B92 /* Dictionary+Helper.swift */; };
 		DA4FE5711BB194E40048FEB9 /* Project+CoreDataProperties.m in Sources */ = {isa = PBXBuildFile; fileRef = DA4FE5641BB194E40048FEB9 /* Project+CoreDataProperties.m */; };
 		DA4FE5721BB194E40048FEB9 /* Project.m in Sources */ = {isa = PBXBuildFile; fileRef = DA4FE5661BB194E40048FEB9 /* Project.m */; };
@@ -517,11 +516,9 @@
 		DA4E9A6F1BC056B800EF93F9 /* AXLeftMenuViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = AXLeftMenuViewController.m; path = ../AXLeftMenuViewController.m; sourceTree = "<group>"; };
 		DA4E9A711BC056B800EF93F9 /* AXRootViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = AXRootViewController.m; path = ../AXRootViewController.m; sourceTree = "<group>"; };
 		DA4E9A791BC0570400EF93F9 /* RECommonFunctions.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = RECommonFunctions.h; sourceTree = "<group>"; };
-		DA4E9A7A1BC0570400EF93F9 /* RESideMenu.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = RESideMenu.h; sourceTree = "<group>"; };
-		DA4E9A7B1BC0570400EF93F9 /* UIViewController+RESideMenu.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "UIViewController+RESideMenu.h"; sourceTree = "<group>"; };
+		DA4E9A7B1BC0570400EF93F9 /* UIViewController+AXSideMenu.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "UIViewController+AXSideMenu.h"; sourceTree = "<group>"; };
 		DA4E9A7C1BC0570400EF93F9 /* RECommonFunctions.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = RECommonFunctions.m; sourceTree = "<group>"; };
-		DA4E9A7D1BC0570400EF93F9 /* RESideMenu.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = RESideMenu.m; sourceTree = "<group>"; };
-		DA4E9A7E1BC0570400EF93F9 /* UIViewController+RESideMenu.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "UIViewController+RESideMenu.m"; sourceTree = "<group>"; };
+		DA4E9A7E1BC0570400EF93F9 /* UIViewController+AXSideMenu.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "UIViewController+AXSideMenu.m"; sourceTree = "<group>"; };
 		DA4F57BD1E81E93E00DD7B92 /* Dictionary+Helper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Dictionary+Helper.swift"; sourceTree = "<group>"; };
 		DA4FE5631BB194E40048FEB9 /* Project+CoreDataProperties.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "Project+CoreDataProperties.h"; sourceTree = "<group>"; };
 		DA4FE5641BB194E40048FEB9 /* Project+CoreDataProperties.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "Project+CoreDataProperties.m"; sourceTree = "<group>"; };
@@ -1122,7 +1119,7 @@
 			children = (
 				DAEEE086180C384300127A6B /* aXTimes.entitlements */,
 				DA6326121CFCAC9F006A66CD /* DDCalendarView */,
-				DA4E9A781BC056EC00EF93F9 /* RESideMenu */,
+				DA4E9A781BC056EC00EF93F9 /* AXSideMenu */,
 				DA9628531CE2373E0065CD98 /* SKSTableView */,
 				DA6326401CFD90A6006A66CD /* JTCalendar */,
 				DA7B5B7A1809839D003B4CC7 /* AXLocalizedStrings.h */,
@@ -1217,17 +1214,15 @@
 			name = SubProject;
 			sourceTree = "<group>";
 		};
-		DA4E9A781BC056EC00EF93F9 /* RESideMenu */ = {
+		DA4E9A781BC056EC00EF93F9 /* AXSideMenu */ = {
 			isa = PBXGroup;
 			children = (
 				DA4E9A791BC0570400EF93F9 /* RECommonFunctions.h */,
 				DA4E9A7C1BC0570400EF93F9 /* RECommonFunctions.m */,
-				DA4E9A7A1BC0570400EF93F9 /* RESideMenu.h */,
-				DA4E9A7D1BC0570400EF93F9 /* RESideMenu.m */,
-				DA4E9A7B1BC0570400EF93F9 /* UIViewController+RESideMenu.h */,
-				DA4E9A7E1BC0570400EF93F9 /* UIViewController+RESideMenu.m */,
+				DA4E9A7B1BC0570400EF93F9 /* UIViewController+AXSideMenu.h */,
+				DA4E9A7E1BC0570400EF93F9 /* UIViewController+AXSideMenu.m */,
 			);
-			name = RESideMenu;
+			name = AXSideMenu;
 			sourceTree = "<group>";
 		};
 		DA5398801EA19CFC00FA435C /* Unit Tests */ = {
@@ -2257,7 +2252,6 @@
 				DA4FE5711BB194E40048FEB9 /* Project+CoreDataProperties.m in Sources */,
 				DA9EF1F1201E03AE00609CC0 /* ExportNumberFormatter.swift in Sources */,
 				DA20F4861DD3893100E9E1C8 /* DayEntry+ObjectiveC.m in Sources */,
-				DA4E9A801BC0570400EF93F9 /* RESideMenu.m in Sources */,
 				DA9B70F01EA017190079EB89 /* Project+CoreDataClass.swift in Sources */,
 				DA9DB0E31E9395900042E831 /* Pause+Sharing.swift in Sources */,
 				DA33AB521D1A95AE00264983 /* AXDayEntryDetailsTableViewController.m in Sources */,
@@ -2270,7 +2264,7 @@
 				1F6EFD112019E33D007AE51D /* Project+CurrentColorProviderProtocol.swift in Sources */,
 				1F7ECF2F20190BE7006AC445 /* ColorPickerViewModel.swift in Sources */,
 				DA7971B118B10C9E007645AD /* AXWorkingWeekTableViewController.m in Sources */,
-				DA4E9A811BC0570400EF93F9 /* UIViewController+RESideMenu.m in Sources */,
+				DA4E9A811BC0570400EF93F9 /* UIViewController+AXSideMenu.m in Sources */,
 				DA16E8EB176B4DCA004BBB61 /* NSNumber+AXNSNumberCategory.m in Sources */,
 				DAD2CC121F44DA9A00C4A3BC /* CurrencyTableViewController.swift in Sources */,
 				DA0A5D2B1EA540C000AE2487 /* NSManagedObjectContext+BatchDeletes.swift in Sources */,

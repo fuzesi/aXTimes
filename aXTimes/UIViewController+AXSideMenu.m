@@ -1,5 +1,5 @@
 //
-// UIViewController+RESideMenu.m
+// UIViewController+AXSideMenu.m
 // RESideMenu
 //
 // Copyright (c) 2013-2014 Roman Efimov (https://github.com/romaonthego)
@@ -23,17 +23,17 @@
 // THE SOFTWARE.
 //
 
-#import "UIViewController+RESideMenu.h"
-#import "RESideMenu.h"
+#import "UIViewController+AXSideMenu.h"
+#import "AXRootViewController.h"
 
-@implementation UIViewController (RESideMenu)
+@implementation UIViewController (AXSideMenu)
 
-- (RESideMenu *)sideMenuViewController
+- (AXRootViewController *)sideMenuViewController
 {
     UIViewController *iter = self.parentViewController;
     while (iter) {
-        if ([iter isKindOfClass:[RESideMenu class]]) {
-            return (RESideMenu *)iter;
+        if ([iter isKindOfClass:[AXRootViewController class]]) {
+            return (AXRootViewController *)iter;
         } else if (iter.parentViewController && iter.parentViewController != iter) {
             iter = iter.parentViewController;
         } else {

@@ -159,73 +159,51 @@ final class UnitTest: XCTestCase {
         settingsWindow.isHidden = true
     }
 
-    func testSideMenuPreservesMotionEffectsAndStatusBarAppearance() throws {
+    func testSideMenuOpensAndClosesWithoutChangingContent() throws {
         let previouslyEnabled = UIView.areAnimationsEnabled
         UIView.setAnimationsEnabled(false)
         defer { UIView.setAnimationsEnabled(previouslyEnabled) }
-        let menu = RESideMenu()
-        menu.contentViewController = UIViewController()
-        menu.leftMenuViewController = UIViewController()
-        menu.menuPreferredStatusBarStyle = .lightContent
-        menu.menuPrefersStatusBarHidden = true
+        let menu = AXRootViewController()
+        let contentController = UIViewController()
+        let filterController = UIViewController()
+        menu.contentViewController = contentController
+        menu.leftMenuViewController = filterController
         menu.loadViewIfNeeded()
-        let menuContainer = try XCTUnwrap(menu.value(forKey: "menuViewContainer") as? UIView)
+        menu.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        menu.view.layoutIfNeeded()
         let content = try XCTUnwrap(menu.value(forKey: "contentViewContainer") as? UIView)
-        XCTAssertEqual(menuContainer.motionEffects.count, 2)
-        _ = menu.perform(NSSelectorFromString("addMenuViewControllerMotionEffects"))
-        XCTAssertEqual(menuContainer.motionEffects.count, 2)
-        _ = menu.perform(NSSelectorFromString("addContentViewControllerMotionEffects"))
-        XCTAssertEqual(content.motionEffects.count, 2)
-        _ = menu.perform(NSSelectorFromString("addContentViewControllerMotionEffects"))
-        XCTAssertEqual(content.motionEffects.count, 2)
-        content.frame.origin.y = 0
-        XCTAssertEqual(menu.preferredStatusBarStyle, menu.contentViewController.preferredStatusBarStyle)
-        XCTAssertEqual(menu.prefersStatusBarHidden, menu.contentViewController.prefersStatusBarHidden)
-        content.frame.origin.y = 11
-        XCTAssertEqual(menu.preferredStatusBarStyle, .lightContent)
-        XCTAssertTrue(menu.prefersStatusBarHidden)
+        XCTAssertEqual(content.frame.minX, 0, accuracy: 0.1)
+        XCTAssertTrue(contentController.parent === menu)
+        XCTAssertTrue(filterController.parent === menu)
+        menu.presentLeftMenuViewController()
+        XCTAssertEqual(content.frame.minX, 310, accuracy: 0.1)
+        XCTAssertEqual(filterController.view.frame.width, 310, accuracy: 0.1)
+        menu.hideMenuViewController()
+        XCTAssertEqual(content.frame.minX, 0, accuracy: 0.1)
+        XCTAssertEqual(menu.preferredStatusBarStyle, contentController.preferredStatusBarStyle)
+        XCTAssertEqual(menu.prefersStatusBarHidden, contentController.prefersStatusBarHidden)
     }
 
-    func testSideMenuUsesItsViewGeometryWithoutWindowScene() throws {
+    func testOpenSideMenuAdaptsToViewSize() throws {
         let previouslyEnabled = UIView.areAnimationsEnabled
         UIView.setAnimationsEnabled(false)
         defer { UIView.setAnimationsEnabled(previouslyEnabled) }
-        for (size, offset) in [(CGSize(width: 390, height: 844), 25.0),
-                               (CGSize(width: 844, height: 390), 70.0)] {
-            let menu = RESideMenu()
-            menu.contentViewController = UIViewController()
-            menu.leftMenuViewController = UIViewController()
-            menu.rightMenuViewController = UIViewController()
-            menu.scaleContentView = false
-            menu.animationDuration = 0
-            menu.contentViewInPortraitOffsetCenterX = 25
-            menu.contentViewInLandscapeOffsetCenterX = 70
-            menu.loadViewIfNeeded()
-            menu.view.frame = CGRect(origin: .zero, size: size)
-            menu.view.layoutIfNeeded()
-            let content = try XCTUnwrap(menu.value(forKey: "contentViewContainer") as? UIView)
-            menu.presentLeftMenuViewController()
-            XCTAssertEqual(content.center.x, size.width + offset, accuracy: 0.1)
-            menu.setValue(true, forKey: "visible")
-            menu.setValue(true, forKey: "leftMenuVisible")
-            let resized = CGSize(width: size.height, height: size.width)
-            let resizedOffset = resized.width > resized.height ? 70.0 : 25.0
-            let resizeSelector = NSSelectorFromString("updateVisibleMenuForSize:")
-            typealias ResizeMenu = @convention(c) (AnyObject, Selector, CGSize) -> Void
-            let resize = unsafeBitCast(menu.method(for: resizeSelector), to: ResizeMenu.self)
-            resize(menu, resizeSelector, resized)
-            XCTAssertEqual(content.center.x, resized.width + resizedOffset, accuracy: 0.1)
-            resize(menu, resizeSelector, size)
-            menu.hideViewController()
-            menu.presentRightMenuViewController()
-            XCTAssertEqual(content.center.x, -offset, accuracy: 0.1)
-            menu.setValue(true, forKey: "visible")
-            menu.setValue(false, forKey: "leftMenuVisible")
-            resize(menu, resizeSelector, resized)
-            XCTAssertEqual(content.center.x, -resizedOffset, accuracy: 0.1)
-            resize(menu, resizeSelector, size)
-            menu.hideViewController()
-        }
+        let menu = AXRootViewController()
+        menu.contentViewController = UIViewController()
+        menu.leftMenuViewController = UIViewController()
+        menu.loadViewIfNeeded()
+        menu.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        menu.view.layoutIfNeeded()
+        menu.presentLeftMenuViewController()
+        let animationFinished = expectation(description: "menu animation completes")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { animationFinished.fulfill() }
+        wait(for: [animationFinished], timeout: 1)
+        menu.view.frame.size = CGSize(width: 430, height: 932)
+        menu.view.setNeedsLayout()
+        menu.view.layoutIfNeeded()
+        let content = try XCTUnwrap(menu.value(forKey: "contentViewContainer") as? UIView)
+        XCTAssertEqual(content.frame.minX, 330, accuracy: 0.1)
+        XCTAssertEqual(menu.leftMenuViewController.view.frame.width, 330, accuracy: 0.1)
     }
 
     func testReportHierarchyPreservesDisplayedValues() throws {

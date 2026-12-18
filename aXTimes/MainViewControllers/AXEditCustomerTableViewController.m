@@ -12,7 +12,7 @@
 #import "AXTextFieldTableViewCell.h"
 #import "AXStandardTableViewCell.h"
 #import "UIColor+AXUIColorCategory.h"
-#import "RESideMenu.h"
+#import "AXRootViewController.h"
 
 static NSString *ColorCellString = @"ColorRightSideTableViewCell";
 static NSString *StandardCellString = @"AXStandardTableViewCell";
@@ -372,8 +372,8 @@ static NSString *StandardCellString = @"AXStandardTableViewCell";
     
     } else { // try to pop if save was successful
         UINavigationController *navigationController;
-        if ([self.presentingViewController isKindOfClass:[RESideMenu class]]) {
-            RESideMenu *sideMenu = (RESideMenu *)self.presentingViewController;
+        if ([self.presentingViewController isKindOfClass:[AXRootViewController class]]) {
+            AXRootViewController *sideMenu = (AXRootViewController *)self.presentingViewController;
             if ([sideMenu.contentViewController isKindOfClass:[UITabBarController class]]) {
                 UITabBarController *tabBarController = (UITabBarController *)sideMenu.contentViewController;
                 if ([tabBarController.viewControllers[3] isKindOfClass:[UINavigationController class]]) {

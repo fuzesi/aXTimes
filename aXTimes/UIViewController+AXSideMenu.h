@@ -1,5 +1,5 @@
 //
-// UIViewController+RESideMenu.h
+// UIViewController+AXSideMenu.h
 // RESideMenu
 //
 // Copyright (c) 2013-2014 Roman Efimov (https://github.com/romaonthego)
@@ -25,11 +25,11 @@
 
 #import <UIKit/UIKit.h>
 
-@class RESideMenu;
+@class AXRootViewController;
 
-@interface UIViewController (RESideMenu)
+@interface UIViewController (AXSideMenu)
 
-@property (strong, readonly, nonatomic) RESideMenu *sideMenuViewController;
+@property (strong, readonly, nonatomic) AXRootViewController *sideMenuViewController;
 
 // IB Action Helper methods
 
