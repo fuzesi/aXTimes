@@ -8,7 +8,7 @@
 
 #import <UIKit/UIKit.h>
 
-typedef NS_ENUM (NSUInteger, RoundingBehaviour) {
+typedef NS_CLOSED_ENUM(NSUInteger, RoundingBehaviour) {
     RoundingBehaviourDefault = 0,
     RoundingBehaviourRoundDown = 1,
     RoundingBehaviourRoundUp = 2
