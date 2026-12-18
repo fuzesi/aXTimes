@@ -43,14 +43,17 @@ final class ProductCell: UITableViewCell {
     
     override func awakeFromNib() {
         super.awakeFromNib()
-        textLabel?.adjustsFontForContentSizeCategory = true
-        detailTextLabel?.adjustsFontForContentSizeCategory = true
-        setupTextUI()
+        // UITableView loads and configures these nib-backed cells on the main thread.
+        MainActor.assumeIsolated {
+            textLabel?.adjustsFontForContentSizeCategory = true
+            detailTextLabel?.adjustsFontForContentSizeCategory = true
+            setupTextUI()
         
-        NotificationCenter.default.addObserver(self,
-                                               selector:#selector(preferredContentSizeChanged(notification:)),
-                                               name: UIContentSizeCategory.didChangeNotification,
-                                               object: nil)
+            NotificationCenter.default.addObserver(self,
+                                                   selector:#selector(preferredContentSizeChanged(notification:)),
+                                                   name: UIContentSizeCategory.didChangeNotification,
+                                                   object: nil)
+        }
     }
     
     deinit {

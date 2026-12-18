@@ -14,6 +14,7 @@ typedef NS_ENUM (NSUInteger, RoundingBehaviour) {
     RoundingBehaviourRoundUp = 2
 };
 
+NS_SWIFT_UI_ACTOR
 @protocol AXRoundingSettingsTableViewControllerDelegate<NSObject>
 - (void)setSelectedRoundingBehaviour:(RoundingBehaviour)roundingBehaviour;
 @end

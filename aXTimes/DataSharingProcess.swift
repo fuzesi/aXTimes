@@ -8,12 +8,14 @@
 
 import Foundation
 
+@MainActor
 protocol DataSharingProcessProtocol {
     func createBackup()
     func restoreBackup(withURL url: URL)
     func importOldData(withURL url: URL)
 }
 
+@MainActor
 class DataSharingProcess: NSObject, DataSharingProcessProtocol {
 
     fileprivate let viewController: UIViewController

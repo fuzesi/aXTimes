@@ -14,7 +14,10 @@ class ColorTableViewCell: UITableViewCell {
 
     override func awakeFromNib() {
         super.awakeFromNib()
-        selectionStyle = .default
+        // UITableView loads and configures this nib-backed cell on the main thread.
+        MainActor.assumeIsolated {
+            selectionStyle = .default
+        }
     }
 
     override func setSelected(_ selected: Bool, animated: Bool) {

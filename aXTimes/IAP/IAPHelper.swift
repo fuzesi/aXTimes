@@ -25,8 +25,9 @@ import StoreKit
 public typealias ProductIdentifier = String
 public typealias ProductsRequestCompletionHandler = (_ success: Bool, _ products: [SKProduct]?) -> ()
 
+@MainActor
 final class IAPHelper: NSObject {
-    static let IAPHelperPurchaseNotification = "IAPHelperPurchaseNotification"
+    nonisolated static let IAPHelperPurchaseNotification = "IAPHelperPurchaseNotification"
     fileprivate let productIdentifiers: Set<ProductIdentifier>
     private let defaults: UserDefaults
     private let notificationCenter: NotificationCenter
@@ -100,27 +101,28 @@ extension IAPHelper {
 
 extension IAPHelper: SKProductsRequestDelegate {
 
-    public func productsRequest(_ request: SKProductsRequest, didReceive response: SKProductsResponse) {
+    nonisolated func productsRequest(_ request: SKProductsRequest, didReceive response: SKProductsResponse) {
         let products = response.products
-        print("Loaded list of products...")
-        productsRequestCompletionHandler?(true, products)
-        clearRequestAndHandler()
-
-        for p in products {
-            print("Found product: \(p.productIdentifier) \(p.localizedTitle) \(p.price.floatValue)")
+        let requestID = ObjectIdentifier(request)
+        DispatchQueue.main.async {
+            self.finishRequest(requestID, products: products)
         }
     }
 
-    public func request(_ request: SKRequest, didFailWithError error: Error) {
-        print("Failed to load list of products.")
-        print("Error: \(error.localizedDescription)")
-        productsRequestCompletionHandler?(false, nil)
-        clearRequestAndHandler()
+    nonisolated func request(_ request: SKRequest, didFailWithError error: Error) {
+        let requestID = ObjectIdentifier(request)
+        DispatchQueue.main.async {
+            self.finishRequest(requestID, products: nil)
+        }
     }
 
-    private func clearRequestAndHandler() {
+    private func finishRequest(_ requestID: ObjectIdentifier, products: [SKProduct]?) {
+        // A cancelled request can still reply after its replacement has started.
+        guard let current = productsRequest, ObjectIdentifier(current) == requestID else { return }
+        let completion = productsRequestCompletionHandler
         productsRequest = nil
         productsRequestCompletionHandler = nil
+        completion?(products != nil, products)
     }
 }
 
@@ -128,11 +130,14 @@ extension IAPHelper: SKProductsRequestDelegate {
 
 extension IAPHelper: SKPaymentTransactionObserver {
 
-    public func paymentQueue(_ queue: SKPaymentQueue, updatedTransactions transactions: [SKPaymentTransaction]) {
-        if !Thread.isMainThread {
-            DispatchQueue.main.async { self.paymentQueue(queue, updatedTransactions: transactions) }
-            return
+    nonisolated func paymentQueue(_ queue: SKPaymentQueue, updatedTransactions transactions: [SKPaymentTransaction]) {
+        // Enqueue updates and restore completion on the same queue in delivery order.
+        DispatchQueue.main.async {
+            self.processTransactions(transactions)
         }
+    }
+
+    private func processTransactions(_ transactions: [SKPaymentTransaction]) {
         for transaction in transactions {
             switch (transaction.transactionState) {
             case .purchased:
@@ -169,7 +174,7 @@ extension IAPHelper: SKPaymentTransactionObserver {
         SKPaymentQueue.default().finishTransaction(transaction)
     }
 
-    func paymentQueueRestoreCompletedTransactionsFinished(_ queue: SKPaymentQueue) {
+    nonisolated func paymentQueueRestoreCompletedTransactionsFinished(_ queue: SKPaymentQueue) {
         DispatchQueue.main.async {
             let completion = self.restoreCompletion
             self.restoreCompletion = nil
@@ -177,7 +182,7 @@ extension IAPHelper: SKPaymentTransactionObserver {
         }
     }
 
-    func paymentQueue(_ queue: SKPaymentQueue, restoreCompletedTransactionsFailedWithError error: Error) {
+    nonisolated func paymentQueue(_ queue: SKPaymentQueue, restoreCompletedTransactionsFailedWithError error: Error) {
         DispatchQueue.main.async {
             let completion = self.restoreCompletion
             self.restoreCompletion = nil

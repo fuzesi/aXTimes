@@ -16,21 +16,24 @@ class DeletionCell: UITableViewCell {
 
     override func awakeFromNib() {
         super.awakeFromNib()
-        self.selectionStyle = .default
-        self.customDetailTextLabel.text = ""
-        self.deletionButton.tintColor = ColorPalette.systemRed
+        // UITableView loads and configures these nib-backed cells on the main thread.
+        MainActor.assumeIsolated {
+            self.selectionStyle = .default
+            self.customDetailTextLabel.text = ""
+            self.deletionButton.tintColor = ColorPalette.systemRed
 
-        self.contentView.preservesSuperviewLayoutMargins = true
-        self.preservesSuperviewLayoutMargins = true
-        self.setupTextUI()
-        if #available(iOS 10.0, *) {
-            self.customTextLabel.adjustsFontForContentSizeCategory = true
-            self.customDetailTextLabel.adjustsFontForContentSizeCategory = true
+            self.contentView.preservesSuperviewLayoutMargins = true
+            self.preservesSuperviewLayoutMargins = true
+            self.setupTextUI()
+            if #available(iOS 10.0, *) {
+                self.customTextLabel.adjustsFontForContentSizeCategory = true
+                self.customDetailTextLabel.adjustsFontForContentSizeCategory = true
+            }
+            NotificationCenter.default.addObserver(self,
+                                                   selector:#selector(preferredContentSizeChanged(notification:)),
+                                                   name: UIContentSizeCategory.didChangeNotification,
+                                                   object: nil)
         }
-        NotificationCenter.default.addObserver(self,
-                                               selector:#selector(preferredContentSizeChanged(notification:)),
-                                               name: UIContentSizeCategory.didChangeNotification,
-                                               object: nil)
     }
 
     deinit {

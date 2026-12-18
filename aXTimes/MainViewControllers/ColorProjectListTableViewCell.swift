@@ -18,24 +18,27 @@ class ColorProjectListTableViewCell: UITableViewCell {
 
     override func awakeFromNib() {
         super.awakeFromNib()
-        self.selectionStyle = .default
-        self.customDetailTextLabel.text = ""
-        self.customDetailTwoTextLabel.text = ""
-        self.customSubtitleTextLabel.text = ""
-        self.contentView.preservesSuperviewLayoutMargins = true
-        self.preservesSuperviewLayoutMargins = true
+        // UITableView loads and configures these nib-backed cells on the main thread.
+        MainActor.assumeIsolated {
+            self.selectionStyle = .default
+            self.customDetailTextLabel.text = ""
+            self.customDetailTwoTextLabel.text = ""
+            self.customSubtitleTextLabel.text = ""
+            self.contentView.preservesSuperviewLayoutMargins = true
+            self.preservesSuperviewLayoutMargins = true
 
-        self.setupTextUI()
-        if #available(iOS 10.0, *) {
-            self.customTextLabel.adjustsFontForContentSizeCategory = true
-            self.customDetailTextLabel.adjustsFontForContentSizeCategory = true
-            self.customDetailTwoTextLabel.adjustsFontForContentSizeCategory = true
-            self.customSubtitleTextLabel.adjustsFontForContentSizeCategory = true
+            self.setupTextUI()
+            if #available(iOS 10.0, *) {
+                self.customTextLabel.adjustsFontForContentSizeCategory = true
+                self.customDetailTextLabel.adjustsFontForContentSizeCategory = true
+                self.customDetailTwoTextLabel.adjustsFontForContentSizeCategory = true
+                self.customSubtitleTextLabel.adjustsFontForContentSizeCategory = true
+            }
+            NotificationCenter.default.addObserver(self,
+                                                   selector:#selector(preferredContentSizeChanged(notification:)),
+                                                   name: UIContentSizeCategory.didChangeNotification,
+                                                   object: nil)
         }
-        NotificationCenter.default.addObserver(self,
-                                               selector:#selector(preferredContentSizeChanged(notification:)),
-                                               name: UIContentSizeCategory.didChangeNotification,
-                                               object: nil)
     }
 
     deinit {

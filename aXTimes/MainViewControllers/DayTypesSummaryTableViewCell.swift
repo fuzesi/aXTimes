@@ -24,28 +24,31 @@ class DayTypesSummaryTableViewCell: UITableViewCell {
 
     override func awakeFromNib() {
         super.awakeFromNib()
-        self.selectionStyle = .none
-        self.contentView.preservesSuperviewLayoutMargins = true
-        self.preservesSuperviewLayoutMargins = true
+        // UITableView loads and configures these nib-backed cells on the main thread.
+        MainActor.assumeIsolated {
+            self.selectionStyle = .none
+            self.contentView.preservesSuperviewLayoutMargins = true
+            self.preservesSuperviewLayoutMargins = true
 
-        workDayImageView.image = DayType.workImage
-        dayOffImageView.image = DayType.offImage
-        publicHolidayImageView.image = DayType.holidayImage
-        vacationImageView.image = DayType.vacationImage
-        sicknessImageView.image = DayType.sicknessImage
+            workDayImageView.image = DayType.workImage
+            dayOffImageView.image = DayType.offImage
+            publicHolidayImageView.image = DayType.holidayImage
+            vacationImageView.image = DayType.vacationImage
+            sicknessImageView.image = DayType.sicknessImage
 
-        self.setupTextUI()
-        if #available(iOS 10.0, *) {
-            self.workDayLabel.adjustsFontForContentSizeCategory = true
-            self.dayOffLabel.adjustsFontForContentSizeCategory = true
-            self.publicHolidayLabel.adjustsFontForContentSizeCategory = true
-            self.vacationLabel.adjustsFontForContentSizeCategory = true
-            self.sicknessLabel.adjustsFontForContentSizeCategory = true
+            self.setupTextUI()
+            if #available(iOS 10.0, *) {
+                self.workDayLabel.adjustsFontForContentSizeCategory = true
+                self.dayOffLabel.adjustsFontForContentSizeCategory = true
+                self.publicHolidayLabel.adjustsFontForContentSizeCategory = true
+                self.vacationLabel.adjustsFontForContentSizeCategory = true
+                self.sicknessLabel.adjustsFontForContentSizeCategory = true
+            }
+            NotificationCenter.default.addObserver(self,
+                                                   selector:#selector(preferredContentSizeChanged(notification:)),
+                                                   name: UIContentSizeCategory.didChangeNotification,
+                                                   object: nil)
         }
-        NotificationCenter.default.addObserver(self,
-                                               selector:#selector(preferredContentSizeChanged(notification:)),
-                                               name: UIContentSizeCategory.didChangeNotification,
-                                               object: nil)
     }
 
     deinit {

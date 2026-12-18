@@ -8,6 +8,7 @@
 
 #import <UIKit/UIKit.h>
 
+NS_SWIFT_UI_ACTOR
 @protocol AXTimeUnitSettingsTableViewControllerDelegate<NSObject>
 - (void)setSelectedTimeUnit:(NSUInteger)timeUnitInMinutes;
 @end

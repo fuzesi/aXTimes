@@ -92,7 +92,6 @@
 		DA4D7EE81D797C0300D687EE /* DayTypesSummaryTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA4D7EE61D797C0300D687EE /* DayTypesSummaryTableViewCell.xib */; };
 		DA4E9A741BC056B800EF93F9 /* AXLeftMenuViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = DA4E9A6F1BC056B800EF93F9 /* AXLeftMenuViewController.m */; };
 		DA4E9A761BC056B800EF93F9 /* AXRootViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = DA4E9A711BC056B800EF93F9 /* AXRootViewController.m */; };
-		DA4E9A7F1BC0570400EF93F9 /* RECommonFunctions.m in Sources */ = {isa = PBXBuildFile; fileRef = DA4E9A7C1BC0570400EF93F9 /* RECommonFunctions.m */; };
 		DA4E9A811BC0570400EF93F9 /* UIViewController+AXSideMenu.m in Sources */ = {isa = PBXBuildFile; fileRef = DA4E9A7E1BC0570400EF93F9 /* UIViewController+AXSideMenu.m */; };
 		DA4F57BE1E81E93E00DD7B92 /* Dictionary+Helper.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA4F57BD1E81E93E00DD7B92 /* Dictionary+Helper.swift */; };
 		DA4FE5711BB194E40048FEB9 /* Project+CoreDataProperties.m in Sources */ = {isa = PBXBuildFile; fileRef = DA4FE5641BB194E40048FEB9 /* Project+CoreDataProperties.m */; };
@@ -515,9 +514,7 @@
 		DA4E9A6C1BC056B800EF93F9 /* AXRootViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = AXRootViewController.h; path = ../AXRootViewController.h; sourceTree = "<group>"; };
 		DA4E9A6F1BC056B800EF93F9 /* AXLeftMenuViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = AXLeftMenuViewController.m; path = ../AXLeftMenuViewController.m; sourceTree = "<group>"; };
 		DA4E9A711BC056B800EF93F9 /* AXRootViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = AXRootViewController.m; path = ../AXRootViewController.m; sourceTree = "<group>"; };
-		DA4E9A791BC0570400EF93F9 /* RECommonFunctions.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = RECommonFunctions.h; sourceTree = "<group>"; };
 		DA4E9A7B1BC0570400EF93F9 /* UIViewController+AXSideMenu.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "UIViewController+AXSideMenu.h"; sourceTree = "<group>"; };
-		DA4E9A7C1BC0570400EF93F9 /* RECommonFunctions.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = RECommonFunctions.m; sourceTree = "<group>"; };
 		DA4E9A7E1BC0570400EF93F9 /* UIViewController+AXSideMenu.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "UIViewController+AXSideMenu.m"; sourceTree = "<group>"; };
 		DA4F57BD1E81E93E00DD7B92 /* Dictionary+Helper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Dictionary+Helper.swift"; sourceTree = "<group>"; };
 		DA4FE5631BB194E40048FEB9 /* Project+CoreDataProperties.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "Project+CoreDataProperties.h"; sourceTree = "<group>"; };
@@ -1217,8 +1214,6 @@
 		DA4E9A781BC056EC00EF93F9 /* AXSideMenu */ = {
 			isa = PBXGroup;
 			children = (
-				DA4E9A791BC0570400EF93F9 /* RECommonFunctions.h */,
-				DA4E9A7C1BC0570400EF93F9 /* RECommonFunctions.m */,
 				DA4E9A7B1BC0570400EF93F9 /* UIViewController+AXSideMenu.h */,
 				DA4E9A7E1BC0570400EF93F9 /* UIViewController+AXSideMenu.m */,
 			);
@@ -2169,7 +2164,6 @@
 				DA9A4D951E5BBABA0062CEF3 /* JSONRepresentable.swift in Sources */,
 				DA21ECAB1817C05400EBC17C /* AXActivityMail.m in Sources */,
 				DA4FE5731BB194E40048FEB9 /* Customer+CoreDataProperties.m in Sources */,
-				DA4E9A7F1BC0570400EF93F9 /* RECommonFunctions.m in Sources */,
 				DA82432E1D19492500F98AED /* AXClientSelectionTableViewController.m in Sources */,
 				DA9DB0EB1E9F8BA20042E831 /* DayType+Sharing.swift in Sources */,
 				DA829C4F18BCF6B6007D64CB /* AXStandardTableViewCell.m in Sources */,

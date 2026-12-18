@@ -17,6 +17,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSDate *)projectEnd;
 @end
 
+NS_SWIFT_UI_ACTOR
 @protocol AXInitiateCheckInOnSpecificProjectProtocol <NSObject>
 - (void)triggerCheckInOnProject:(Project *)project;
 @end

@@ -1,6 +1,7 @@
 import XCTest
 import CoreData
 import UniformTypeIdentifiers
+import WatchConnectivity
 @testable import aXTimes
 
 private final class EmptyColorPickerModel: NSObject, ColorPickerViewModelProtocol {
@@ -27,6 +28,7 @@ private final class ProjectCheckInSpy: NSObject, AXInitiateCheckInOnSpecificProj
 }
 
 final class UnitTest: XCTestCase {
+    @MainActor
     func testProjectSelectionPreservesHierarchyAndSelection() throws {
         let context = try makeContext()
         let basic = Project(context: context)
@@ -206,6 +208,7 @@ final class UnitTest: XCTestCase {
         XCTAssertEqual(menu.leftMenuViewController.view.frame.width, 330, accuracy: 0.1)
     }
 
+    @MainActor
     func testReportHierarchyPreservesDisplayedValues() throws {
         let context = try makeContext()
         let parent = Project(context: context)
@@ -303,6 +306,7 @@ final class UnitTest: XCTestCase {
         window.isHidden = true
     }
 
+    @MainActor
     func testProjectSummaryExpandsOnlyFilteredChildren() throws {
         let context = try makeContext()
         let parent = Project(context: context)
@@ -364,6 +368,7 @@ final class UnitTest: XCTestCase {
         window.isHidden = true
     }
 
+    @MainActor
     func testProjectFilterHierarchyAndSelection() throws {
         let context = try makeContext()
         let parent = Project(context: context)
@@ -428,6 +433,36 @@ final class UnitTest: XCTestCase {
         window.isHidden = true
     }
 
+    @MainActor
+    func testWatchContextDelegateCanUnregisterDuringDelivery() throws {
+        final class Receiver: WatchCommunicationWatchDelegate {
+            let communication: WatchCommunication
+            var values: [Int] = []
+            init(_ communication: WatchCommunication) { self.communication = communication }
+            func latestContext(_ context: [String: Any]) {
+                if let value = context["value"] as? Int { values.append(value) }
+                communication.watchDelegate = nil
+            }
+        }
+
+        try XCTSkipUnless(WCSession.isSupported())
+        let communication = WatchCommunication.shared
+        let previous = communication.watchDelegate
+        defer { communication.watchDelegate = previous }
+        weak var released: Receiver?
+        do {
+            let receiver = Receiver(communication)
+            released = receiver
+            communication.watchDelegate = receiver
+            communication.session(.default, didReceiveApplicationContext: ["value": 1])
+            communication.session(.default, didReceiveApplicationContext: ["value": 2])
+            XCTAssertEqual(receiver.values, [1])
+            communication.watchDelegate = receiver
+        }
+        XCTAssertNil(released)
+    }
+
+    @MainActor
     func testRestoreWithoutTransactionsKeepsExistingUnlock() throws {
         let suite = "restore-empty-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -447,6 +482,7 @@ final class UnitTest: XCTestCase {
         wait(for: [finished], timeout: 2)
     }
 
+    @MainActor
     func testRestoreErrorKeepsExistingUnlock() throws {
         let suite = "restore-error-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -1253,6 +1289,7 @@ final class UnitTest: XCTestCase {
         XCTAssertEqual(try context.count(for: request), 1)
     }
 
+    @MainActor
     func testExistingPremiumUnlockRemainsAvailable() throws {
         let suite = "axtimes.tests.purchases." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -1265,6 +1302,7 @@ final class UnitTest: XCTestCase {
         XCTAssertFalse(helper.isProductPurchased("unrelated.product"))
     }
 
+    @MainActor
     func testPurchaseDeliveryPersistsAndNotifies() throws {
         let suite = "axtimes.tests.purchases." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -1296,6 +1334,7 @@ import StoreKitTest
 import StoreKit
 
 final class StoreKitIntegrationTest: XCTestCase {
+    @MainActor
     func testNoPurchaseHasNoModernEntitlement() async throws {
         guard ProcessInfo.processInfo.environment["AXTIMES_STOREKIT_TESTS"] == "1" else {
             throw XCTSkip("Use the dedicated StoreKit test scheme and an isolated simulator")
@@ -1322,6 +1361,7 @@ final class StoreKitIntegrationTest: XCTestCase {
         XCTAssertFalse(defaults.bool(forKey: id))
     }
 
+    @MainActor
     func testModernEntitlementRestoresEmptyLocalState() async throws {
         guard ProcessInfo.processInfo.environment["AXTIMES_STOREKIT_TESTS"] == "1" else {
             throw XCTSkip("Use the dedicated StoreKit test scheme and an isolated simulator")
@@ -1370,6 +1410,7 @@ final class StoreKitIntegrationTest: XCTestCase {
         XCTAssertTrue(foundAfterSync, "A verified purchase must remain available after sync")
     }
 
+    @MainActor
     func testLegacyPurchaseIsVisibleToModernStoreKit() async throws {
         guard ProcessInfo.processInfo.environment["AXTIMES_STOREKIT_TESTS"] == "1" else {
             throw XCTSkip("Use the dedicated StoreKit test scheme and an isolated simulator")
@@ -1399,6 +1440,8 @@ final class StoreKitIntegrationTest: XCTestCase {
             storeProduct = products?.first
             loaded.fulfill()
         }
+        // A late failure from a different request must not consume this completion.
+        helper.request(SKProductsRequest(productIdentifiers: [id]), didFailWithError: SKError(.paymentCancelled))
         await fulfillment(of: [loaded], timeout: 15)
         helper.buyProduct(try XCTUnwrap(storeProduct))
         await fulfillment(of: [purchased], timeout: 15)

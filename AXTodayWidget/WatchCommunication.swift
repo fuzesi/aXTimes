@@ -9,15 +9,15 @@
 import Foundation
 import WatchConnectivity
 
-protocol WatchCommunicationWatchDelegate: class {
+protocol WatchCommunicationWatchDelegate: AnyObject {
     func latestContext(_ context: [String: Any])
 }
 
-@objc protocol WatchCommunicationAppDelegate: class, NSObjectProtocol {
+@objc protocol WatchCommunicationAppDelegate: NSObjectProtocol {
     @objc func didReceiveMessage(_ message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void)
 }
 
-@objc protocol WatchCommunicationDelegate: class, NSObjectProtocol {
+@objc protocol WatchCommunicationDelegate: NSObjectProtocol {
     func sessionActivated()
 }
 
@@ -33,11 +33,29 @@ protocol WatchCommunicationProtocol {
 
 @objc final class WatchCommunication: NSObject, WatchCommunicationProtocol, WCSessionDelegate {
 
-    @objc static let shared = WatchCommunication()
+    @MainActor @objc static let shared = WatchCommunication()
 
-    weak var delegate: WatchCommunicationDelegate?
-    weak var watchDelegate: WatchCommunicationWatchDelegate?
-    @objc weak var appDelegate: WatchCommunicationAppDelegate?
+    // WCSession reads delegates on its own queue. Snapshot under the lock,
+    // then release it before calling out so delegates can re-register.
+    private let delegateLock = NSLock()
+    private weak var activationDelegate: WatchCommunicationDelegate?
+    private weak var contextDelegate: WatchCommunicationWatchDelegate?
+    private weak var messageDelegate: WatchCommunicationAppDelegate?
+
+    var delegate: WatchCommunicationDelegate? {
+        get { delegateLock.withLock { activationDelegate } }
+        set { delegateLock.withLock { activationDelegate = newValue } }
+    }
+
+    var watchDelegate: WatchCommunicationWatchDelegate? {
+        get { delegateLock.withLock { contextDelegate } }
+        set { delegateLock.withLock { contextDelegate = newValue } }
+    }
+
+    @objc var appDelegate: WatchCommunicationAppDelegate? {
+        get { delegateLock.withLock { messageDelegate } }
+        set { delegateLock.withLock { messageDelegate = newValue } }
+    }
 
     private let watchSession: WCSession
 

@@ -13,7 +13,7 @@ import Foundation
 
     private static let productIdentifiers: Set<ProductIdentifier> = [IAPProducts.projects]
 
-    @objc static let store = IAPHelper(productIds: IAPProducts.productIdentifiers)
+    @MainActor @objc static let store = IAPHelper(productIds: IAPProducts.productIdentifiers)
 }
 
 func resourceNameForProductIdentifier(_ productIdentifier: String) -> String? {

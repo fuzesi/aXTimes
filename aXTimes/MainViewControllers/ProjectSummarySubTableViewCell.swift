@@ -33,30 +33,33 @@ class ProjectSummarySubTableViewCell: UITableViewCell, AXExpandableCell {
     
     override func awakeFromNib() {
         super.awakeFromNib()
+        // UITableView loads and configures these nib-backed cells on the main thread.
+        MainActor.assumeIsolated {
         
-        workingTimeImage.image = UIImage(named: "working_time")!.withBurnTint(UIColor.black)
-        incomeImage.image = UIImage(named: "income")!.withBurnTint(UIColor.black)
+            workingTimeImage.image = UIImage(named: "working_time")!.withBurnTint(UIColor.black)
+            incomeImage.image = UIImage(named: "income")!.withBurnTint(UIColor.black)
         
-        workingTimeDescriptionLabel.text = LocalizationConstants.workingTime
-        incomeDescriptionLabel.text = LocalizationConstants.income
+            workingTimeDescriptionLabel.text = LocalizationConstants.workingTime
+            incomeDescriptionLabel.text = LocalizationConstants.income
         
-        contentView.preservesSuperviewLayoutMargins = true
-        preservesSuperviewLayoutMargins = true
+            contentView.preservesSuperviewLayoutMargins = true
+            preservesSuperviewLayoutMargins = true
         
-        setupTextUI()
+            setupTextUI()
         
-        if #available(iOS 10.0, *) {
-            projectName.adjustsFontForContentSizeCategory = true
-            workingTimeDescriptionLabel.adjustsFontForContentSizeCategory = true
-            workingTimeValueLabel.adjustsFontForContentSizeCategory = true
-            workingTimeValueTwoLabel.adjustsFontForContentSizeCategory = true
-            incomeDescriptionLabel.adjustsFontForContentSizeCategory = true
-            incomeValueLabel.adjustsFontForContentSizeCategory = true
+            if #available(iOS 10.0, *) {
+                projectName.adjustsFontForContentSizeCategory = true
+                workingTimeDescriptionLabel.adjustsFontForContentSizeCategory = true
+                workingTimeValueLabel.adjustsFontForContentSizeCategory = true
+                workingTimeValueTwoLabel.adjustsFontForContentSizeCategory = true
+                incomeDescriptionLabel.adjustsFontForContentSizeCategory = true
+                incomeValueLabel.adjustsFontForContentSizeCategory = true
+            }
+            NotificationCenter.default.addObserver(self,
+                                                   selector:#selector(preferredContentSizeChanged(notification:)),
+                                                   name: UIContentSizeCategory.didChangeNotification,
+                                                   object: nil)
         }
-        NotificationCenter.default.addObserver(self,
-                                               selector:#selector(preferredContentSizeChanged(notification:)),
-                                               name: UIContentSizeCategory.didChangeNotification,
-                                               object: nil)
     }
     
     deinit {

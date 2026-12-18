@@ -108,6 +108,7 @@ final class BackupCodec {
 
 // http://stackoverflow.com/questions/39176196/how-to-provide-a-localized-description-with-an-error-type-in-swift
 
+@MainActor
 protocol DataSharingControllerDelegate: NSObjectProtocol {
     func shouldOverwrite(existingEntriesFromDate date: Date, handler: @escaping ((Bool) -> Void))
 }
@@ -170,7 +171,7 @@ class DataSharingController: NSObject {
 
     // MARK: - public migration methods
 
-    @objc func restoreFromMigrationData(
+    @MainActor @objc func restoreFromMigrationData(
         withPasteboardDataURL sendPasteboardDataURL: URL,
         targetProject: Project,
         completion: @escaping (Error?) -> Void ) throws {

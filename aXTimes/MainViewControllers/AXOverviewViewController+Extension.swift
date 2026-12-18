@@ -27,7 +27,7 @@ enum DayTypeChooser {
         ]
     }
 
-    static func present(from controller: UIViewController, onSelection: @escaping (DayTypus) -> Void) {
+    @MainActor static func present(from controller: UIViewController, onSelection: @escaping (DayTypus) -> Void) {
         let chooser = DayTypeChooserViewController(onSelection: onSelection)
         chooser.modalPresentationStyle = .pageSheet
         controller.present(chooser, animated: true)
