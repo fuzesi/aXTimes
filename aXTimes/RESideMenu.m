@@ -25,7 +25,6 @@
 
 #import "RESideMenu.h"
 #import "UIViewController+RESideMenu.h"
-#import "RECommonFunctions.h"
 
 @interface RESideMenu ()
 
@@ -432,11 +431,9 @@
             strongSelf.backgroundImageView.transform = CGAffineTransformMakeScale(1.7f, 1.7f);
         }
         if (strongSelf.parallaxEnabled) {
-            IF_IOS7_OR_GREATER(
-               for (UIMotionEffect *effect in strongSelf.contentViewContainer.motionEffects) {
-                   [strongSelf.contentViewContainer removeMotionEffect:effect];
-               }
-            );
+            for (UIMotionEffect *effect in strongSelf.contentViewContainer.motionEffects) {
+                [strongSelf.contentViewContainer removeMotionEffect:effect];
+            }
         }
     };
     void (^completionBlock)(void) = ^{
@@ -478,11 +475,9 @@
 
 - (void)statusBarNeedsAppearanceUpdate
 {
-    if ([self respondsToSelector:@selector(setNeedsStatusBarAppearanceUpdate)]) {
-        [UIView animateWithDuration:0.3f animations:^{
-            [self performSelector:@selector(setNeedsStatusBarAppearanceUpdate)];
-        }];
-    }
+    [UIView animateWithDuration:0.3f animations:^{
+        [self setNeedsStatusBarAppearanceUpdate];
+    }];
 }
 
 - (void)updateContentViewShadow
@@ -509,50 +504,40 @@
 }
 
 #pragma mark -
-#pragma mark iOS 7 Motion Effects (Private)
+#pragma mark Motion Effects (Private)
 
 - (void)addMenuViewControllerMotionEffects
 {
-    if (self.parallaxEnabled) {
-        IF_IOS7_OR_GREATER(
-           for (UIMotionEffect *effect in self.menuViewContainer.motionEffects) {
-               [self.menuViewContainer removeMotionEffect:effect];
-           }
-           UIInterpolatingMotionEffect *interpolationHorizontal = [[UIInterpolatingMotionEffect alloc]initWithKeyPath:@"center.x" type:UIInterpolatingMotionEffectTypeTiltAlongHorizontalAxis];
-           interpolationHorizontal.minimumRelativeValue = @(self.parallaxMenuMinimumRelativeValue);
-           interpolationHorizontal.maximumRelativeValue = @(self.parallaxMenuMaximumRelativeValue);
-           
-           UIInterpolatingMotionEffect *interpolationVertical = [[UIInterpolatingMotionEffect alloc]initWithKeyPath:@"center.y" type:UIInterpolatingMotionEffectTypeTiltAlongVerticalAxis];
-           interpolationVertical.minimumRelativeValue = @(self.parallaxMenuMinimumRelativeValue);
-           interpolationVertical.maximumRelativeValue = @(self.parallaxMenuMaximumRelativeValue);
-           
-           [self.menuViewContainer addMotionEffect:interpolationHorizontal];
-           [self.menuViewContainer addMotionEffect:interpolationVertical];
-        );
+    if (!self.parallaxEnabled) return;
+    for (UIMotionEffect *effect in self.menuViewContainer.motionEffects) {
+        [self.menuViewContainer removeMotionEffect:effect];
     }
+    UIInterpolatingMotionEffect *horizontal = [[UIInterpolatingMotionEffect alloc] initWithKeyPath:@"center.x" type:UIInterpolatingMotionEffectTypeTiltAlongHorizontalAxis];
+    horizontal.minimumRelativeValue = @(self.parallaxMenuMinimumRelativeValue);
+    horizontal.maximumRelativeValue = @(self.parallaxMenuMaximumRelativeValue);
+    UIInterpolatingMotionEffect *vertical = [[UIInterpolatingMotionEffect alloc] initWithKeyPath:@"center.y" type:UIInterpolatingMotionEffectTypeTiltAlongVerticalAxis];
+    vertical.minimumRelativeValue = @(self.parallaxMenuMinimumRelativeValue);
+    vertical.maximumRelativeValue = @(self.parallaxMenuMaximumRelativeValue);
+    [self.menuViewContainer addMotionEffect:horizontal];
+    [self.menuViewContainer addMotionEffect:vertical];
 }
 
 - (void)addContentViewControllerMotionEffects
 {
-    if (self.parallaxEnabled) {
-        IF_IOS7_OR_GREATER(
-            for (UIMotionEffect *effect in self.contentViewContainer.motionEffects) {
-               [self.contentViewContainer removeMotionEffect:effect];
-            }
-            [UIView animateWithDuration:0.2 animations:^{
-                UIInterpolatingMotionEffect *interpolationHorizontal = [[UIInterpolatingMotionEffect alloc] initWithKeyPath:@"center.x" type:UIInterpolatingMotionEffectTypeTiltAlongHorizontalAxis];
-                interpolationHorizontal.minimumRelativeValue = @(self.parallaxContentMinimumRelativeValue);
-                interpolationHorizontal.maximumRelativeValue = @(self.parallaxContentMaximumRelativeValue);
-
-                UIInterpolatingMotionEffect *interpolationVertical = [[UIInterpolatingMotionEffect alloc] initWithKeyPath:@"center.y" type:UIInterpolatingMotionEffectTypeTiltAlongVerticalAxis];
-                interpolationVertical.minimumRelativeValue = @(self.parallaxContentMinimumRelativeValue);
-                interpolationVertical.maximumRelativeValue = @(self.parallaxContentMaximumRelativeValue);
-
-                [self.contentViewContainer addMotionEffect:interpolationHorizontal];
-                [self.contentViewContainer addMotionEffect:interpolationVertical];
-            }];
-        );
+    if (!self.parallaxEnabled) return;
+    for (UIMotionEffect *effect in self.contentViewContainer.motionEffects) {
+        [self.contentViewContainer removeMotionEffect:effect];
     }
+    [UIView animateWithDuration:0.2 animations:^{
+        UIInterpolatingMotionEffect *horizontal = [[UIInterpolatingMotionEffect alloc] initWithKeyPath:@"center.x" type:UIInterpolatingMotionEffectTypeTiltAlongHorizontalAxis];
+        horizontal.minimumRelativeValue = @(self.parallaxContentMinimumRelativeValue);
+        horizontal.maximumRelativeValue = @(self.parallaxContentMaximumRelativeValue);
+        UIInterpolatingMotionEffect *vertical = [[UIInterpolatingMotionEffect alloc] initWithKeyPath:@"center.y" type:UIInterpolatingMotionEffectTypeTiltAlongVerticalAxis];
+        vertical.minimumRelativeValue = @(self.parallaxContentMinimumRelativeValue);
+        vertical.maximumRelativeValue = @(self.parallaxContentMaximumRelativeValue);
+        [self.contentViewContainer addMotionEffect:horizontal];
+        [self.contentViewContainer addMotionEffect:vertical];
+    }];
 }
 
 #pragma mark -
@@ -560,15 +545,13 @@
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch
 {
-    IF_IOS7_OR_GREATER(
-       if (self.interactivePopGestureRecognizerEnabled && [self.contentViewController isKindOfClass:[UINavigationController class]]) {
-           UINavigationController *navigationController = (UINavigationController *)self.contentViewController;
-           if (navigationController.viewControllers.count > 1 && navigationController.interactivePopGestureRecognizer.enabled) {
-               return NO;
-           }
-       }
-    );
-  
+    if (self.interactivePopGestureRecognizerEnabled && [self.contentViewController isKindOfClass:[UINavigationController class]]) {
+        UINavigationController *navigationController = (UINavigationController *)self.contentViewController;
+        if (navigationController.viewControllers.count > 1 && navigationController.interactivePopGestureRecognizer.enabled) {
+            return NO;
+        }
+    }
+
     if (self.panFromEdge && [gestureRecognizer isKindOfClass:[UIPanGestureRecognizer class]] && !self.visible) {
         CGPoint point = [touch locationInView:gestureRecognizer.view];
         if (point.x < 20.0 || point.x > self.view.frame.size.width - 20.0) {
@@ -873,44 +856,17 @@
 
 - (UIStatusBarStyle)preferredStatusBarStyle
 {
-    UIStatusBarStyle statusBarStyle = UIStatusBarStyleDefault;
-    IF_IOS7_OR_GREATER(
-       statusBarStyle = self.visible ? self.menuPreferredStatusBarStyle : self.contentViewController.preferredStatusBarStyle;
-       if (self.contentViewContainer.frame.origin.y > 10) {
-           statusBarStyle = self.menuPreferredStatusBarStyle;
-       } else {
-           statusBarStyle = self.contentViewController.preferredStatusBarStyle;
-       }
-    );
-    return statusBarStyle;
+    return self.contentViewContainer.frame.origin.y > 10 ? self.menuPreferredStatusBarStyle : self.contentViewController.preferredStatusBarStyle;
 }
 
 - (BOOL)prefersStatusBarHidden
 {
-    BOOL statusBarHidden = NO;
-    IF_IOS7_OR_GREATER(
-        statusBarHidden = self.visible ? self.menuPrefersStatusBarHidden : self.contentViewController.prefersStatusBarHidden;
-        if (self.contentViewContainer.frame.origin.y > 10) {
-            statusBarHidden = self.menuPrefersStatusBarHidden;
-        } else {
-            statusBarHidden = self.contentViewController.prefersStatusBarHidden;
-        }
-    );
-    return statusBarHidden;
+    return self.contentViewContainer.frame.origin.y > 10 ? self.menuPrefersStatusBarHidden : self.contentViewController.prefersStatusBarHidden;
 }
 
 - (UIStatusBarAnimation)preferredStatusBarUpdateAnimation
 {
-    UIStatusBarAnimation statusBarAnimation = UIStatusBarAnimationNone;
-    IF_IOS7_OR_GREATER(
-        statusBarAnimation = self.visible ? self.leftMenuViewController.preferredStatusBarUpdateAnimation : self.contentViewController.preferredStatusBarUpdateAnimation;
-        if (self.contentViewContainer.frame.origin.y > 10) {
-            statusBarAnimation = self.leftMenuViewController.preferredStatusBarUpdateAnimation;
-        } else {
-            statusBarAnimation = self.contentViewController.preferredStatusBarUpdateAnimation;
-        }
-    );
-    return statusBarAnimation;
+    return self.contentViewContainer.frame.origin.y > 10 ? self.leftMenuViewController.preferredStatusBarUpdateAnimation : self.contentViewController.preferredStatusBarUpdateAnimation;
 }
 
 @end

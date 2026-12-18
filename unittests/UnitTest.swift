@@ -159,6 +159,33 @@ final class UnitTest: XCTestCase {
         settingsWindow.isHidden = true
     }
 
+    func testSideMenuPreservesMotionEffectsAndStatusBarAppearance() throws {
+        let previouslyEnabled = UIView.areAnimationsEnabled
+        UIView.setAnimationsEnabled(false)
+        defer { UIView.setAnimationsEnabled(previouslyEnabled) }
+        let menu = RESideMenu()
+        menu.contentViewController = UIViewController()
+        menu.leftMenuViewController = UIViewController()
+        menu.menuPreferredStatusBarStyle = .lightContent
+        menu.menuPrefersStatusBarHidden = true
+        menu.loadViewIfNeeded()
+        let menuContainer = try XCTUnwrap(menu.value(forKey: "menuViewContainer") as? UIView)
+        let content = try XCTUnwrap(menu.value(forKey: "contentViewContainer") as? UIView)
+        XCTAssertEqual(menuContainer.motionEffects.count, 2)
+        _ = menu.perform(NSSelectorFromString("addMenuViewControllerMotionEffects"))
+        XCTAssertEqual(menuContainer.motionEffects.count, 2)
+        _ = menu.perform(NSSelectorFromString("addContentViewControllerMotionEffects"))
+        XCTAssertEqual(content.motionEffects.count, 2)
+        _ = menu.perform(NSSelectorFromString("addContentViewControllerMotionEffects"))
+        XCTAssertEqual(content.motionEffects.count, 2)
+        content.frame.origin.y = 0
+        XCTAssertEqual(menu.preferredStatusBarStyle, menu.contentViewController.preferredStatusBarStyle)
+        XCTAssertEqual(menu.prefersStatusBarHidden, menu.contentViewController.prefersStatusBarHidden)
+        content.frame.origin.y = 11
+        XCTAssertEqual(menu.preferredStatusBarStyle, .lightContent)
+        XCTAssertTrue(menu.prefersStatusBarHidden)
+    }
+
     func testSideMenuUsesItsViewGeometryWithoutWindowScene() throws {
         let previouslyEnabled = UIView.areAnimationsEnabled
         UIView.setAnimationsEnabled(false)
