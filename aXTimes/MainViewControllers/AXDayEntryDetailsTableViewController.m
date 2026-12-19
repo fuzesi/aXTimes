@@ -15,7 +15,6 @@
 #import "NSNumber+AXNSNumberCategory.h"
 #import "NSDateFormatter+AXDateFormatters.h"
 #import "AXStandardTableViewCell.h"
-#import "NSDate+AXNSDateCategory.h"
 
 static NSString *colorCellString = @"ColorRightSideTableViewCell";
 

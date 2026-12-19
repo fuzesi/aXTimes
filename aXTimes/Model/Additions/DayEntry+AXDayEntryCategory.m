@@ -10,7 +10,6 @@
 #import "AXSettingsManager.h"
 #import "NSNumber+AXNSNumberCategory.h"
 #import "Pause+AXPauseCategory.h"
-#import "NSDate+AXNSDateCategory.h"
 
 static NSNumberFormatter *decimalNumberFormatter;
 

@@ -1285,6 +1285,29 @@ final class UnitTest: XCTestCase {
         }
     }
 
+    @MainActor
+    func testCalendarReusesOneDayListAcrossModeAndDateChanges() throws {
+        let start = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2157, month: 3, day: 31, hour: 12)))
+        let overview = AXOverviewViewController()
+        overview.selectedDateViewModel = SelectedDateViewModel(date: start)
+        overview.loadViewIfNeeded()
+        overview.perform(NSSelectorFromString("selectDate:"), with: start)
+        let list = try XCTUnwrap(overview.children.compactMap { $0 as? AXDayEntriesListViewController }.first)
+        let container = try XCTUnwrap(list.view.superview)
+        let originalConstraints = container.constraints.filter { $0.firstItem === list.view || $0.secondItem === list.view }
+        XCTAssertFalse(originalConstraints.isEmpty)
+        for offset in [1, 0, 7, -1] {
+            let date = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: offset, to: start))
+            overview.perform(NSSelectorFromString("selectDate:"), with: date)
+            overview.perform(NSSelectorFromString("switchView"))
+            XCTAssertEqual(overview.children.compactMap { $0 as? AXDayEntriesListViewController }, [list])
+            XCTAssertTrue(list.view.superview === container)
+            XCTAssertTrue(Calendar.current.isDate(try XCTUnwrap(list.date), inSameDayAs: date))
+            XCTAssertEqual(container.constraints.filter { $0.firstItem === list.view || $0.secondItem === list.view }.count,
+                           originalConstraints.count)
+        }
+    }
+
     func testCalendarWeekAndMonthSwitchKeepsSelectedDate() throws {
         XCTAssertTrue(Thread.isMainThread)
         let date = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2157, month: 3, day: 12, hour: 12)))
@@ -1324,6 +1347,124 @@ final class UnitTest: XCTestCase {
         another.date = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: date))
         overview.perform(NSSelectorFromString("prepareDayView:"), with: another)
         XCTAssertTrue(another.squareView.isHidden)
+    }
+
+    @MainActor
+    func testWorkDaysWithScheduleChangesAndExceptions() throws {
+        let model = try XCTUnwrap(AXDataStore.sharedInstance()?.managedObjectContext.persistentStoreCoordinator?.managedObjectModel)
+        let container = try openTemporaryStore(at: temporaryStoreURL(), model: model)
+        let store = try XCTUnwrap(AXDataStore(container: container))
+        let context = container.viewContext
+        let calendar = Calendar.defaultCalendar(isStatic: true)
+        let monday = try XCTUnwrap(calendar.date(from: DateComponents(year: 2024, month: 2, day: 26)))
+        func date(_ offset: Int) throws -> Date { try XCTUnwrap(monday.add(days: offset)) }
+        let first = WorkingWeekSetting(context: context)
+        first.configure(withValidUntilDate: try date(1))
+        first.configure(withWorkingWeek: [1, 0, 0, 0, 0, 0, 0])
+        let second = WorkingWeekSetting(context: context)
+        second.configure(withValidUntilDate: try date(6))
+        second.configure(withWorkingWeek: [0, 1, 1, 1, 1, 0, 0])
+        func exception(_ offset: Int) throws -> DayType {
+            let type = DayType(context: context)
+            type.configure(withDate: try date(offset))
+            return type
+        }
+        try exception(3).setHoliday()
+        try exception(4).setVacation()
+        try exception(5).setSickness()
+        try exception(6).setWork()
+        try exception(7).setOff()
+        let entry = DayEntry(context: context)
+        let project = Project(context: context)
+        project.name = "Schedule"
+        project.code = "S"
+        project.projectDescription = ""
+        entry.project = project
+        entry.checkInTime = monday as NSDate
+        entry.checkInTimeZone = NSTimeZone.system.identifier
+        entry.checkOutTime = monday.addingTimeInterval(3600) as NSDate
+        entry.checkOutTimeZone = NSTimeZone.system.identifier
+        XCTAssertTrue(store.savePendingChanges())
+        let calc = AXCalculation()
+        let result = try XCTUnwrap(calc.targetDays(.week, date: monday, last: nil, store: store, today: date(2)))
+        XCTAssertEqual(result.wholeRangeTargetDays, 3)
+        XCTAssertEqual(result.limitedRangeTargetDays, 1)
+        XCTAssertEqual(result.dayOffDays, 1)
+        XCTAssertEqual(result.vacationDays, 1)
+        XCTAssertEqual(result.sicknessDays, 1)
+        XCTAssertEqual(result.pulicHolidaysDays, 1)
+        let checkedOut = try XCTUnwrap(calc.targetDays(.week, date: monday, last: entry, store: store, today: monday))
+        XCTAssertEqual(checkedOut.limitedRangeTargetDays, 1)
+        let open = try XCTUnwrap(calc.targetDays(.week, date: monday, last: nil, store: store, today: monday))
+        XCTAssertEqual(open.limitedRangeTargetDays, 0)
+    }
+
+    func testAnnualTargetIncludesMonthsWithoutEntries() {
+        var year = WorkDays()
+        year.include(WorkDays(full: 20, elapsed: 20, vacation: 1), hasEntries: false)
+        year.include(WorkDays(full: 21, elapsed: 7, sick: 2), hasEntries: true)
+        XCTAssertEqual(year.full, 41)
+        XCTAssertEqual(year.elapsed, 7)
+        XCTAssertEqual(year.vacation, 1)
+        XCTAssertEqual(year.sick, 2)
+    }
+
+    func testOvertimePreservesFractionalHoursAndPositiveZero() {
+        let calc = AXCalculation()
+        XCTAssertEqual(calc.overtimeHours(targetDays: 2.5, dailyHours: 7.5, netHours: 18), -0.75)
+        XCTAssertEqual(calc.overtimeHours(targetDays: nil, dailyHours: 8, netHours: -0.0).doubleValue.sign, .plus)
+    }
+
+    func testWorkCalendarYearBoundariesAndLeapDays() throws {
+        let calendar = Calendar.defaultCalendar(isStatic: true)
+        XCTAssertEqual(calendar.firstWeekday, 2)
+        XCTAssertEqual(calendar.minimumDaysInFirstWeek, 4)
+        func noon(_ year: Int, _ month: Int, _ day: Int) throws -> NSDate {
+            try XCTUnwrap(calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))) as NSDate
+        }
+        let january = try noon(2021, 1, 1)
+        XCTAssertEqual(january.formattedWeek(), "53/2020")
+        XCTAssertEqual(try noon(2021, 1, 4).formattedWeek(), "1/2021")
+        XCTAssertEqual(january.weekBeginning(), try noon(2020, 12, 28).truncateHours())
+        let leap = try noon(2024, 2, 29)
+        XCTAssertEqual(leap.monthBeginning(), try noon(2024, 2, 1).truncateHours())
+        XCTAssertEqual(leap.daysInMonth(), 29)
+        XCTAssertEqual(leap.daysInYear(), 366)
+        XCTAssertEqual(try noon(1900, 2, 1).daysInYear(), 365)
+        XCTAssertEqual(try noon(2000, 2, 1).daysInYear(), 366)
+        XCTAssertEqual(try noon(2100, 2, 1).daysInMonth(), 28)
+        XCTAssertEqual(try noon(2024, 1, 31).addingMonths(1), leap as Date)
+        XCTAssertEqual(leap.addingYears(1), try noon(2025, 2, 28) as Date)
+        XCTAssertEqual(january.daysBetween(try noon(2020, 12, 31) as Date), -1)
+        XCTAssertTrue(january.isWithin(begin: january as Date, end: january as Date))
+        XCTAssertEqual((1...7).map { AXUtility.mondayBasedWeekday(UInt($0)) }, [6, 0, 1, 2, 3, 4, 5])
+    }
+
+    func testCalendarDayDifferencesAcrossBothBerlinClockChanges() throws {
+        var calendar = Calendar.defaultCalendar(isStatic: false)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Berlin"))
+        for (month, day, hours) in [(3, 29, 23), (10, 25, 25)] {
+            let from = try XCTUnwrap(calendar.date(from: DateComponents(year: 2025, month: month, day: day, hour: 12)))
+            let to = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: from))
+            XCTAssertEqual(to.timeIntervalSince(from), Double(hours * 3600))
+            XCTAssertEqual(calendar.daysBetweenNoons(from: from, to: to), 1)
+            XCTAssertEqual(calendar.daysBetweenNoons(from: to, to: from), -1)
+            XCTAssertEqual(calendar.daysBetweenStarts(from: from, to: to), 1)
+            XCTAssertEqual(calendar.daysBetweenStarts(from: to, to: from), -1)
+        }
+    }
+
+    func testLocalDayAndMonthComparisonsUseBothTimeZones() throws {
+        let formatter = ISO8601DateFormatter()
+        let midnight = try XCTUnwrap(formatter.date(from: "2025-12-31T23:30:00Z"))
+        let later = try XCTUnwrap(formatter.date(from: "2026-01-01T05:30:00Z"))
+        let berlin = "Europe/Berlin"
+        let newYork = "America/New_York"
+        XCTAssertFalse(midnight.isSameDay(midnight, receiverTimeZoneName: berlin, inputTimeZoneName: newYork))
+        XCTAssertFalse(midnight.isSameMonth(midnight, receiverTimeZoneName: berlin, inputTimeZoneName: newYork))
+        XCTAssertTrue(midnight.isSameDay(later, receiverTimeZoneName: berlin, inputTimeZoneName: newYork))
+        XCTAssertTrue(midnight.isSameMonth(later, receiverTimeZoneName: berlin, inputTimeZoneName: newYork))
+        XCTAssertTrue(midnight.isSameDay(midnight, receiverTimeZoneName: "Invalid/Zone", inputTimeZoneName: nil))
     }
 
     func testCalendarDayAndMonthComparisonsAcrossYearBoundary() throws {
@@ -1624,6 +1765,61 @@ final class UnitTest: XCTestCase {
         XCTAssertEqual(report?.pauseTimeHours?.doubleValue ?? -1, 1, accuracy: 0.001)
         XCTAssertEqual(report?.overtimeHours?.doubleValue ?? 0, -5, accuracy: 0.001)
         XCTAssertEqual(report?.income?.doubleValue ?? -1, 377.25, accuracy: 0.001)
+    }
+
+    func testTimeFormattingMatchesCountdownAndDecimalRounding() {
+        let seconds: [(Double, String)] = [
+            (0, "00:00:00"), (1, "00:00:01"), (59.6, "00:00:59"), (59.9, "00:01:00"),
+            (3599.9, "01:00:00"), (3661, "01:01:01"), (90061, "25:01:01"), (360000, "100:00:00")
+        ]
+        for (value, expected) in seconds {
+            XCTAssertEqual(NSNumber(value: value).numberAsSecondsToCountdownString(), expected)
+        }
+        let hours = [("0", "0h 0m"), ("1.5", "1h 30m"), ("-1.25", "-1h 15m"),
+                     ("0.0249", "0h 1m"), ("0.025", "0h 2m"), ("1.999", "1h 60m")]
+        for (value, expected) in hours {
+            XCTAssertEqual(NSDecimalNumber(string: value).numberToTimeString(), expected)
+        }
+    }
+
+    @MainActor
+    func testReportSeparatesFullPeriodTargetsFromElapsedOvertime() throws {
+        let context = try makeContext()
+        let day = try XCTUnwrap(BackupCodec(context: context).decode(entry(), entity: "DayEntry") as? DayEntry)
+        day.project?.roundingBehaviour = 0
+        let settings = SettingsManager()
+        let previous = settings.hoursPerDay
+        defer { settings.hoursPerDay = previous }
+        settings.hoursPerDay = 7.5
+        let days = AXDayTypesCalculationResult()
+        days.wholeRangeTargetDays = 20
+        days.limitedRangeTargetDays = 0.5
+        let calc = AXCalculation()
+        func report(_ rows: [DayEntry]) throws -> AXSummaryCalculationResult {
+            try XCTUnwrap(calc.calculationResult(forFetchedEntries: rows, for: days, andProject: day.project))
+        }
+        let empty = try report([])
+        XCTAssertNil(empty.targetTimeInHours)
+        XCTAssertNil(empty.income)
+        XCTAssertNotNil(empty.displayInfo)
+        let result = try report([day])
+        XCTAssertEqual(result.targetTimeInHours, 150)
+        XCTAssertEqual(result.netWorkingTimeHours, 2)
+        XCTAssertEqual(result.netWorkingTimeDays, NSDecimalNumber(string: "0.27"))
+        XCTAssertEqual(result.overtimeHours, NSDecimalNumber(string: "-1.75"))
+        XCTAssertEqual(result.overtimeDays, NSDecimalNumber(string: "-0.23"))
+        XCTAssertEqual(result.averageTimePerDay, 4)
+        days.limitedRangeTargetDays = 0
+        let noElapsedDays = try report([day])
+        XCTAssertNil(noElapsedDays.averageTimePerDay)
+        XCTAssertEqual(noElapsedDays.overtimeHours, 2)
+        settings.hoursPerDay = 0
+        let noDailyHours = try report([day])
+        XCTAssertNil(noDailyHours.targetTimeInHours)
+        XCTAssertNil(noDailyHours.netWorkingTimeDays)
+        XCTAssertNil(noDailyHours.overtimeHours)
+        XCTAssertEqual(noDailyHours.netWorkingTimeHours, 2)
+        XCTAssertEqual(noDailyHours.pauseTimeHours, 1)
     }
 
     func testProjectTimeRoundingModes() throws {

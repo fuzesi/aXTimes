@@ -19,21 +19,3 @@ typedef NS_ENUM (NSUInteger, SummaryUnit) {
     SummaryUnitMonth = 2,
     SummaryUnitYear = 3
 };
-
-
-@interface AXCalculation : NSObject
-
-
-- (AXDayTypesCalculationResult *)getTargetWorkingDaysForTimeUnit:(SummaryUnit)unit
-                                                         andDate:(NSDate *)date
-                                                 andLastDayEntry:(DayEntry *)entry;
-- (AXSummaryCalculationResult *)calculationResultForFetchedEntries:(NSArray<DayEntry *> *)fetchedDayEntries
-                                      forDayTypesCalculationResult:(AXDayTypesCalculationResult *)dayTypesCalculationResult
-                                                        andProject:(Project *)project;
-
-- (NSNumber *)overtimeHoursWithTargetWorkingDays:(NSNumber *)targetDays
-                                 withHoursPerDay:(NSNumber *)hoursPerDay
-                                withNetTimeHours:(NSNumber *)netTimeHours;
-
-
-@end

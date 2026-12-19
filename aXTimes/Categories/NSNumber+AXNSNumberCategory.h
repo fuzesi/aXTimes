@@ -9,8 +9,6 @@
 
 @interface NSNumber (AXNSNumberCategory)
 
-- (NSString *)numberAsSecondsToCountdownString;
-- (NSString *)numberToTimeString;
 - (NSString *)stringValueNumberFormatted;
 - (NSNumber *)add:(NSNumber *)number;
 

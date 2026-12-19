@@ -10,16 +10,6 @@ import Foundation
 
 extension Date {
 
-    var flags: NSCalendar.Unit {
-        return [NSCalendar.Unit.year,
-                NSCalendar.Unit.month,
-                NSCalendar.Unit.day,
-                NSCalendar.Unit.hour,
-                NSCalendar.Unit.minute,
-                NSCalendar.Unit.second,
-                NSCalendar.Unit.timeZone]
-    }
-
     func isEarlier(than date: Date) -> Bool {
         return compare(date) == .orderedAscending
     }
@@ -36,37 +26,54 @@ extension Date {
         return compare(date) == .orderedDescending || compare(date) == .orderedSame
     }
 
-    func isSameDay(_ date: Date, receiverTimeZoneName: String, inputTimeZoneName: String) -> Bool {
-        var calendarReceiver = Calendar(identifier: Calendar.Identifier.gregorian)
-        calendarReceiver.timeZone = TimeZone(identifier: receiverTimeZoneName)!
-
-        var calendarInput = Calendar(identifier: Calendar.Identifier.gregorian)
-        calendarInput.timeZone = TimeZone(identifier: inputTimeZoneName)!
-
-        let componentsSelfDate = (calendarReceiver as NSCalendar?)?.components(flags, from: self)
-        let componentsCompareDate = (calendarInput as NSCalendar?)?.components(flags, from: date)
-
-        if componentsSelfDate?.year == componentsCompareDate?.year && componentsSelfDate?.month == componentsCompareDate?.month && componentsSelfDate?.day == componentsCompareDate?.day {
-            return true
-        } else {
-            return false
+    private func localParts(in name: String?) -> DateComponents {
+        var calendar = Calendar(identifier: .gregorian)
+        if let name, let zone = TimeZone(identifier: name) {
+            calendar.timeZone = zone
         }
+        return calendar.dateComponents([.year, .month, .day], from: self)
     }
 
-    func isSameMonth(_ date: Date, receiverTimeZoneName: String, inputTimeZoneName: String) -> Bool {
-        var calendarReceiver = Calendar(identifier: Calendar.Identifier.gregorian)
-        calendarReceiver.timeZone = TimeZone(identifier: receiverTimeZoneName)!
+    func isSameDay(_ date: Date, receiverTimeZoneName: String? = nil, inputTimeZoneName: String? = nil) -> Bool {
+        localParts(in: receiverTimeZoneName) == date.localParts(in: inputTimeZoneName)
+    }
 
-        var calendarInput = Calendar(identifier: Calendar.Identifier.gregorian)
-        calendarInput.timeZone = TimeZone(identifier: inputTimeZoneName)!
+    func isSameMonth(_ date: Date, receiverTimeZoneName: String? = nil, inputTimeZoneName: String? = nil) -> Bool {
+        let lhs = localParts(in: receiverTimeZoneName)
+        let rhs = date.localParts(in: inputTimeZoneName)
+        return lhs.year == rhs.year && lhs.month == rhs.month
+    }
+}
 
-        let componentsSelfDate = (calendarReceiver as NSCalendar?)?.components(flags, from: self)
-        let componentsCompareDate = (calendarInput as NSCalendar?)?.components(flags, from: date)
+extension NSDate {
+    @objc(isSameDay:)
+    func isSameDay(_ date: Date) -> Bool {
+        (self as Date).isSameDay(date)
+    }
 
-        if componentsSelfDate?.year == componentsCompareDate?.year && componentsSelfDate?.month == componentsCompareDate?.month {
-            return true
-        } else {
-            return false
-        }
+    @objc(isSameDay:withReceiverTimeZoneName:andInputTimeZoneName:)
+    func isSameDay(_ date: Date, receiver: String?, input: String?) -> Bool {
+        (self as Date).isSameDay(date, receiverTimeZoneName: receiver, inputTimeZoneName: input)
+    }
+
+    @objc(isSameMonth:)
+    func isSameMonth(_ date: Date) -> Bool {
+        (self as Date).isSameMonth(date)
+    }
+
+    @objc(isSameMonth:withReceiverTimeZoneName:andInputTimeZoneName:)
+    func isSameMonth(_ date: Date, receiver: String?, input: String?) -> Bool {
+        (self as Date).isSameMonth(date, receiverTimeZoneName: receiver, inputTimeZoneName: input)
+    }
+
+    @objc func isSameMonthOnlyMonthComponent(_ date: Date) -> Bool {
+        let calendar = Calendar(identifier: .gregorian)
+        return calendar.component(.month, from: self as Date) == calendar.component(.month, from: date)
+    }
+
+    @objc(isWithinBeginDate:andEndDate:)
+    func isWithin(begin: Date, end: Date) -> Bool {
+        let date = self as Date
+        return date >= begin && date <= end
     }
 }

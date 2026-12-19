@@ -7,7 +7,6 @@
 //
 
 #import "AXDateManager.h"
-#import "NSDate+AXNSDateCategory.h"
 
 @interface AXDateManager ()
 @property (nonatomic) NSUInteger calendarUnitFlags;

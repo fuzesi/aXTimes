@@ -11,7 +11,6 @@
 #import "AXHourlyWageViewController.h"
 #import "AXSettingsManager.h"
 #import "AXPauseTableViewCell.h"
-#import "NSDate+AXNSDateCategory.h"
 #import <MEAlertView.h>
 #import "UIImage+AXUIImageCategory.h"
 #import "ProjectEntry.h"

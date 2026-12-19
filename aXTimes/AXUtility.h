@@ -13,8 +13,6 @@
 
 + (NSString *)localeToExportLanguageString:(NSString *)localeString;
 
-+ (NSUInteger)standardizeWeekDayFromDateComponents:(NSUInteger)weekDayFromComponents;
-
 + (void)dayTypeChangedWithIndex:(NSInteger)selectedSegment withDate:(NSDate *)date;
 
 + (void)dayTypeArrayChanged:(NSInteger)selectedSegment withDateArray:(NSMutableArray *)dateArray;

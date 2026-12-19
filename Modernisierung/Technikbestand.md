@@ -5,7 +5,7 @@ Stand: 19. Dezember 2026. Grundlage sind der aktuelle App-Quellcode und die bish
 ## Direkt eingebundener Code
 
 - **JTCalendar**: Aus dem App-Build entfernt und durch eigene UIKit-Kalenderansichten ersetzt. Auswahl, Monats- und Wochenwechsel, Tagesfarben und Projektpunkte sind automatisiert geprüft. Eine isolierte Prüfung mit einer Backup-Kopie deckte 30 Tage mit Projektpunkten, 100 Stichproben zu Tagesmarkierungen und 336 Projektfarben ab; sie ist keine vollständige Prüfung aller Datenkombinationen. Die ursprünglichen Quelldateien liegen weiterhin im Repository.
-- **DDCalendar / OBDragDrop**: Tages- und Zeitleistenansicht sowie zugehörige Gesten. Der Zeitachsen-Controller ist im Projekt vorhanden; seine Umschaltung ist in der aktuellen Detailansicht nicht aktiv. Vor Änderungen prüfen, welche Funktionen benötigt und wie sie erreichbar gemacht werden sollen.
+- **DDCalendar und OBDragDrop** wurden nach Build 167 zusammen mit dem ungenutzten Zeitleisten-Controller und seiner Ereigniszelle entfernt. Die Detailansicht zeigt die Tagesliste im Wochen- und Monatsmodus. Die alte Zeitleiste hatte keinen erreichbaren Einstieg und speicherte das Verschieben von Einträgen nicht. Die Liste bleibt beim Wechsel von Datum und Modus eingebunden.
 - **RESideMenu**: Durch einen eigenen UIKit-Menücontainer ersetzt und aus dem App-Build entfernt. Filter, Öffnen und Schließen sowie Randgesten wurden im Simulator geprüft; Filter und Bearbeitungsabläufe wurden mit TestFlight-Build 163 auf dem iPhone bestätigt. Eine vollständige Prüfung aller möglichen Daten- und Navigationszustände steht noch aus.
 - **SKSTableView**: Projektfilter, Projektauswahl und alle vier Reportansichten verwenden UIKit-Tabellen. Die nicht mehr verwendete Tabellenklasse, ihre einfache Tabellenzelle und ihre Indexklasse wurden aus Projekt und App-Build entfernt. Die verbleibenden Projekt- und Berichtszellen verwenden ein eigenes, auf tatsächlich genutzte Funktionen verkleinertes Protokoll und eine eigene Aufklappmarkierung; ungenutzte Schnittstellen wurden entfernt. Isolierte Tests prüfen Hierarchien, Auswahl und Berichtswerte; die drei Zeiträume und die Navigation wurden mit Testdaten im Simulator geprüft.
 - **UAAppReviewManager**: Aus dem App-Build entfernt. In den Einstellungen bleiben der vorhandene Support-Link und ein direkter App-Store-Bewertungslink verfügbar. Der ursprüngliche Quellcode liegt noch im Repository. Es wird keine automatische Bewertungsaufforderung ausgelöst; der Bewertungslink öffnet den App Store auf Wunsch der Nutzerin oder des Nutzers.
@@ -26,6 +26,24 @@ Am 18. Dezember wurden das Zellprotokoll sowie die Protokolle für Zeiteinheit u
 Nach der Umstellung der Kaufverwaltung auf den MainActor und der Synchronisierung der Watch-Delegates zeigte der App-Build mit vollständiger Nebenläufigkeitsprüfung keine der acht verbleibenden Diagnosen mehr. Auf dem isolierten Simulator bestanden 42 Funktionstests und drei lokale StoreKit-Tests. Der Testcode enthält weiterhin Nebenläufigkeitswarnungen. Eine gekoppelte Watch und echte Käufe waren nicht Bestandteil dieser Prüfung.
 
 Betroffen sind unter anderem UI-Isolation, gemeinsam genutzte Zustände in Datenweitergabe, In-App-Käufen und Watch-Anbindung sowie Objective-C/Swift-Protokolle. Diagnose für Diagnose prüfen, das korrekte Threading herstellen und jeweils Tests ausführen. Nicht allein durch Unterdrücken der Warnungen oder pauschales Wechseln des Sprachmodus als abgeschlossen betrachten.
+
+## Erste Swift-Migration nach Build 167
+
+Die Countdown-Anzeige, die Ausgabe von Dezimalstunden als Stunden und Minuten und die Zusammenfassung der vorgefilterten Buchungen liegen in Swift 6. Die bisherigen Objective-C-Selektoren bleiben erreichbar. Die Sollzeit bezieht sich auf den gesamten Zeitraum, Überstunden und Durchschnitt auf die bis zum Stichtag berücksichtigten Arbeitstage. Bei leeren Listen bleiben die Summen ungesetzt.
+
+Ein temporärer Vergleich im Simulator ergab für 8.008 Countdown-Werte, 6.001 Dezimalstundenwerte und 75 Berichtskombinationen keine Abweichungen. Die dauerhaften Tests prüfen unter anderem Stundenwechsel, negative Werte, Teilzeittage und fehlende Sollstunden. Die bisherige Rundung kann bei 1,999 Stunden weiterhin „1h 60m“ anzeigen.
+
+## Arbeitstage und Sollzeit in Swift 6
+
+AXCalculation berechnet Arbeitswochen und Monatswerte in Swift. Tagesmarkierungen haben Vorrang. Frühere Wochenpläne gelten einschließlich des hinterlegten Enddatums. Das Soll umfasst den gesamten Zeitraum. Für Überstunden zählt der heutige Tag erst bei einem Check-out am heutigen lokalen Datum. Im Jahresbericht zählen dafür nur Monate mit Einträgen.
+
+Im Simulator stimmten 1.673 Vergleiche mit der bisherigen Berechnung überein. Darunter waren 36 Wochen-, Monats- und Jahresfälle mit je sieben Ergebnisfeldern und zwei Berichtswerten, 18 Prüfungen zur Check-out-Zeitzone sowie 1.331 Vergleiche der Gleitkommaergebnisse. Die dauerhaften Tests verwenden eine temporäre Datenbank.
+
+## Datums- und Kalenderfunktionen in Swift 6
+
+Die bisherigen Kategorien für NSDate und NSCalendar sind durch Swift-Erweiterungen mit denselben Objective-C-Selektoren ersetzt. Die Kalenderwoche beginnt am Montag und die erste Woche enthält mindestens vier Tage des neuen Jahres. Der Vergleich für den Jahresexport berücksichtigt weiterhin nur den Monat. Datumsvergleiche mit zwei Zeitzonen verwenden pro Zeitstempel die jeweilige lokale Kalenderzeit. Für unbekannte Zeitzonen verwendet die App den lokalen Kalender.
+
+Die Abstände zwischen Tagesanfängen und zwischen lokalen Mittagszeiten sind getrennte Funktionen. Der direkte Vergleich mit dem ursprünglichen Objective-C-Code prüfte jeweils 13.009 Ergebnisse mit Berlin und New York als Standardzeitzone. Zusätzliche Tests decken unter anderem 23- und 25-Stunden-Tage, Schaltjahre, Monatsenden und ISO-Wochenjahre ab.
 
 ## Core Data in Build 167
 

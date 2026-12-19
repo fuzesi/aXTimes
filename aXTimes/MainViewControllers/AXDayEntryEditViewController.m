@@ -10,7 +10,6 @@
 #import "AXPauseTableViewCell.h"
 #import "AXStandardTableViewCell.h"
 #import "AXDatePickerTableViewCell.h"
-#import "NSDate+AXNSDateCategory.h"
 #import "NSDateFormatter+AXDateFormatters.h"
 #import "UIImage+AXUIImageCategory.h"
 #import "AXAttendanceRecorder.h"
@@ -18,8 +17,6 @@
 #import "AXUtility.h"
 #import "NSString+AXNSStringCategory.h"
 #import "AXRootViewController.h"
-#import "NSCalendar+AXNSCalendarCategory.h"
-#import "NSDate+AXNSDateCategory.h"
 #import "AXPauseViewController.h"
 
 static NSString *DeletionCellIdentifier = @"DeletionCell";

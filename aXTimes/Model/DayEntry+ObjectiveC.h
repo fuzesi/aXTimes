@@ -6,7 +6,6 @@
 ////  Copyright © 2016 aXimilate. All rights reserved.
 ////
 //
-//#import "DDCalendarEventProtocol.h"
 //#import "DayEntry+CoreDataClass.h"
 //
 //@class DayEntry;
@@ -82,15 +81,6 @@
 //- (NSString *)checkOutTimeDisplayValueForTargetDate:(NSDate *)date;
 //
 //- (NSString *)pauseTimesDisplayValue;
-//
-//#pragma mark - DDCalendarEventProtocol
-//
-//- (void)setDateBegin:(NSDate *)dateBegin;
-//- (void)setDateEnd:(NSDate *)dateEnd;
-//- (void)setTitle:(NSString *)title;
-//- (NSString *)title;
-//- (NSDate *)dateBegin;
-//- (NSDate *)dateEnd;
 //
 //@end
 //

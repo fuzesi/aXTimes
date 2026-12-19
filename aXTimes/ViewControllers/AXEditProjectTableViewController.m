@@ -17,8 +17,6 @@
 #import "AXClientSelectionTableViewController.h"
 #import "NSDecimalNumber+AXNSDecimalNumberCategory.h"
 #import "NSNumberFormatter+AXNSNumberFormatterCategory.h"
-#import "NSDate+AXNSDateCategory.h"
-#import "NSDate+AXNSDateCategory.h"
 #import "UIColor+AXUIColorCategory.h"
 
 typedef NS_ENUM (NSUInteger, EditProjectFieldType) {

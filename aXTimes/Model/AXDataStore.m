@@ -8,9 +8,7 @@
 
 #import "AXDataStore.h"
 
-#import "NSDate+AXNSDateCategory.h"
 #import "NSString+AXNSStringCategory.h"
-#import "NSCalendar+AXNSCalendarCategory.h"
 
 @interface AXDataStore ()
 @property (nonatomic, strong) NSPersistentContainer *container;

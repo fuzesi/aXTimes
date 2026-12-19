@@ -8,10 +8,8 @@
 
 #import "AXUtility.h"
 #import "AXCpyViewController.h"
-#import "NSDate+AXNSDateCategory.h"
 #import "AXRootViewController.h"
 #import "AXDayEntryDetailsTableViewController.h"
-#import "NSDate+AXNSDateCategory.h"
 #import <os/log.h>
 
 @implementation AXCpyViewController

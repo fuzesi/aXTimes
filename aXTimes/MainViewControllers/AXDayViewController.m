@@ -12,7 +12,6 @@
 #import "AXSettingsManager.h"
 #import "AXPauseTableViewCell.h"
 #import "AXCommentTableViewCell.h"
-#import "NSDate+AXNSDateCategory.h"
 #import <MEAlertView.h>
 #import "AXCalendarViewController.h"
 #import <SHActionSheetBlocks.h>

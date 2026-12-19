@@ -9,7 +9,6 @@
 //#import "DayEntry+ObjectiveC.h"
 //
 //#import "SettingsManager.h"
-//#import "NSDate+AXNSDateCategory.h"
 //#import "NSNumber+AXNSNumberCategory.h"
 //#import "NSDateFormatter+AXDateFormatters.h"
 //
@@ -471,38 +470,6 @@
 //    }
 //    
 //    return pauseTimes;
-//}
-//
-//#pragma mark - DDCalendarEventProtocol
-//
-//- (void)setDateBegin:(NSDate *)dateBegin {
-//    //do not do anything
-//}
-//
-//- (void)setDateEnd:(NSDate *)dateEnd {
-//    //do not do anything
-//}
-//
-//- (void)setTitle:(NSString *)title {
-//    //do not do anything
-//}
-//
-//- (NSString *)title {
-//    if (self.project) {
-//        return self.project.name;
-//    }
-//    return  [self timeRangeDisplayValueForTargetDate:self.checkInTime];
-//}
-//
-//- (NSDate *)dateBegin {
-//    return self.checkInTime;
-//}
-//
-//- (NSDate *)dateEnd {
-//    if (!self.checkOutTime) {
-//        return [NSDate date];
-//    }
-//    return self.checkOutTime;
 //}
 //
 //@end

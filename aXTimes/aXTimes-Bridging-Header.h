@@ -15,8 +15,6 @@
 #import "AXProjectsSummaryViewController.h"
 #import "UIColor+AXUIColorCategory.h"
 #import "AXDataStore.h"
-#import "NSDate+AXNSDateCategory.h"
-#import "NSCalendar+AXNSCalendarCategory.h"
 #import "AXCalculation.h"
 #import "UIImage+AXUIImageCategory.h"
 #import "AXUtility.h"

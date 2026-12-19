@@ -7,7 +7,6 @@
 //
 
 #import "AXUtility.h"
-#import "NSCalendar+AXNSCalendarCategory.h"
 
 @implementation AXUtility
 
@@ -106,11 +105,6 @@
     for(NSDate* d in dateArray){
         [self dayTypeChangedWithIndex:selectedSegment withDate:d];
     }
-}
-
-//return value: week starts on monday with index 0
-+ (NSUInteger)standardizeWeekDayFromDateComponents:(NSUInteger)weekDayFromComponents {
-    return fmod(weekDayFromComponents + 5, 7);
 }
 
 + (BOOL)acceptDraft:(NSManagedObjectContext *)draft from:(UIViewController *)presenter afterSave:(void (^)(void))completion {

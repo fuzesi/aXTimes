@@ -12,10 +12,8 @@
 #import <QuartzCore/QuartzCore.h>
 #import "UIImage+AXUIImageCategory.h"
 #import "AXRoundButton.h"
-#import "NSDate+AXNSDateCategory.h"
 #import "NSString+AXNSStringCategory.h"
 #import "AXAttendanceRecorder.h"
-#import "NSCalendar+AXNSCalendarCategory.h"
 #import "NSDateFormatter+AXDateFormatters.h"
 
 @interface AXMainViewController ()

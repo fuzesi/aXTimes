@@ -11,15 +11,12 @@
 #import "AXOverviewViewController.h"
 #import "UIViewController+Container.h"
 #import "AXDayEntriesListViewController.h"
-#import "AXTimeLineViewController.h"
-#import "NSDate+AXNSDateCategory.h"
 #import "AXUtility.h"
 #import "AXDayEntryEditViewController.h"
 #import "UIViewController+AXSideMenu.h"
 #import "AXRootViewController.h"
 #import "NSDateFormatter+AXDateFormatters.h"
 #import "UIImage+AXUIImageCategory.h"
-#import "NSCalendar+AXNSCalendarCategory.h"
 
 #import <AudioToolbox/AudioToolbox.h>
 
@@ -244,7 +241,6 @@
 @property (strong, nonatomic) NSLayoutConstraint *calendarContentViewHeightConstraint;
 
 @property (strong, nonatomic) UIView *containerView;
-@property (strong, nonatomic) UIViewController *activeContainerViewController;
 
 @property (strong, nonatomic) NSFetchedResultsController *dayEntryFetchedResultsController;
 @property (strong, nonatomic) NSFetchedResultsController *dayTypeFetchedResultsController;
@@ -264,7 +260,6 @@
 @property (strong, nonatomic) NSArray *fromUserSettingsWorkingWeekArray;
 
 @property (strong, nonatomic) AXDayEntriesListViewController *aXDayEntriesListViewController;
-@property (strong, nonatomic) AXTimeLineViewController *aXTimeLineViewController;
 
 @property (strong, nonatomic) UIBarButtonItem *switchViewButton;
 @property (strong, nonatomic) UIBarButtonItem *addButton;
@@ -287,7 +282,6 @@
     self.view.backgroundColor = GLOBALBACKGROUNDCOLOR;
     
     self.aXDayEntriesListViewController = [AXDayEntriesListViewController new];
-    self.aXTimeLineViewController = [AXTimeLineViewController new];
 
     self.loadingPage = NO;
     self.displayCalendar = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
@@ -722,13 +716,6 @@
 }
 
 - (void)displayDayEntriesListWithDate:(NSDate *)date {
-    if (!self.activeContainerViewController) {
-        self.activeContainerViewController = self.aXDayEntriesListViewController;
-    } else if (![self.activeContainerViewController isKindOfClass:[AXDayEntriesListViewController class]]){
-        [self containerRemoveChildViewController:self.activeContainerViewController];
-        self.activeContainerViewController = self.aXDayEntriesListViewController;
-    }
-    
     self.aXDayEntriesListViewController.date = date;
 
     if ([self haveDayEntryForDate:date]) {
@@ -747,26 +734,11 @@
     
     [self.aXDayEntriesListViewController refresh];
     
-    [self containerAddChildViewController:self.activeContainerViewController
-                          toContainerView:self.containerView
-                            useAutolayout:YES];
-}
-
-- (void)displayTimeLineViewController:(NSDate *)date {
-    if (!self.activeContainerViewController) {
-        self.activeContainerViewController = self.aXTimeLineViewController;
-    } else if (![self.activeContainerViewController isKindOfClass:[AXTimeLineViewController class]]){
-        [self containerRemoveChildViewController:self.activeContainerViewController];
-        self.activeContainerViewController = self.aXTimeLineViewController;
+    if (!self.aXDayEntriesListViewController.parentViewController) {
+        [self containerAddChildViewController:self.aXDayEntriesListViewController
+                              toContainerView:self.containerView
+                                useAutolayout:YES];
     }
-    
-    self.aXTimeLineViewController.entries = [self dayEntriesForDate:date];
-    self.aXTimeLineViewController.date = date;
-    [self.aXTimeLineViewController refresh];
-    
-    [self containerAddChildViewController:self.activeContainerViewController
-                          toContainerView:self.containerView
-                            useAutolayout:YES];
 }
 
 - (void)getDayEntries {
