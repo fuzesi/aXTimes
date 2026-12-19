@@ -19,7 +19,9 @@
 
 + (void)dayTypeArrayChanged:(NSInteger)selectedSegment withDateArray:(NSMutableArray *)dateArray;
 
-+ (void)handleCommentChange:(DayEntry *)dayEntry andText:(NSString *)textViewString;
++ (BOOL)acceptDraft:(NSManagedObjectContext *)draft from:(UIViewController *)presenter afterSave:(void (^)(void))completion;
+
++ (BOOL)handleCommentChange:(DayEntry *)dayEntry andText:(NSString *)textViewString NS_SWIFT_NAME(updateComment(_:text:));
 
 + (void)showWarning:(NSString *)message from:(UIViewController *)presenter;
 

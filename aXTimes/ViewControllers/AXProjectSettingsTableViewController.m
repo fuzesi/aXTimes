@@ -240,7 +240,9 @@ static NSString *ColorCellString = @"ColorProjectListTableViewCell";
 }
 
 - (void)insertNewObject {
-    if (![[IAPProducts store] isProductPurchased:[IAPProducts projects]] && [[AXDataStore sharedInstance] getAllProjects].fetchedObjects.count > 2) {
+    NSFetchedResultsController *projects = [[AXDataStore sharedInstance] getAllProjects];
+    if (!projects) return;
+    if (![[IAPProducts store] isProductPurchased:[IAPProducts projects]] && projects.fetchedObjects.count > 2) {
         UIAlertController *alert = [UIAlertController
                                     alertControllerWithTitle:NSLS_PREMIUMFEATURES
                                     message:NSLS_PREMIUMFEATURES_INFO

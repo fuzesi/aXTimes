@@ -72,6 +72,30 @@ final class BackupCodec {
         return object
     }
 
+    // A failed fetch must fail the whole backup. An empty array would otherwise
+    // be interpreted as an instruction to remove all rows of that type on restore.
+    func encodeEntities() throws -> [String: Any] {
+        guard let coordinator = context.persistentStoreCoordinator,
+              !coordinator.persistentStores.isEmpty else { throw BackupCreationError.invalidJSON }
+        // Comment suggestions are rebuilt from the DayEntry comments on restore.
+        var result: [String: Any] = ["comments": [[String: Any]]()]
+        for (key, name) in Self.entityKeys {
+            guard let entity = coordinator.managedObjectModel.entitiesByName[name] else {
+                throw CodecError.invalid("Missing entity " + name)
+            }
+            let request = NSFetchRequest<NSManagedObject>()
+            request.entity = entity
+            result[key] = try context.fetch(request).map { try encode($0) }
+        }
+        return result
+    }
+
+    static let entityKeys = [
+        ("dayEntries", "DayEntry"), ("pauses", "Pause"), ("projects", "Project"),
+        ("customers", "Customer"), ("defaultPauseSettings", "DefaultPauseSetting"),
+        ("workingWeekSettings", "WorkingWeekSetting"), ("dayTypes", "DayType")
+    ]
+
     func encode(_ object: NSManagedObject, visiting: Set<NSManagedObjectID> = []) throws -> [String: Any] {
         guard !visiting.contains(object.objectID) else { throw CodecError.invalid("Cyclic relationship") }
         var visiting = visiting
@@ -231,9 +255,13 @@ class DataSharingController: NSObject {
                 throw MigrationRestoreError.missingSettings
         }
 
-        let childContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
-        AXDataStore.sharedInstance().turn(intoChildContext: childContext)
-        let currenEntries = childContext.allDayEntries()
+        guard let childContext = AXDataStore.sharedInstance()?.editingContext() else {
+            throw BackupRestoreError.invalidState
+        }
+        let currenEntries = try childContext.allDayEntries()
+        guard let project = try childContext.existingObject(with: targetProject.objectID) as? Project else {
+            throw BackupRestoreError.invalidState
+        }
 
 //        settingsManager.setupInitial(force: true)
 
@@ -246,9 +274,6 @@ class DataSharingController: NSObject {
         try childContext.batchDeleteEntities(ofType: WorkingWeekSetting.self)
         try childContext.batchDeleteEntities(ofType: DayType.self)
 
-        let project = AXDataStore.sharedInstance().fetchObjectWithManagedObjectID(
-            withChildContext: targetProject.objectID,
-            andContext: childContext) as! Project
         let newEntries = try processEntitiesFromMigration(
             withImportedDictionary: importedDictionary,
             withContext: childContext,
@@ -334,7 +359,7 @@ class DataSharingController: NSObject {
         //            let dataString = String(data: data, encoding: String.Encoding.utf8)!
         //            debugPrint(dataString)
 
-        try childContext.save()
+        try Self.commitRestore(childContext, preserveMetadata: false)
 
         processSettings(
             withSettingsDictionary: dictionary)
@@ -389,37 +414,53 @@ class DataSharingController: NSObject {
         guard let settingsPart = payload["settings"] as? [String: Any] else {
             throw BackupRestoreError.missingSettings
         }
+        guard let context = AXDataStore.sharedInstance()?.managedObjectContext else {
+            throw BackupRestoreError.invalidState
+        }
+        try restoreEntities(payload, into: context)
+        settingsManager.setupInitial(force: true)
+        processSettings(withSettingsDictionary: settingsPart)
+    }
+
+    func restoreEntities(_ payload: [String: Any], into parent: NSManagedObjectContext) throws {
         let importedDictionary = try normalizedBackupPayload(payload)
-        do {
-            let childContext = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
-            AXDataStore.sharedInstance().turn(intoChildContext: childContext)
-
-            try wipeExistingData(withContext: childContext)
-            try processEntities(withImportedDictionary: importedDictionary,
-                                withContext: childContext)
-
-            let basicProjectCount = childContext.basicProjectCount
-            guard basicProjectCount == 1 else {
+        guard !parent.hasChanges else { throw BackupRestoreError.invalidState }
+        let child = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
+        child.parent = parent
+        try wipeExistingData(withContext: child)
+        try processEntities(withImportedDictionary: importedDictionary, withContext: child)
+        guard child.basicProjectCount == 1 else { throw BackupRestoreError.invalidState }
+        for (key, entity) in BackupCodec.entityKeys {
+            guard let entries = importedDictionary[key] as? [[String: Any]],
+                  try child.count(for: NSFetchRequest<NSFetchRequestResult>(entityName: entity)) == entries.count else {
                 throw BackupRestoreError.invalidState
             }
-            for (key, entity) in [("dayEntries", "DayEntry"), ("pauses", "Pause"),
-                                  ("projects", "Project"), ("customers", "Customer"),
-                                  ("defaultPauseSettings", "DefaultPauseSetting"),
-                                  ("workingWeekSettings", "WorkingWeekSetting"), ("dayTypes", "DayType")] {
-                guard let entries = importedDictionary[key] as? [[String: Any]],
-                      try childContext.count(for: NSFetchRequest<NSFetchRequestResult>(entityName: entity)) == entries.count else {
-                    throw BackupRestoreError.invalidState
-                }
-            }
-            let store = AXDataStore.sharedInstance()!
-            store.preservingImportedMetadata = true
-            defer { store.preservingImportedMetadata = false }
-            try childContext.save()
-            if let parent = childContext.parent { try parent.save() }
-            settingsManager.setupInitial(force: true)
-            processSettings(withSettingsDictionary: settingsPart)
+        }
+        try Self.commitRestore(child)
+    }
+
+    // A child save only stages the replacement in its parent. If the SQLite
+    // save fails, do not allow a later autosave to persist a rejected restore.
+    static func commitRestore(_ child: NSManagedObjectContext, preserveMetadata: Bool = true) throws {
+        guard let parent = child.parent, !parent.hasChanges,
+              let store = AXDataStore.sharedInstance(), !store.restoringData, !store.preservingImportedMetadata else {
+            throw BackupRestoreError.invalidState
+        }
+        store.restoringData = true
+        store.preservingImportedMetadata = preserveMetadata
+        defer {
+            store.preservingImportedMetadata = false
+            store.restoringData = false
+        }
+        do {
+            try child.save()
+            try parent.save()
+        } catch {
+            parent.rollback()
+            throw error
         }
     }
+
 }
 
 // MARK: - private shared methods
@@ -550,19 +591,12 @@ fileprivate extension DataSharingController {
             throw BackupCreationError.metaInformationMissing
         }
 
-        let settings = settingsJSON()
-        let entities = try entitiesJSON()
-
-        let payload = ["purpose": "backup",
-                       "settings": settings,
-                       "dayEntries": entities["dayEntries"] ?? [[String: Any]](),
-                       "pauses": entities["pauses"] ?? [[String: Any]](),
-                       "projects": entities["projects"] ?? [[String: Any]](),
-                       "customers": entities["customers"] ?? [[String: Any]](),
-                       "defaultPauseSettings": entities["defaultPauseSettings"] ?? [[String: Any]](),
-                       "comments": entities["comments"] ?? [[String: Any]](),
-                       "workingWeekSettings": entities["workingWeekSettings"] ?? [[String: Any]](),
-                       "dayTypes": entities["dayTypes"] ?? [[String: Any]]()] as [String: Any]
+        guard let context = AXDataStore.sharedInstance().managedObjectContext else {
+            throw BackupCreationError.invalidJSON
+        }
+        var payload = try BackupCodec(context: context).encodeEntities()
+        payload["purpose"] = "backup"
+        payload["settings"] = settingsJSON()
 
         let dict = [DataSharingController.kAXSourceApplicationNameKey: currentApplicationName,
                     DataSharingController.kAXSourceApplicationIdentifierKey: currentApplicationIdentifier,
@@ -604,64 +638,6 @@ fileprivate extension DataSharingController {
                 "settings_export_decimalseparator": JSONHelper.jsonObject(object: settingsManager.exportDecimalSeparator),
                 "settings_export_incl_timezone": JSONHelper.jsonObject(object: settingsManager.isExportTimeZone), //mhm
             "settings_time_formatting": JSONHelper.jsonObject(object: settingsManager.timeFormatting.rawValue)]
-    }
-
-    private func entitiesJSON() throws -> [String: Any] {
-        guard let context = AXDataStore.sharedInstance().managedObjectContext else { throw BackupCreationError.invalidJSON }
-        let codec = BackupCodec(context: context)
-        // Comments are generated automatically
-        // upon insertion during import from backup
-        var dayEntries = [[String: Any]]()
-        var pauses = [[String: Any]]()
-        var projects = [[String: Any]]()
-        var customers = [[String: Any]]()
-        var defaultPauseSettings = [[String: Any]]()
-        var workingWeekSettings = [[String: Any]]()
-        var dayTypes = [[String: Any]]()
-
-        if let tempArray = AXDataStore.sharedInstance().getAllManagedObjects(for: DayEntry.self) as? [DayEntry] {
-            do { let entities = try tempArray.map { try codec.encode($0) }
-                dayEntries = entities
-            }
-        }
-        if let tempArray = AXDataStore.sharedInstance().getAllManagedObjects(for: Pause.self) as? [Pause] {
-            do { let entities = try tempArray.map { try codec.encode($0) }
-                pauses = entities
-            }
-        }
-        if let tempArray = AXDataStore.sharedInstance().getAllManagedObjects(for: Project.self) as? [Project] {
-            do { let entities = try tempArray.map { try codec.encode($0) }
-                projects = entities
-            }
-        }
-        if let tempArray = AXDataStore.sharedInstance().getAllManagedObjects(for: Customer.self) as? [Customer] {
-            do { let entities = try tempArray.map { try codec.encode($0) }
-                customers = entities
-            }
-        }
-        if let tempArray = AXDataStore.sharedInstance().getAllManagedObjects(for: DefaultPauseSetting.self) as? [DefaultPauseSetting] {
-            do { let entities = try tempArray.map { try codec.encode($0) }
-                defaultPauseSettings = entities
-            }
-        }
-        if let tempArray = AXDataStore.sharedInstance().getAllManagedObjects(for: WorkingWeekSetting.self) as? [WorkingWeekSetting] {
-            do { let entities = try tempArray.map { try codec.encode($0) }
-                workingWeekSettings = entities
-            }
-        }
-        if let tempArray = AXDataStore.sharedInstance().getAllManagedObjects(for: DayType.self) as? [DayType] {
-            do { let entities = try tempArray.map { try codec.encode($0) }
-                dayTypes = entities
-            }
-        }
-
-        return  ["dayEntries": dayEntries,
-                 "pauses": pauses,
-                 "projects": projects,
-                 "customers": customers,
-                 "defaultPauseSettings": defaultPauseSettings,
-                 "workingWeekSettings": workingWeekSettings,
-                 "dayTypes": dayTypes] as [String: Any]
     }
 
     // MARK: - restore from backup

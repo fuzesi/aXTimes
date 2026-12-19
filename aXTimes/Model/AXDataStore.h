@@ -22,15 +22,37 @@ typedef NS_ENUM (NSInteger, DayTypus) {
 @class DayType;
 @class Pause;
 
+FOUNDATION_EXPORT NSNotificationName const AXStoreReadFailed;
+FOUNDATION_EXPORT NSNotificationName const AXStoreSaveFailed;
+
+typedef NS_ENUM(NSInteger, AXEditResult) {
+    AXEditResultRejected,
+    AXEditResultPending,
+    AXEditResultSaved
+};
+
 @interface AXDataStore : NSObject
 
 @property (nonatomic, strong, readonly) NSManagedObjectContext *managedObjectContext;
 // Preserve timestamps supplied by a backup while its changes are committed.
+@property (nonatomic, assign) BOOL restoringData;
 @property (nonatomic, assign) BOOL preservingImportedMetadata;
+@property (nonatomic, readonly) BOOL hasPendingSaveFailure;
+- (instancetype)initWithContainer:(NSPersistentContainer *)container;
+- (BOOL)savePendingChanges;
+- (NSManagedObjectContext *)editingContext;
+- (AXEditResult)commitEditingContext:(NSManagedObjectContext *)draft
+                         afterSave:(void (^)(void))afterSave NS_SWIFT_NAME(commitEdit(_:afterSave:));
+- (Comment *)getComment:(NSString *)comment inContext:(NSManagedObjectContext *)context readFailed:(BOOL *)failed;
+- (void)reportReadFailure:(NSError *)error NS_SWIFT_NAME(reportReadFailure(_:));
 
 
 #pragma mark - class methods
 + (AXDataStore *)sharedInstance;
++ (NSPersistentContainer *)openStoreAtURL:(NSURL *)url
+                                           model:(NSManagedObjectModel *)model
+                                  allowCreation:(BOOL)allowCreation
+                                           error:(NSError **)error NS_SWIFT_NAME(openStore(at:model:allowCreation:));
 
 //#pragma mark - iCloud methods
 //- (void)migrateLocalStoreToiCloudStore;
@@ -46,7 +68,6 @@ typedef NS_ENUM (NSInteger, DayTypus) {
 - (NSManagedObject *)temporayManagedObjectForClass:(Class)clazz;
 - (void)insertDetachedObject:(NSManagedObject *)object;
 - (NSManagedObject *)fetchObjectWithManagedObjectIDWithChildContext:(NSManagedObjectID *)objectID andContext:(NSManagedObjectContext *)childContext;
-- (void)turnIntoChildContext:(NSManagedObjectContext *)childContext;
 
 - (NSArray *)getListDayEntryForMonthInDetailView:(NSDate *)date;
 - (NSArray *)getListDayEntryForMonth:(NSDate *)date;
@@ -58,6 +79,7 @@ typedef NS_ENUM (NSInteger, DayTypus) {
 - (NSArray *)getCommentsFrequentWithLimit:(NSUInteger)limit withOffset:(NSUInteger)offset;
 - (NSUInteger)getCountCommentsFrequent;
 - (Comment *)getComment:(NSString *)comment;
+- (Comment *)getComment:(NSString *)comment readFailed:(BOOL *)failed;
 
 - (Project *)getBasicProject;
 - (Project *)getBasicProjectWithContext:(NSManagedObjectContext *)context;
@@ -76,12 +98,14 @@ typedef NS_ENUM (NSInteger, DayTypus) {
 
 - (NSArray *)getListWorkingWeekSettingsForDate:(NSDate *)date;
 - (WorkingWeekSetting *)getLatestWorkingWeekSettingForDate:(NSDate *)date;
+- (WorkingWeekSetting *)getLatestWorkingWeekSettingForDate:(NSDate *)date readFailed:(BOOL *)failed;
 
 - (NSArray *)getListDayTypesForTimeUnit:(SummaryUnit)unit andDate:(NSDate *)date withType:(DayTypus)type;
 - (NSArray *)getListDayTypesForMonth:(NSDate *)date withType:(DayTypus)type;
 - (NSArray *)getListDayTypesForWeek:(NSDate *)date withType:(DayTypus)type;
 - (NSArray *)getListDayTypesForYear:(NSDate *)date withType:(DayTypus)type;
 - (DayType *)getDayTypeForCalendarDay:(NSDate *)calendarDay;
+- (DayType *)getDayTypeForCalendarDay:(NSDate *)calendarDate readFailed:(BOOL *)failed;
 
 - (NSFetchedResultsController *)getAllEntitiesFetchedResultsControllerForClass:(Class)clazz withSortDescriptorKey:(NSString *)descriptorKey sectionNameKeyPath:(NSString *)sectionNameKey;
 - (NSFetchedResultsController *)getAllDayEntryEntities;

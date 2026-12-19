@@ -306,3 +306,12 @@
 "purchase_pending" = "The purchase is awaiting approval. Projects will unlock automatically once approved.";
 
 "restore_result_local" = "Apple did not return a matching purchase. Your saved Projects unlock remains active.";
+
+"database_open_failed" = "aXTimes could not open the database. Please keep the app installed. Unlock your iPhone, check the available storage and restart the app. If the problem persists, contact support.";
+
+"StoreSaveTitle" = "Changes not saved yet";
+"StoreSaveMessage" = "Keep the app open. Unsaved changes may be lost if the app restarts. Try again or correct your entries.";
+"StoreReadTitle" = "Could not load data";
+"StoreReadMessage" = "Some information may be missing. Please reopen this screen before making further changes.";
+"StoreRetry" = "Retry";
+"EditRejected" = "Could not apply the change. Check your entries and try again.";

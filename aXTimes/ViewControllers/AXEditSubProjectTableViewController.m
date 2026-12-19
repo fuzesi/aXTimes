@@ -6,6 +6,7 @@
 //  Copyright © 2015 aXimilate. All rights reserved.
 //
 
+#import "AXUtility.h"
 #import "AXEditSubProjectTableViewController.h"
 
 #import "NSString+AXNSStringCategory.h"
@@ -65,14 +66,22 @@ static NSString *numberCellString = @"AXNumbersTextFieldTableViewCell";
     UIBarButtonItem *leftButton = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel target:self action:@selector(cancel)];
     self.navigationItem.leftBarButtonItem = leftButton;
     
-    self.childContext = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSPrivateQueueConcurrencyType];
+    self.childContext = [AXDataStore.sharedInstance editingContext];
     if (!self.newSubProject) {
         NSManagedObject *returnObject = [[AXDataStore sharedInstance] fetchObjectWithManagedObjectIDWithChildContext:[self.subProject objectID] andContext:self.childContext];
         Project *projectWithChildContext = (Project *)returnObject;
+        if (!returnObject) {
+            [self cancel];
+            return;
+        }
         self.subProject = projectWithChildContext;
     } else {
        NSManagedObject *returnObject = [[AXDataStore sharedInstance] fetchObjectWithManagedObjectIDWithChildContext:[self.parentProject objectID] andContext:self.childContext];
         Project *projectWithChildContext = (Project *)returnObject;
+        if (!returnObject) {
+            [self cancel];
+            return;
+        }
         self.parentProject = projectWithChildContext;
 
         Project *newSubProject = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Project class]) inManagedObjectContext:self.childContext];
@@ -308,7 +317,6 @@ static NSString *numberCellString = @"AXNumbersTextFieldTableViewCell";
 - (void)done {
     [self dismissKeyboard];
 
-    NSError *error = nil;
     if (self.newSubProject) {
         // if subproject is the first after creation
         // -> assign all dayentries from parentProject to subProject
@@ -326,43 +334,45 @@ static NSString *numberCellString = @"AXNumbersTextFieldTableViewCell";
             self.subProject.defaultProject = @YES;
         }
     }
-    if (![[self.subProject managedObjectContext] save:&error]) {
-
-    }
+    if (![AXUtility acceptDraft:self.childContext from:self afterSave:nil]) return;
     [self dismissViewControllerAnimated:YES
                              completion:nil];
 }
 
 - (void)delete {
-    BOOL setNewDefault = NO;
-    if ([self.subProject.defaultProject boolValue]) {
-        setNewDefault = YES;
+    // Keep the open draft intact if delete validation fails.
+    AXDataStore *store = AXDataStore.sharedInstance;
+    NSManagedObjectContext *deletion = [store editingContext];
+    NSManagedObject *target = [store fetchObjectWithManagedObjectIDWithChildContext:self.subProject.objectID
+                                                                      andContext:deletion];
+    if (!target) return;
+    BOOL setNewDefault = [((Project *)target).defaultProject boolValue];
+    if (setNewDefault) {
+        Project *basic = [store getBasicProjectWithContext:deletion];
+        if (!basic || basic == target) return;
+        basic.defaultProject = @YES;
     }
-    [self.subProject.managedObjectContext deleteObject:self.subProject];
-    NSError *error = nil;
-    if (![[self.subProject managedObjectContext] save:&error]) {
-
-    } else {
-        UINavigationController *navigationController;
+    [deletion deleteObject:target];
+    if (![AXUtility acceptDraft:deletion from:self afterSave:^{
         if (setNewDefault) {
-            [[SettingsManager new] setIsCheckinSettingNoProject:YES];
-            [[SettingsManager new] setIsCheckinSettingLastProject:NO];
-            Project *project = [[AXDataStore sharedInstance] getBasicProject];
-            project.defaultProject = @YES;
+            SettingsManager *settings = [SettingsManager new];
+            [settings setIsCheckinSettingNoProject:YES];
+            [settings setIsCheckinSettingLastProject:NO];
         }
-        if ([self.presentingViewController isKindOfClass:[AXRootViewController class]]) {
-            AXRootViewController *sideMenu = (AXRootViewController *)self.presentingViewController;
-            if ([sideMenu.contentViewController isKindOfClass:[UITabBarController class]]) {
-                UITabBarController *tabBarController = (UITabBarController *)sideMenu.contentViewController;
-                if ([tabBarController.viewControllers[3] isKindOfClass:[UINavigationController class]]) {
-                    navigationController = (UINavigationController *)tabBarController.viewControllers[3];
-                }
+    }]) return;
+    UINavigationController *navigationController = nil;
+    if ([self.presentingViewController isKindOfClass:[AXRootViewController class]]) {
+        AXRootViewController *sideMenu = (AXRootViewController *)self.presentingViewController;
+        if ([sideMenu.contentViewController isKindOfClass:[UITabBarController class]]) {
+            UITabBarController *tabBarController = (UITabBarController *)sideMenu.contentViewController;
+            if ([tabBarController.viewControllers[3] isKindOfClass:[UINavigationController class]]) {
+                navigationController = (UINavigationController *)tabBarController.viewControllers[3];
             }
         }
-        
-        if (navigationController) {
-            [navigationController popViewControllerAnimated:NO];
-        }
+    }
+
+    if (navigationController) {
+        [navigationController popViewControllerAnimated:NO];
     }
     
     [self dismissViewControllerAnimated:YES

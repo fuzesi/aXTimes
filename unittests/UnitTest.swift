@@ -556,6 +556,346 @@ final class UnitTest: XCTestCase {
          "project": project(), "pauses": [pause()]]
     }
 
+    private func temporaryStoreURL() throws -> URL {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        addTeardownBlock { try FileManager.default.removeItem(at: directory) }
+        return directory.appendingPathComponent("aXTimes.sqlite")
+    }
+
+    private func openTemporaryStore(at url: URL, model: NSManagedObjectModel) throws -> NSPersistentContainer {
+        let container = try AXDataStore.openStore(at: url, model: model, allowCreation: true)
+        // XCTest runs teardown blocks in reverse order. Close SQLite before removing its directory.
+        let coordinator = container.persistentStoreCoordinator
+        addTeardownBlock {
+            for store in coordinator.persistentStores {
+                try coordinator.remove(store)
+            }
+        }
+        return container
+    }
+
+    @MainActor
+    private func editingStore() throws -> AXDataStore {
+        let model = try XCTUnwrap(AXDataStore.sharedInstance()?.managedObjectContext.persistentStoreCoordinator?.managedObjectModel)
+        let container = try openTemporaryStore(at: temporaryStoreURL(), model: model)
+        return try XCTUnwrap(AXDataStore(container: container))
+    }
+
+    @MainActor
+    func testCancelledEditAndDeleteLeaveStoredProjectUntouched() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let draft = try XCTUnwrap(store.editingContext())
+        XCTAssertEqual(draft.concurrencyType, .mainQueueConcurrencyType)
+        XCTAssertTrue(draft.parent === context)
+        _ = try BackupCodec(context: draft).decode(project(), entity: "Project")
+        XCTAssertEqual(store.commitEdit(draft, afterSave: nil), .saved)
+        XCTAssertFalse(context.hasChanges)
+        context.reset()
+        let request = NSFetchRequest<Project>(entityName: "Project")
+        let original = try XCTUnwrap(context.fetch(request).first)
+        let edit = try XCTUnwrap(store.editingContext())
+        let copy = try edit.existingObject(with: original.objectID)
+        copy.setValue("Discard this", forKey: "name")
+        edit.delete(copy)
+        edit.processPendingChanges()
+        edit.rollback()
+        XCTAssertFalse(context.hasChanges)
+        XCTAssertEqual(try context.fetch(request).map(\.name), ["Testprojekt"])
+        let deletion = try XCTUnwrap(store.editingContext())
+        deletion.delete(try deletion.existingObject(with: original.objectID))
+        XCTAssertEqual(store.commitEdit(deletion, afterSave: nil), .saved)
+        context.reset()
+        XCTAssertEqual(try context.count(for: request), 0)
+    }
+
+    @MainActor
+    func testCommentChangesStayInDraftUntilCommitted() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let day = try XCTUnwrap(BackupCodec(context: context).decode(entry(), entity: "DayEntry") as? DayEntry)
+        XCTAssertTrue(store.savePendingChanges())
+        XCTAssertTrue(store.savePendingChanges())
+        let id = day.objectID
+        let request = NSFetchRequest<Comment>(entityName: "Comment")
+        XCTAssertEqual(try context.fetch(request).map(\.commentText), ["Test"])
+        for cancel in [true, false] {
+            let draft = try XCTUnwrap(store.editingContext())
+            let copy = try XCTUnwrap(draft.existingObject(with: id) as? DayEntry)
+            XCTAssertTrue(AXUtility.updateComment(copy, text: "Changed"))
+            draft.processPendingChanges()
+            XCTAssertFalse(context.hasChanges)
+            XCTAssertEqual(day.comment, "Test")
+            XCTAssertEqual(try context.fetch(request).map(\.commentText), ["Test"])
+            if cancel {
+                draft.rollback()
+            } else {
+                XCTAssertEqual(store.commitEdit(draft, afterSave: nil), .saved)
+            }
+        }
+        context.reset()
+        XCTAssertEqual(try context.fetch(request).map(\.commentText), ["Changed"])
+        XCTAssertEqual(try context.existingObject(with: id).value(forKey: "comment") as? String, "Changed")
+    }
+
+    @MainActor
+    func testInvalidDraftRemainsEditableAndForeignContextIsRejected() throws {
+        let store = try editingStore()
+        let draft = try XCTUnwrap(store.editingContext())
+        let row = Project(context: draft)
+        row.name = "Draft"
+        var completions = 0
+        XCTAssertEqual(store.commitEdit(draft) { completions += 1 }, .rejected)
+        XCTAssertTrue(draft.hasChanges)
+        XCTAssertFalse(store.managedObjectContext.hasChanges)
+        row.code = "A"
+        row.projectDescription = ""
+        let other = try editingStore()
+        XCTAssertEqual(other.commitEdit(draft) { completions += 1 }, .rejected)
+        XCTAssertEqual(completions, 0)
+        XCTAssertEqual(store.commitEdit(draft) { completions += 1 }, .saved)
+        XCTAssertEqual(completions, 1)
+    }
+
+    @MainActor
+    func testParentFailureDefersSideEffectsUntilSingleSuccessfulRetry() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let draft = try XCTUnwrap(store.editingContext())
+        _ = try BackupCodec(context: draft).decode(project(), entity: "Project")
+        var completions = 0
+        let observer = NotificationCenter.default.addObserver(
+            forName: .NSManagedObjectContextWillSave, object: context, queue: nil
+        ) { notification in
+            (notification.object as? NSManagedObjectContext)?.insertedObjects.first?.setValue(nil, forKey: "code")
+        }
+        let result = store.commitEdit(draft) { completions += 1 }
+        NotificationCenter.default.removeObserver(observer)
+        XCTAssertEqual(result, .pending)
+        XCTAssertTrue(store.hasPendingSaveFailure)
+        XCTAssertEqual(completions, 0)
+        let another = try XCTUnwrap(store.editingContext())
+        XCTAssertEqual(store.commitEdit(another) { completions += 10 }, .rejected)
+        let pending = try XCTUnwrap(context.insertedObjects.first)
+        pending.setValue("Fixed", forKey: "code")
+        XCTAssertTrue(store.savePendingChanges())
+        XCTAssertTrue(store.savePendingChanges())
+        XCTAssertEqual(completions, 1)
+        context.reset()
+        XCTAssertEqual(try context.fetch(NSFetchRequest<Project>(entityName: "Project")).map(\.code), ["Fixed"])
+    }
+
+    @MainActor
+    func testAutosaveFailureKeepsEditsAndRetriesWithoutDuplicates() throws {
+        let url = try temporaryStoreURL()
+        let model = try XCTUnwrap(AXDataStore.sharedInstance()?.managedObjectContext.persistentStoreCoordinator?.managedObjectModel)
+        let container = try openTemporaryStore(at: url, model: model)
+        let store = try XCTUnwrap(AXDataStore(container: container))
+        let context = container.viewContext
+        let existing = Project(context: context)
+        existing.name = "Original"
+        existing.code = "A"
+        existing.projectDescription = ""
+        context.processPendingChanges()
+        XCTAssertFalse(context.hasChanges)
+        let identity = existing.objectID
+
+        existing.name = "Edited"
+        let incomplete = Project(context: context)
+        incomplete.name = "New"
+        context.processPendingChanges()
+        XCTAssertTrue(store.hasPendingSaveFailure)
+        XCTAssertTrue(context.hasChanges)
+        XCTAssertFalse(store.savePendingChanges())
+        let reader = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
+        reader.persistentStoreCoordinator = container.persistentStoreCoordinator
+        let request = NSFetchRequest<Project>(entityName: "Project")
+        XCTAssertEqual(try reader.fetch(request).map(\.name), ["Original"])
+        XCTAssertEqual(existing.name, "Edited")
+
+        incomplete.code = "B"
+        incomplete.projectDescription = ""
+        XCTAssertTrue(store.savePendingChanges())
+        XCTAssertFalse(store.hasPendingSaveFailure)
+        XCTAssertFalse(context.hasChanges)
+        reader.reset()
+        let rows = try reader.fetch(request)
+        XCTAssertEqual(rows.count, 2)
+        XCTAssertEqual(rows.first { $0.objectID == identity }?.name, "Edited")
+        XCTAssertEqual(rows.filter { $0.name == "New" }.count, 1)
+    }
+
+    @MainActor
+    func testReadFailureReportsMissingObjectWithoutCreatingReplacement() throws {
+        let model = try XCTUnwrap(AXDataStore.sharedInstance()?.managedObjectContext.persistentStoreCoordinator?.managedObjectModel)
+        let container = try openTemporaryStore(at: temporaryStoreURL(), model: model)
+        let store = try XCTUnwrap(AXDataStore(container: container))
+        let context = container.viewContext
+        let project = Project(context: context)
+        project.name = "Temporary"
+        project.code = "T"
+        project.projectDescription = ""
+        XCTAssertTrue(store.savePendingChanges())
+        let id = project.objectID
+        context.delete(project)
+        XCTAssertTrue(store.savePendingChanges())
+        context.reset()
+        let child = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
+        let failure = expectation(forNotification: Notification.Name("AXStoreReadFailed"), object: store)
+        XCTAssertNil(store.fetchObjectWithManagedObjectID(withChildContext: id, andContext: child))
+        wait(for: [failure], timeout: 1)
+        XCTAssertFalse(context.hasChanges)
+        XCTAssertFalse(child.hasChanges)
+        XCTAssertEqual(try context.count(for: NSFetchRequest<Project>(entityName: "Project")), 0)
+    }
+
+    func testContainerReopensLegacySQLiteWithoutChangingBackup() throws {
+        let url = try temporaryStoreURL()
+        let model = try XCTUnwrap(AXDataStore.sharedInstance()?.managedObjectContext.persistentStoreCoordinator?.managedObjectModel)
+        // Write with the coordinator used by build 166, then open with the new container.
+        let legacy = NSPersistentStoreCoordinator(managedObjectModel: model)
+        let store = try legacy.addPersistentStore(ofType: NSSQLiteStoreType, configurationName: nil, at: url)
+        let context = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
+        context.persistentStoreCoordinator = legacy
+        let codec = BackupCodec(context: context)
+        let saved = try codec.decode(entry(), entity: "DayEntry")
+        try context.save()
+        let identity = saved.objectID.uriRepresentation()
+        let expected = try JSONSerialization.data(withJSONObject: codec.encodeEntities(), options: .sortedKeys)
+        context.reset()
+        try legacy.remove(store)
+
+        for _ in 0..<2 {
+            let container = try AXDataStore.openStore(at: url, model: model, allowCreation: false)
+            let coordinator = container.persistentStoreCoordinator
+            XCTAssertEqual(coordinator.persistentStores.count, 1)
+            let reopened = try XCTUnwrap(coordinator.persistentStores.first)
+            XCTAssertEqual(reopened.url?.resolvingSymlinksInPath(), url.resolvingSymlinksInPath())
+            let view = container.viewContext
+            let rows = try view.fetch(NSFetchRequest<DayEntry>(entityName: "DayEntry"))
+            XCTAssertEqual(rows.map { $0.objectID.uriRepresentation() }, [identity])
+            let payload = try BackupCodec(context: view).encodeEntities()
+            let actual = try JSONSerialization.data(withJSONObject: payload, options: .sortedKeys)
+            XCTAssertEqual(actual, expected)
+            XCTAssertEqual((payload["pauses"] as? [[String: Any]])?.first?["id"] as? String, "pause-1")
+            XCTAssertEqual((payload["projects"] as? [[String: Any]])?.first?["id"] as? String, "project-1")
+            XCTAssertFalse(view.hasChanges)
+            view.reset()
+            try coordinator.remove(reopened)
+        }
+    }
+
+    func testRepeatedSQLiteRestorePreservesProjectsPausesAndTimes() throws {
+        let source = try makeContext()
+        let codec = BackupCodec(context: source)
+        var basic = project()
+        basic["id"] = "basic"
+        basic["name"] = GlobalConstants.basicGlobalProjectName
+        basic["basicProject"] = true
+        _ = try codec.decode(basic, entity: "Project")
+        _ = try codec.decode(entry(), entity: "DayEntry")
+        try source.save()
+        let backup = try codec.encodeEntities()
+        let model = try XCTUnwrap(source.persistentStoreCoordinator?.managedObjectModel)
+        let url = try temporaryStoreURL()
+        let service = DataSharingController(settingsManager: SettingsManager())
+        for firstOpen in [true, false] {
+            let container = try AXDataStore.openStore(at: url, model: model, allowCreation: firstOpen)
+            let context = container.viewContext
+            try service.restoreEntities(backup, into: context)
+            context.reset()
+            let restored = try BackupCodec(context: context).encodeEntities()
+            for (key, _) in BackupCodec.entityKeys {
+                func json(_ data: [String: Any]) throws -> Data {
+                    let objects = try XCTUnwrap(data[key] as? [[String: Any]])
+                    let sorted = objects.sorted { ($0["id"] as? String ?? "") < ($1["id"] as? String ?? "") }
+                    return try JSONSerialization.data(withJSONObject: sorted, options: .sortedKeys)
+                }
+                XCTAssertEqual(try json(backup), try json(restored), key)
+            }
+            XCTAssertEqual(context.basicProjectCount, 1)
+            context.reset()
+            let coordinator = container.persistentStoreCoordinator
+            try coordinator.remove(XCTUnwrap(coordinator.persistentStores.first))
+        }
+    }
+
+    func testMissingStoreAndOrphanedJournalDoNotCreateReplacement() throws {
+        let url = try temporaryStoreURL()
+        let model = try XCTUnwrap(AXDataStore.sharedInstance()?.managedObjectContext.persistentStoreCoordinator?.managedObjectModel)
+        XCTAssertThrowsError(try AXDataStore.openStore(at: url, model: model, allowCreation: false))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+        let journal = URL(fileURLWithPath: url.path + "-wal")
+        let bytes = Data("preserve".utf8)
+        try bytes.write(to: journal)
+        XCTAssertThrowsError(try AXDataStore.openStore(at: url, model: model, allowCreation: true))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+        XCTAssertEqual(try Data(contentsOf: journal), bytes)
+    }
+
+    func testNewStoreCanOpenButEmptyFileIsNotReinitialized() throws {
+        let url = try temporaryStoreURL()
+        let model = try XCTUnwrap(AXDataStore.sharedInstance()?.managedObjectContext.persistentStoreCoordinator?.managedObjectModel)
+        let container = try openTemporaryStore(at: url, model: model)
+        XCTAssertEqual(container.persistentStoreCoordinator.persistentStores.count, 1)
+        let empty = try temporaryStoreURL()
+        try Data().write(to: empty)
+        XCTAssertThrowsError(try AXDataStore.openStore(at: empty, model: model, allowCreation: true))
+        XCTAssertTrue(try Data(contentsOf: empty).isEmpty)
+    }
+
+    func testBackupRejectsDisconnectedStore() throws {
+        let context = try makeContext()
+        let coordinator = try XCTUnwrap(context.persistentStoreCoordinator)
+        try coordinator.remove(XCTUnwrap(coordinator.persistentStores.first))
+        XCTAssertThrowsError(try BackupCodec(context: context).encodeEntities())
+    }
+
+    func testRestoreRejectsPendingEditsWithoutRollingThemBack() throws {
+        let parent = try makeContext()
+        let project = try BackupCodec(context: parent).decode(project(), entity: "Project")
+        try parent.save()
+        let child = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
+        child.parent = parent
+        child.delete(try child.existingObject(with: project.objectID))
+        project.setValue("Unsaved edit", forKey: "name")
+        XCTAssertThrowsError(try DataSharingController.commitRestore(child))
+        XCTAssertTrue(parent.hasChanges)
+        XCTAssertFalse(project.isDeleted)
+        XCTAssertEqual(project.value(forKey: "name") as? String, "Unsaved edit")
+    }
+
+    func testFailedParentSaveCannotPersistRejectedReplacement() throws {
+        let parent = try makeContext()
+        let original = try BackupCodec(context: parent).decode(project(), entity: "Project")
+        try parent.save()
+        let id = original.objectID
+        let child = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
+        child.parent = parent
+        child.delete(try child.existingObject(with: id))
+        let replacement = try BackupCodec(context: child).decode(project(), entity: "Project")
+        replacement.setValue("Replacement", forKey: "name")
+        // Inject a validation failure only when the parent attempts its final save.
+        let observer = NotificationCenter.default.addObserver(
+            forName: .NSManagedObjectContextWillSave, object: parent, queue: nil
+        ) { notification in
+            let context = notification.object as? NSManagedObjectContext
+            context?.insertedObjects.first?.setValue(nil, forKey: "code")
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        XCTAssertThrowsError(try DataSharingController.commitRestore(child)) { error in
+            XCTAssertEqual((error as NSError).code, NSValidationMissingMandatoryPropertyError)
+        }
+        XCTAssertFalse(parent.hasChanges)
+        XCTAssertFalse(AXDataStore.sharedInstance().preservingImportedMetadata)
+        try parent.save()
+        parent.reset()
+        let projects = try parent.fetch(NSFetchRequest<Project>(entityName: "Project"))
+        XCTAssertEqual(projects.map { $0.objectID }, [id])
+        XCTAssertEqual(projects.first?.name, "Testprojekt")
+    }
+
     func testBackupCodecPreservesRelationshipsAndValues() throws {
         let context = try makeContext()
         let codec = BackupCodec(context: context)

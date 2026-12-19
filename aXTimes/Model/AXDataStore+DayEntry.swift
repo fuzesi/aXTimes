@@ -130,7 +130,7 @@ extension AXDataStore {
                 return nil
             }
         } catch {
-            print("Error with request: \(error)")
+            reportReadFailure(error as NSError)
             return nil
         }
     }

@@ -12,26 +12,25 @@ extension SettingsManager {
 
     @objc func defaultProjectCheck() {
         // check for incosistencies
-        guard AXDataStore.sharedInstance().managedObjectContext.defaultProjectCount < 2 else {
+        let count = AXDataStore.sharedInstance().managedObjectContext.defaultProjectCount
+        guard count != NSNotFound else { return }
+        guard count < 2 else {
             // serious problem
             makeBasicProjectDefault()
             return
         }
 
         if isCheckinSettingNoProject {
+            guard let basic = AXDataStore.sharedInstance().getBasicProject() else { return }
+            let selected: Project?
+            do { selected = try AXDataStore.sharedInstance().checkedDefaultProject() } catch { return }
             isCheckinSettingLastProject = false
-            if let basicProject = AXDataStore.sharedInstance().getBasicProject(),
-                let actualDefaultProject = AXDataStore.sharedInstance().defaultProject() {
-                if basicProject.objectID != actualDefaultProject.objectID {
-                    makeBasicProjectDefault()
-                    return
-                }
-            } else {
+            if basic.objectID != selected?.objectID {
                 makeBasicProjectDefault()
                 return
             }
         } else if isCheckinSettingLastProject {
-            if AXDataStore.sharedInstance().managedObjectContext.defaultProjectCount != 0 {
+            if count != 0 {
                 let controller = AXDataStore.sharedInstance().getAllProjects()
                 if let projects = controller?.fetchedObjects as? [Project] {
                     for project in projects {
@@ -66,18 +65,15 @@ extension SettingsManager {
     }
 
     @objc func makeBasicProjectDefault() {
+        guard let basic = AXDataStore.sharedInstance().getBasicProject(),
+              let projects = AXDataStore.sharedInstance().getAllProjectsWithoutBasic()?.fetchedObjects as? [Project] else { return }
         isCheckinSettingNoProject = true
         isCheckinSettingLastProject = false
-        if let basicProject = AXDataStore.sharedInstance().getBasicProject() {
-            basicProject.defaultProject = NSNumber(value: true)
-            let controller = AXDataStore.sharedInstance().getAllProjectsWithoutBasic()
-            if let projects = controller?.fetchedObjects as? [Project] {
-                for project in projects {
-                    project.defaultProject = NSNumber(value: false)
-                    for subProject in project.unsortedSubProjects {
-                        subProject.defaultProject = NSNumber(value: false)
-                    }
-                }
+        basic.defaultProject = true
+        for project in projects {
+            project.defaultProject = false
+            for subProject in project.unsortedSubProjects {
+                subProject.defaultProject = false
             }
         }
     }

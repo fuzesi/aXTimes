@@ -10,17 +10,17 @@ import Foundation
 
 extension AXDataStore {
     @objc func defaultProject() -> Project? {
-        let fetchedResultsController = getAllProjects()
-        let projects = fetchedResultsController?.fetchedObjects
-        if let actualProjects = projects as? [Project] {
-            for project in actualProjects {
-                if project.isDefaultProject {
-                    return project
-                }
-                for subProject in project.unsortedSubProjects where subProject.isDefaultProject {
-                    return subProject
-                }
-            }
+        try? checkedDefaultProject()
+    }
+
+    func checkedDefaultProject() throws -> Project? {
+        guard let projects = getAllProjects()?.fetchedObjects as? [Project] else {
+            // The controller already reported the read failure.
+            throw CocoaError(.persistentStoreOperation)
+        }
+        for project in projects {
+            if project.isDefaultProject { return project }
+            if let child = project.unsortedSubProjects.first(where: { $0.isDefaultProject }) { return child }
         }
         return nil
     }
@@ -35,35 +35,38 @@ extension AXDataStore {
                                 checkOutHasToBeSet: true)?.project
     }
 
-    @objc func defaultCheckInProject() -> Project {
+    @objc func defaultCheckInProject() -> Project? {
         return defaultCheckInProject(withCheckInDate: Date())
     }
 
-    @objc func defaultCheckInProject(withCheckInDate date: Date) -> Project {
-        var settingsProject: Project
+    @objc func defaultCheckInProject(withCheckInDate date: Date) -> Project? {
+        var candidate: Project?
         if SettingsManager().isCheckinSettingNoProject {
-            settingsProject = getBasicProject()
+            candidate = getBasicProject()
         } else if SettingsManager().isCheckinSettingLastProject {
             if let lastProject = lastProjectCheckedInOn(withCheckinLesser: date) {
-                settingsProject = lastProject
+                candidate = lastProject
             } else {
                 // eg this is the case if the user has no dayentries
                 // where the last project can be rertieved from
-                settingsProject = getBasicProject()
+                candidate = getBasicProject()
             }
         } else {
-            if let defaultProject = defaultProject() {
-                settingsProject = defaultProject
+            let selected: Project?
+            do { selected = try checkedDefaultProject() } catch { return nil }
+            if let defaultProject = selected {
+                candidate = defaultProject
             } else {
                 // there should be at least always one default project or
                 // 'SettingsManager().isCheckinSettingLastProject' should be true
                 // so at this point we have a problem and 
                 // should make the basicProject the default project
                 SettingsManager().makeBasicProjectDefault()
-                settingsProject = getBasicProject()
+                candidate = getBasicProject()
             }
         }
 
+        guard let settingsProject = candidate else { return nil }
         let tempDate = date.add(days: 1)
         let upper = tempDate?.truncateHours()
         let lower = tempDate?.add(days: -1)
@@ -82,7 +85,7 @@ extension AXDataStore {
             if !(fromDate.isEarlierOrEqual(than: actualLower) &&
                 toDate.isLaterOrEqual(than:actualUpper)) {
                 SettingsManager().defaultProjectCheck()
-                settingsProject = getBasicProject()
+                return getBasicProject()
             }
         }
 

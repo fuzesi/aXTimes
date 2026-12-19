@@ -13,27 +13,22 @@
 #import "NSCalendar+AXNSCalendarCategory.h"
 
 @interface AXDataStore ()
-@property (nonatomic, strong, readonly) NSManagedObjectModel *managedObjectModel;
-@property (nonatomic, strong, readonly) NSPersistentStoreCoordinator *persistentStoreCoordinator;
-@property (strong, nonatomic) NSPersistentStore *oldStore;
-@property (strong, nonatomic) NSURL *oldStoreURL;
-
-
+@property (nonatomic, strong) NSPersistentContainer *container;
+@property (nonatomic) BOOL saving;
+@property (nonatomic, copy) void (^pendingEditCompletion)(void);
+@property (nonatomic, readwrite) BOOL hasPendingSaveFailure;
 @end
 
-NSString *const dataModelName = @"DataModel";
-NSString *const storeName = @"aXTimes.sqlite";
-NSString *const databasePathExtension = @"sqlite";
-NSString *const storeNameWithoutFileExtension = @"aXTimes";
-NSString *const remoteStoreNameWithoutFileExtension = @"aXTimesRemoteStore";
-NSString *const persistentStoreUbiquitousContentNameKey =  @"iCloud_aXTimes";
+static NSString *const dataModelName = @"DataModel";
+static NSString *const storeName = @"aXTimes.sqlite";
+static NSString *const storeOpenedKey = @"AXHasOpenedLocalSQLiteStore";
+
+NSNotificationName const AXStoreReadFailed = @"AXStoreReadFailed";
+NSNotificationName const AXStoreSaveFailed = @"AXStoreSaveFailed";
 
 @implementation AXDataStore
-@synthesize managedObjectContext = __managedObjectContext;
-@synthesize managedObjectModel = __managedObjectModel;
-@synthesize persistentStoreCoordinator = __persistentStoreCoordinator;
 
-static AXDataStore *sharedInstance = nil; // Singleton
+static AXDataStore *sharedInstance = nil;
 
 #pragma mark - lifecycle methods
 + (AXDataStore *)sharedInstance {
@@ -43,18 +38,74 @@ static AXDataStore *sharedInstance = nil; // Singleton
 										});
 }
 
-- (id)init {
-	self = [super init];
+- (instancetype)init {
+    self = [super init];
+    if (!self) return nil;
 
-	if (self) {
+    NSURL *modelURL = [NSBundle.mainBundle URLForResource:dataModelName withExtension:@"momd"];
+    NSManagedObjectModel *model = modelURL ? [[NSManagedObjectModel alloc] initWithContentsOfURL:modelURL] : nil;
+    NSURL *directory = [NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory
+                                                          inDomains:NSUserDomainMask].lastObject;
+    NSURL *url = [directory URLByAppendingPathComponent:storeName isDirectory:NO];
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    NSError *error = nil;
+    // Older versions only recorded SettingConstants.launchedOnce.
+    BOOL existingInstall = [defaults boolForKey:storeOpenedKey] || [defaults boolForKey:@"settings_launchedOnce"];
+    _container = [AXDataStore openStoreAtURL:url model:model allowCreation:!existingInstall error:&error];
+    if (_container) {
+        [defaults setBool:YES forKey:storeOpenedKey];
         [self setupObservers];
-	}
+    } else {
+        NSLog(@"Core Data store unavailable (%@, %ld)", error.domain, (long)error.code);
+    }
+    return self;
+}
 
-	return self;
+- (instancetype)initWithContainer:(NSPersistentContainer *)container {
+    if (!container) return nil;
+    self = [super init];
+    if (self) {
+        _container = container;
+        [self setupObservers];
+    }
+    return self;
+}
+
+- (void)reportReadFailure:(NSError *)error {
+    NSLog(@"Core Data read failed (%@, %ld)", error.domain, (long)error.code);
+    [NSNotificationCenter.defaultCenter postNotificationName:AXStoreReadFailed object:self];
+}
+
+- (NSArray *)readRequest:(NSFetchRequest *)request inContext:(NSManagedObjectContext *)context {
+    NSError *error = nil;
+    NSArray *rows = [context executeFetchRequest:request error:&error];
+    if (!rows) [self reportReadFailure:error];
+    return rows;
+}
+
+- (NSUInteger)readCount:(NSFetchRequest *)request {
+    NSError *error = nil;
+    NSUInteger count = [self.managedObjectContext countForFetchRequest:request error:&error];
+    if (error || count == NSNotFound) {
+        [self reportReadFailure:error];
+        return NSNotFound;
+    }
+    return count;
+}
+
+- (NSFetchedResultsController *)loadController:(NSFetchedResultsController *)controller {
+    NSError *error = nil;
+    if ([controller performFetch:&error]) return controller;
+    [self reportReadFailure:error];
+    return nil;
+}
+
+- (NSManagedObjectContext *)managedObjectContext {
+    return self.container.viewContext;
 }
 
 - (void)dealloc {
-    [self removeAllObservers];
+    [NSNotificationCenter.defaultCenter removeObserver:self];
 }
 
 - (void)setupObservers {
@@ -73,34 +124,6 @@ static AXDataStore *sharedInstance = nil; // Singleton
      selector:@selector(contextWillSave:)
      name:NSManagedObjectContextWillSaveNotification
      object:[self managedObjectContext]];
-}
-
-- (void)removeAllObservers {
-    [[NSNotificationCenter defaultCenter]
-     removeObserver:self
-     name:NSManagedObjectContextObjectsDidChangeNotification
-     object:[self managedObjectContext]];
-    [[NSNotificationCenter defaultCenter]
-     removeObserver:self
-     name:NSManagedObjectContextDidSaveNotification
-     object:[self managedObjectContext]];
-    [[NSNotificationCenter defaultCenter]
-     removeObserver:self
-     name:NSManagedObjectContextWillSaveNotification
-     object:[self managedObjectContext]];
-}
-
-- (NSURL *)localStoreURL {
-    return [[[self applicationDocumentsDirectory]
-             URLByAppendingPathComponent:storeNameWithoutFileExtension isDirectory:NO]
-            URLByAppendingPathExtension:databasePathExtension];
-}
-
-- (NSMutableDictionary *)basicPersistentStoreOptions {
-    NSMutableDictionary *dictionary = [[NSMutableDictionary alloc] initWithDictionary:
-                                       @{ NSInferMappingModelAutomaticallyOption : @YES,
-                                          NSMigratePersistentStoresAutomaticallyOption : @YES, }];
-    return dictionary;
 }
 
 #pragma mark - public methods
@@ -129,17 +152,39 @@ static AXDataStore *sharedInstance = nil; // Singleton
     NSError *error = nil;
     NSManagedObject *returnObject = nil;
     returnObject = [childContext existingObjectWithID:objectID error:&error];
+    if (!returnObject) [self reportReadFailure:error];
     return returnObject;
     //might be interesting in future http://www.cocoawithlove.com/2008/08/safely-fetching-nsmanagedobject-by-uri.html
 }
 
-- (void)turnIntoChildContext:(NSManagedObjectContext *)childContext{
-    NSManagedObjectContext *context = [self managedObjectContext];
-    childContext.parentContext = context;
+- (NSManagedObjectContext *)editingContext {
+    NSManagedObjectContext *draft = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSMainQueueConcurrencyType];
+    draft.parentContext = self.managedObjectContext;
+    return draft;
 }
 
+- (AXEditResult)commitEditingContext:(NSManagedObjectContext *)draft afterSave:(void (^)(void))afterSave {
+    NSManagedObjectContext *parent = self.managedObjectContext;
+    if (!NSThread.isMainThread || !parent || draft.concurrencyType != NSMainQueueConcurrencyType ||
+        draft.parentContext != parent || self.saving || self.restoringData || self.preservingImportedMetadata) {
+        return AXEditResultRejected;
+    }
+    // Never mix a new edit with a previous failed transaction.
+    if (parent.hasChanges && ![self savePendingChanges]) return AXEditResultRejected;
+    if (parent.hasChanges) return AXEditResultRejected;
 
-// for future to merge changes http://stackoverflow.com/questions/6969034/how-do-we-prevent-coredata-could-not-fulfill-a-fault
+    NSError *error = nil;
+    self.saving = YES;
+    BOOL accepted = [draft save:&error];
+    self.saving = NO;
+    if (!accepted) {
+        NSLog(@"Core Data edit rejected (%@, %ld)", error.domain, (long)error.code);
+        return AXEditResultRejected;
+    }
+    // Once staged, retry only the parent. Replaying a draft could duplicate inserts.
+    self.pendingEditCompletion = afterSave;
+    return [self savePendingChanges] ? AXEditResultSaved : AXEditResultPending;
+}
 
 - (void)deleteObject:(NSManagedObject *)object {
 	NSManagedObjectContext *context = [self managedObjectContext];
@@ -153,14 +198,7 @@ static AXDataStore *sharedInstance = nil; // Singleton
 
 	[fetchRequest setEntity:entity];
 
-	NSError *error = nil;
-	NSArray *fetchedResults = [self.managedObjectContext executeFetchRequest:fetchRequest error:&error];
-	if (fetchedResults == nil) {
-		NSLog(@"%@", [error debugDescription]);
-		return nil;
-	} else {
-		return fetchedResults;
-	}
+    return [self readRequest:fetchRequest inContext:self.managedObjectContext];
 }
 
 - (NSUInteger)getCountForAllManagedObjectsForClass:(Class)clazz {
@@ -169,17 +207,7 @@ static AXDataStore *sharedInstance = nil; // Singleton
 
 	[fetchRequest setEntity:entity];
 
-	NSError *error = nil;
-	NSInteger entityCount = 0;
-	entityCount = [self.managedObjectContext countForFetchRequest:fetchRequest error:&error];
-
-	if (entityCount == NSNotFound) {
-		DebugLog(@"%@",
-                 [error debugDescription]);
-		return 0;
-	} else {
-		return entityCount;
-	}
+    return [self readCount:fetchRequest];
 }
 
 - (NSArray *)getListDayEntriesDateBetween:(NSDate *)fromDate andDate:(NSDate *)toDate {
@@ -230,14 +258,7 @@ static AXDataStore *sharedInstance = nil; // Singleton
                                         ascending:YES];
     [fetchRequest setSortDescriptors:@[sortDescriptor]];
 
-	NSError *error = nil;
-	NSArray *fetchedResults = [self.managedObjectContext executeFetchRequest:fetchRequest error:&error];
-	if (fetchedResults == nil) {
-		NSLog(@"%@", [error debugDescription]);
-		return nil;
-	} else {
-		return fetchedResults;
-	}
+    return [self readRequest:fetchRequest inContext:self.managedObjectContext];
 }
 
 - (NSArray *)getListDayEntryForMonthInDetailView:(NSDate *)date {
@@ -305,15 +326,7 @@ static AXDataStore *sharedInstance = nil; // Singleton
 	NSPredicate *predicate = [NSPredicate predicateWithFormat:predicateForDate];
 	[fetchRequest setPredicate:predicate];
 
-	NSError *error = nil;
-	NSArray *fetchedObjects = [self.managedObjectContext executeFetchRequest:fetchRequest error:&error];
-
-	if (fetchedObjects == nil) {
-		NSLog(@"%@", [error debugDescription]);
-		return nil;
-	} else {
-		return fetchedObjects;
-	}
+    return [self readRequest:fetchRequest inContext:self.managedObjectContext];
 }
 
 - (NSArray *)standardSummaryFetchWorkingWeekSettingsWithPredicate:(NSString *)predicate {
@@ -328,17 +341,14 @@ static AXDataStore *sharedInstance = nil; // Singleton
 
 	[fetchRequest setPredicate:tempPredicate];
 
-	NSError *error = nil;
-	NSArray *fetchedResults = [self.managedObjectContext executeFetchRequest:fetchRequest error:&error];
-	if (fetchedResults == nil) {
-		NSLog(@"%@", [error debugDescription]);
-		return nil;
-	} else {
-		return fetchedResults;
-	}
+    return [self readRequest:fetchRequest inContext:self.managedObjectContext];
 }
 
 - (WorkingWeekSetting *)getLatestWorkingWeekSettingForDate:(NSDate *)date {
+    return [self getLatestWorkingWeekSettingForDate:date readFailed:NULL];
+}
+
+- (WorkingWeekSetting *)getLatestWorkingWeekSettingForDate:(NSDate *)date readFailed:(BOOL *)failed {
 	NSNumberFormatter *numberFormatter = [NSNumberFormatter new];
 
 	[numberFormatter setNumberStyle:NSNumberFormatterDecimalStyle];
@@ -367,15 +377,9 @@ static AXDataStore *sharedInstance = nil; // Singleton
 	NSPredicate *predicate = [NSPredicate predicateWithFormat:predicateForDate];
 	[fetchRequest setPredicate:predicate];
 
-	NSError *error = nil;
-	NSArray *fetchedObjects = [self.managedObjectContext executeFetchRequest:fetchRequest error:&error];
-
-	if (fetchedObjects == nil) {
-		return nil;
-	} else if ([fetchedObjects count] == 0) {
-		return nil;
-	}
-	return (WorkingWeekSetting *)fetchedObjects[0];
+	NSArray *rows = [self readRequest:fetchRequest inContext:self.managedObjectContext];
+    if (failed) *failed = (rows == nil);
+    return rows.firstObject;
 }
 
 #pragma mark - day types methods
@@ -501,17 +505,14 @@ static AXDataStore *sharedInstance = nil; // Singleton
 
 	[fetchRequest setPredicate:tempPredicate];
 
-	NSError *error = nil;
-	NSArray *fetchedResults = [self.managedObjectContext executeFetchRequest:fetchRequest error:&error];
-	if (fetchedResults == nil) {
-		NSLog(@"%@", [error debugDescription]);
-		return nil;
-	} else {
-		return fetchedResults;
-	}
+    return [self readRequest:fetchRequest inContext:self.managedObjectContext];
 }
 
 - (DayType *)getDayTypeForCalendarDay:(NSDate *)calendarDate {
+    return [self getDayTypeForCalendarDay:calendarDate readFailed:NULL];
+}
+
+- (DayType *)getDayTypeForCalendarDay:(NSDate *)calendarDate readFailed:(BOOL *)failed {
 	NSDateFormatter *dayFormatter = [NSDateFormatter new];
 
 	[dayFormatter setLocale:[NSLocale currentLocale]];
@@ -526,47 +527,27 @@ static AXDataStore *sharedInstance = nil; // Singleton
 	NSPredicate *predicate = [NSPredicate predicateWithFormat:@"(calendarDay == %@)", calendarDay];
 	[fetchRequest setPredicate:predicate];
 
-	NSError *error = nil;
-	NSArray *fetchedObjects = [self.managedObjectContext executeFetchRequest:fetchRequest error:&error];
-
-	if (fetchedObjects == nil) {
-		return nil;
-	} else if ([fetchedObjects count] == 0) {
-		return nil;
-	} else if ([fetchedObjects count] > 1) {
-		NSLog(@"%@", [error debugDescription]);
-	}
-	return (DayType *)fetchedObjects[0];
+	NSArray *rows = [self readRequest:fetchRequest inContext:self.managedObjectContext];
+    if (failed) *failed = (rows == nil);
+    return rows.firstObject;
 }
 
 #pragma mark - comment methods
-- (Comment *)getComment:(NSString *)comment{
-    NSFetchRequest *fetchRequest = [NSFetchRequest new];
-	NSEntityDescription *entity = [NSEntityDescription entityForName:NSStringFromClass([Comment class]) inManagedObjectContext:self.managedObjectContext];
-    
-	[fetchRequest setEntity:entity];
-    
-//    NSSortDescriptor *usedSort = [[NSSortDescriptor alloc] initWithKey:@"used" ascending:NO];
-//	NSSortDescriptor *dateSort = [[NSSortDescriptor alloc] initWithKey:@"lastUsedDate" ascending:NO];
-//    
-//	[fetchRequest setSortDescriptors:[NSArray arrayWithObjects:usedSort, dateSort, nil]];
-    
-	[fetchRequest setFetchLimit:1];
-    NSString * trimmedComment = [comment trim];
-	NSPredicate *predicate = [NSPredicate predicateWithFormat:@"commentText == %@", trimmedComment];
-	[fetchRequest setPredicate:predicate];
-    
-	NSError *error = nil;
-	NSArray *fetchedResults = [self.managedObjectContext executeFetchRequest:fetchRequest error:&error];
-    
-	if (fetchedResults == nil) {
-		NSLog(@"%@", [error debugDescription]);
-		return nil;
-	} else if([fetchedResults count] == 0){
-        return nil;
-    } else {
-        return (Comment*)fetchedResults[0];
-    }
+- (Comment *)getComment:(NSString *)comment {
+    return [self getComment:comment readFailed:NULL];
+}
+
+- (Comment *)getComment:(NSString *)comment readFailed:(BOOL *)failed {
+    return [self getComment:comment inContext:self.managedObjectContext readFailed:failed];
+}
+
+- (Comment *)getComment:(NSString *)comment inContext:(NSManagedObjectContext *)context readFailed:(BOOL *)failed {
+    NSFetchRequest *request = [NSFetchRequest fetchRequestWithEntityName:NSStringFromClass(Comment.class)];
+    request.fetchLimit = 1;
+    request.predicate = [NSPredicate predicateWithFormat:@"commentText == %@", comment.trim];
+    NSArray *rows = [self readRequest:request inContext:context];
+    if (failed) *failed = (rows == nil);
+    return rows.firstObject;
 }
 
 - (NSUInteger)getCountCommentsAll{
@@ -580,15 +561,7 @@ static AXDataStore *sharedInstance = nil; // Singleton
 
 	[fetchRequest setSortDescriptors:[NSArray arrayWithObjects:dateSort, usedSort, nil]];
     
-	NSError *error = nil;
-    NSUInteger commentsCount = [self.managedObjectContext countForFetchRequest:fetchRequest error:&error];
-    
-	if (commentsCount == -1) {
-		NSLog(@"%@", [error debugDescription]);
-		return 0;
-	} else {
-		return commentsCount;
-	}
+    return [self readCount:fetchRequest];
 }
 
 - (NSUInteger)getCountCommentsFrequent{
@@ -614,15 +587,7 @@ static AXDataStore *sharedInstance = nil; // Singleton
 	NSPredicate *predicate = [NSPredicate predicateWithFormat:@"lastUsedDate > %@", newDate];
 	[fetchRequest setPredicate:predicate];
     
-	NSError *error = nil;
-    NSUInteger commentsCount = [self.managedObjectContext countForFetchRequest:fetchRequest error:&error];
-	
-    if (commentsCount == -1) {
-		NSLog(@"%@", [error debugDescription]);
-		return 0;
-	} else {
-		return commentsCount;
-	}
+    return [self readCount:fetchRequest];
 }
 
 - (NSArray *)getCommentsAllWithLimit:(NSUInteger)limit withOffset:(NSUInteger)offset{
@@ -648,15 +613,7 @@ static AXDataStore *sharedInstance = nil; // Singleton
 //	NSPredicate *predicate = [NSPredicate predicateWithFormat:@"comment MATCHES %@", @".{1,}"];
 //	[fetchRequest setPredicate:predicate];
 
-	NSError *error = nil;
-	NSArray *fetchedResults = [self.managedObjectContext executeFetchRequest:fetchRequest error:&error];
-    
-	if (fetchedResults == nil) {
-		NSLog(@"%@", [error debugDescription]);
-		return nil;
-	} else {
-		return fetchedResults;
-	}
+    return [self readRequest:fetchRequest inContext:self.managedObjectContext];
 }
 
 - (NSArray *)getCommentsFrequentWithLimit:(NSUInteger)limit withOffset:(NSUInteger)offset;{
@@ -684,15 +641,7 @@ static AXDataStore *sharedInstance = nil; // Singleton
 	NSPredicate *predicate = [NSPredicate predicateWithFormat:@"lastUsedDate > %@", newDate];
 	[fetchRequest setPredicate:predicate];
 
-	NSError *error = nil;
-	NSArray *fetchedResults = [self.managedObjectContext executeFetchRequest:fetchRequest error:&error];
-    
-    if (fetchedResults == nil) {
-		NSLog(@"%@", [error debugDescription]);
-		return nil;
-	} else {
-		return fetchedResults;
-	}
+    return [self readRequest:fetchRequest inContext:self.managedObjectContext];
 }
 
 #pragma mark - summary fetch day entries
@@ -749,12 +698,9 @@ static AXDataStore *sharedInstance = nil; // Singleton
                               timeZoneIncludedEndDate];
 	[fetchRequest setPredicate:predicate];
 
-	NSError *error = nil;
-	NSArray *fetchedResults = [self.managedObjectContext executeFetchRequest:fetchRequest error:&error];
-
-	if (fetchedResults == nil) {
-		NSLog(@"%@", [error debugDescription]);
-		return nil;
+    NSArray *fetchedResults = [self readRequest:fetchRequest inContext:self.managedObjectContext];
+    if (!fetchedResults) {
+        return nil;
 	} else {
 		NSMutableArray *tempFetchedResults = [NSMutableArray arrayWithArray:fetchedResults];
 
@@ -795,13 +741,10 @@ static AXDataStore *sharedInstance = nil; // Singleton
         currentContext = context;
     }
     
-    fetchRequest = [self.managedObjectModel
+    fetchRequest = [self.container.managedObjectModel
                     fetchRequestTemplateForName:@"BasicProject_Request"];
     
-    fetchedObjects = [currentContext
-                      executeFetchRequest:fetchRequest
-                      error:nil];
-    
+    fetchedObjects = [self readRequest:fetchRequest inContext:currentContext];
     if ([fetchedObjects firstObject]) {
         return [fetchedObjects firstObject];
     }
@@ -837,18 +780,7 @@ static AXDataStore *sharedInstance = nil; // Singleton
                                  initWithFetchRequest:fetchRequest
                                  managedObjectContext:context
                                  sectionNameKeyPath:nil cacheName:nil];
-    NSError *error = nil;
-    if (![aFetchedResultsController performFetch:&error]) {
-        /*
-         * Replace this implementation with code to handle the error appropriately.
-         *
-         * abort() causes the application to generate a crash log and terminate. You should not use this function in a shipping application, although it may be useful during development.
-         */
-        NSLog(@"Unresolved error %@, %@", error, [error userInfo]);
-        abort();
-    }
-    
-    return aFetchedResultsController;
+    return [self loadController:aFetchedResultsController];
 }
 
 - (NSFetchedResultsController *)getAllEntitiesFetchedResultsControllerForClass:(Class)clazz withSortDescriptorKey:(NSString *)descriptorKey sectionNameKeyPath:(NSString *)sectionNameKey {
@@ -865,18 +797,7 @@ static AXDataStore *sharedInstance = nil; // Singleton
     
     NSFetchedResultsController *aFetchedResultsController = [[NSFetchedResultsController alloc] initWithFetchRequest:fetchRequest managedObjectContext:self.managedObjectContext sectionNameKeyPath:sectionNameKey cacheName:nil];
     
-    NSError *error = nil;
-    if (![aFetchedResultsController performFetch:&error]) {
-        /*
-         * Replace this implementation with code to handle the error appropriately.
-         *
-         * abort() causes the application to generate a crash log and terminate. You should not use this function in a shipping application, although it may be useful during development.
-         */
-        NSLog(@"Unresolved error %@, %@", error, [error userInfo]);
-        abort();
-    }
-    
-    return aFetchedResultsController;
+    return [self loadController:aFetchedResultsController];
 }
 
 - (NSFetchedResultsController *)getAllDayEntryEntities {
@@ -901,18 +822,7 @@ static AXDataStore *sharedInstance = nil; // Singleton
     
     NSFetchedResultsController *aFetchedResultsController = [[NSFetchedResultsController alloc] initWithFetchRequest:fetchRequest managedObjectContext:self.managedObjectContext sectionNameKeyPath:@"dayKey" cacheName:nil];
     
-    NSError *error = nil;
-    if (![aFetchedResultsController performFetch:&error]) {
-        /*
-         * Replace this implementation with code to handle the error appropriately.
-         *
-         * abort() causes the application to generate a crash log and terminate. You should not use this function in a shipping application, although it may be useful during development.
-         */
-        NSLog(@"Unresolved error %@, %@", error, [error userInfo]);
-        abort();
-    }
-    
-    return aFetchedResultsController;
+    return [self loadController:aFetchedResultsController];
 }
 
 - (NSFetchedResultsController *)getAllDayTypeEntities {
@@ -1022,18 +932,7 @@ static AXDataStore *sharedInstance = nil; // Singleton
                                  sectionNameKeyPath:nil
                                  cacheName:nil];
 
-	NSError *error = nil;
-	if (![aFetchedResultsController performFetch:&error]) {
-		/*
-		 * Replace this implementation with code to handle the error appropriately.
-		 *
-		 * abort() causes the application to generate a crash log and terminate. You should not use this function in a shipping application, although it may be useful during development.
-		 */
-		NSLog(@"Unresolved error %@, %@", error, [error userInfo]);
-		abort();
-	}
-
-	return aFetchedResultsController;
+    return [self loadController:aFetchedResultsController];
 }
 
 - (NSFetchedResultsController *)getAllActiveCustomers {
@@ -1054,34 +953,17 @@ static AXDataStore *sharedInstance = nil; // Singleton
     
     fetchRequest.fetchLimit = 1;
 
-	NSError *error = nil;
-    NSArray *answer = [self.managedObjectContext executeFetchRequest:fetchRequest
-                                                               error:&error];
-
-	if (answer && [answer count] > 0 && answer[0] && [answer[0] isKindOfClass:[Project class]]) {
-        Project *project = answer[0];
-		return [project.position integerValue] + 1;
-	} else {
-        if (error) {
-            NSLog(@"%@", [error debugDescription]);
-        }
-		return 0;
-	}
+    NSArray *answer = [self readRequest:fetchRequest inContext:self.managedObjectContext];
+    if (!answer) return NSNotFound;
+    Project *project = answer.firstObject;
+    return project ? project.position.integerValue + 1 : 0;
 }
 
 #pragma mark - private methods
 
 - (void)handleDataModelChange:(NSNotification *)notification {
-//    NSSet *deletedObjects = [[notification userInfo] objectForKey:NSDeletedObjectsKey];
-//	NSSet *updatedObjects = [[notification userInfo] objectForKey:NSUpdatedObjectsKey];
-//	NSSet *insertedObjects = [[notification userInfo] objectForKey:NSInsertedObjectsKey];
-//
-//    NSLog(@"insertObjects: %@", [insertedObjects description]);
-//    NSLog(@"deletedObjects: %@", [deletedObjects description]);
-//    NSLog(@"updatedObjects: %@", [updatedObjects description]);
-
-    
-	[self saveContext];
+    // Restore owns the parent save and must see any error before applying settings.
+    [self savePendingChanges];
 }
 
 - (void)contextDidSave:(NSNotification *)notification {
@@ -1098,9 +980,11 @@ static AXDataStore *sharedInstance = nil; // Singleton
             DayEntry *dayEntry = (DayEntry *)object;
             // old comment
             if (![[dayEntry.comment trim] isEqualToString:@""]) {
-                Comment *comment = [[AXDataStore sharedInstance] getComment:dayEntry.comment];
+                BOOL failed = NO;
+                Comment *comment = [self getComment:dayEntry.comment readFailed:&failed];
+                if (failed) continue;
                 if([comment.usage isEqualToNumber:@(1)]){
-                    [[AXDataStore sharedInstance] deleteObject:comment];
+                    [self deleteObject:comment];
                 } else {
                     comment.usage = @([comment.usage intValue] - 1);
                 }
@@ -1115,35 +999,39 @@ static AXDataStore *sharedInstance = nil; // Singleton
             
             if (dayEntry.comment &&
                 ![[dayEntry.comment trim] isEqualToString:@""]) {
-                Comment *comment = [[AXDataStore sharedInstance] getComment:dayEntry.comment];
+                BOOL failed = NO;
+                Comment *comment = [self getComment:dayEntry.comment readFailed:&failed];
+                if (failed) continue;
                 if (comment) {
                     comment.usage = @([comment.usage intValue] + 1);
                     comment.lastUsedDate = [NSDate date];
                 } else {
-                    comment = [[[AXDataStore sharedInstance] managedObjectContext] newCommentEntityWithComment:dayEntry.comment];
+                    comment = [[self managedObjectContext] newCommentEntityWithComment:dayEntry.comment];
                 }
             }
         }
     }
 }
 
-- (void)saveContext {
-	NSError *error = nil;
-	NSManagedObjectContext *managedObjectContext = self.managedObjectContext;
-
-//    [managedObjectContext reset];
-//    [managedObjectContext mergeChangesFromContextDidSaveNotification:nil];
-	if (managedObjectContext != nil) {
-		if ([managedObjectContext hasChanges] && ![managedObjectContext save:&error]) {
-			/*
-			 * Replace this implementation with code to handle the error appropriately.
-			 *
-			 * abort() causes the application to generate a crash log and terminate. You should not use this function in a shipping application, although it may be useful during development. If it is not possible to recover from the error, display an alert panel that instructs the user to quit the application by pressing the Home button.
-			 */
-			NSLog(@"Unresolved error %@, %@", error, [error userInfo]);
-			abort();
-		}
-	}
+- (BOOL)savePendingChanges {
+    // Restore owns its transaction. Never roll back edits from a normal autosave.
+    NSManagedObjectContext *context = self.managedObjectContext;
+    if (!context || self.restoringData || self.preservingImportedMetadata || self.saving) return NO;
+    self.saving = YES;
+    NSError *error = nil;
+    BOOL saved = !context.hasChanges || [context save:&error];
+    self.saving = NO;
+    self.hasPendingSaveFailure = !saved;
+    if (saved && self.pendingEditCompletion) {
+        void (^completion)(void) = self.pendingEditCompletion;
+        self.pendingEditCompletion = nil;
+        completion();
+    }
+    if (!saved) {
+        NSLog(@"Core Data save failed (%@, %ld)", error.domain, (long)error.code);
+        [NSNotificationCenter.defaultCenter postNotificationName:AXStoreSaveFailed object:self];
+    }
+    return saved;
 }
 
 - (void)contextWillSave:(NSNotification *)notification {
@@ -1180,89 +1068,55 @@ static AXDataStore *sharedInstance = nil; // Singleton
 }
 
 #pragma mark - Core Data stack
-/**
- * Returns the managed object context for the application.
- * If the context doesn't already exist, it is created and bound to the persistent store coordinator for the application.
- */
-- (NSManagedObjectContext *)managedObjectContext { //lazy initialization
-	if (__managedObjectContext != nil) {
-		return __managedObjectContext;
-	}
 
-	NSPersistentStoreCoordinator *coordinator = [self persistentStoreCoordinator];
-	if (coordinator != nil) {
-		__managedObjectContext = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSMainQueueConcurrencyType];
-//		__managedObjectContext = [NSManagedObjectContext new];
-		[__managedObjectContext setPersistentStoreCoordinator:coordinator]; //TODO aktuell scheint es confinement zu sein ist aber
-        //deprecated ----->>> UPDATE habe es geändert jetzt mit mainqueueconcurrencytype
-//		[__managedObjectContext setMergePolicy:NSMergeByPropertyObjectTrumpMergePolicy];
-	}
-	return __managedObjectContext;
-}
++ (NSPersistentContainer *)openStoreAtURL:(NSURL *)url
+                                  model:(NSManagedObjectModel *)model
+                         allowCreation:(BOOL)allowCreation
+                                  error:(NSError **)error {
+    if (!url.isFileURL || !model) {
+        if (error) *error = [NSError errorWithDomain:NSCocoaErrorDomain code:NSFileReadUnknownError userInfo:nil];
+        return nil;
+    }
 
-/**
- * Returns the managed object model for the application.
- * If the model doesn't already exist, it is created from the application's model.
- */
-- (NSManagedObjectModel *)managedObjectModel {
-	if (__managedObjectModel != nil) {
-		return __managedObjectModel;
-	}
-	NSURL *modelURL = [[NSBundle mainBundle] URLForResource:dataModelName withExtension:@"momd"];
-	__managedObjectModel = [[NSManagedObjectModel alloc] initWithContentsOfURL:modelURL];
-	return __managedObjectModel;
-}
+    // Never let an inaccessible file or a detached SQLite journal look like a fresh install.
+    NSFileManager *files = NSFileManager.defaultManager;
+    NSError *fileError = nil;
+    NSDictionary *attributes = [files attributesOfItemAtPath:url.path error:&fileError];
+    if (!attributes) {
+        if (!allowCreation || ![fileError.domain isEqual:NSCocoaErrorDomain] ||
+            fileError.code != NSFileReadNoSuchFileError) {
+            if (error) *error = fileError;
+            return nil;
+        }
+        for (NSString *suffix in @[@"-wal", @"-shm", @"-journal"]) {
+            NSString *path = [url.path stringByAppendingString:suffix];
+            if ([files fileExistsAtPath:path]) {
+                if (error) *error = [NSError errorWithDomain:NSCocoaErrorDomain code:NSFileReadCorruptFileError userInfo:nil];
+                return nil;
+            }
+        }
+    } else if (![attributes.fileType isEqual:NSFileTypeRegular] || attributes.fileSize == 0) {
+        if (error) *error = [NSError errorWithDomain:NSCocoaErrorDomain code:NSFileReadCorruptFileError userInfo:nil];
+        return nil;
+    }
 
-/**
- * Returns the persistent store coordinator for the application.
- * If the coordinator doesn't already exist, it is created and the application's store added to it.
- */
-- (NSPersistentStoreCoordinator *)persistentStoreCoordinator {
-	if (__persistentStoreCoordinator != nil) {
-		return __persistentStoreCoordinator;
-	}
-	NSURL *storeURL = [self localStoreURL];
-	NSError *error = nil;
-	__persistentStoreCoordinator = [[NSPersistentStoreCoordinator alloc] initWithManagedObjectModel:[self managedObjectModel]];
-
-    // Performing automatic lightweight migration by passing the following dictionary as the options parameter:
-	NSMutableDictionary *options = [self basicPersistentStoreOptions];
-
-	if (![__persistentStoreCoordinator addPersistentStoreWithType:NSSQLiteStoreType configuration:nil URL:storeURL options:options error:&error]) {
-		/*
-		 * Replace this implementation with code to handle the error appropriately.
-		 *
-		 * abort() causes the application to generate a crash log and terminate. You should not use this function in a shipping application, although it may be useful during development.
-		 *
-		 * Typical reasons for an error here include:
-		 * The persistent store is not accessible;
-		 * The schema for the persistent store is incompatible with current managed object model.
-		 * Check the error message to determine what the actual problem was.
-		 *
-		 *
-		 * If the persistent store is not accessible, there is typically something wrong with the file path. Often, a file URL is pointing into the application's resources directory instead of a writeable directory.
-		 *
-		 * If you encounter schema incompatibility errors during development, you can reduce their frequency by:
-		 * Simply deleting the existing store:
-		 * [[NSFileManager defaultManager] removeItemAtURL:storeURL error:nil]
-		 *
-		 */
-
-        //// NSPersistentStoreRebuildFromUbiquitousContentOption
-
-		DebugLog(@" SEVERE: Unresolved error %@, %@", error, [error userInfo]);
-	}
-
-    return __persistentStoreCoordinator;
-}
-
-#pragma mark - Application's Documents directory
-
-/**
- * Returns the URL to the application's Documents directory.
- */
-- (NSURL *)applicationDocumentsDirectory {
-	return [[[NSFileManager defaultManager] URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask] lastObject];
+    NSPersistentStoreDescription *description = [NSPersistentStoreDescription persistentStoreDescriptionWithURL:url];
+    description.type = NSSQLiteStoreType;
+    description.shouldMigrateStoreAutomatically = YES;
+    description.shouldInferMappingModelAutomatically = YES;
+    // Existing controllers expect an immediately usable main-queue context at launch.
+    description.shouldAddStoreAsynchronously = NO;
+    NSPersistentContainer *container = [[NSPersistentContainer alloc] initWithName:dataModelName managedObjectModel:model];
+    container.persistentStoreDescriptions = @[description];
+    __block NSError *loadError = nil;
+    [container loadPersistentStoresWithCompletionHandler:^(NSPersistentStoreDescription *loaded, NSError *failure) {
+        loadError = failure;
+    }];
+    if (loadError || container.persistentStoreCoordinator.persistentStores.count != 1) {
+        if (error) *error = loadError ?: [NSError errorWithDomain:NSCocoaErrorDomain code:NSPersistentStoreOpenError userInfo:nil];
+        return nil;
+    }
+    return container;
 }
 
 @end

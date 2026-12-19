@@ -308,3 +308,12 @@
 "purchase_pending" = "Der Kauf wartet auf Bestätigung. Nach der Freigabe werden die Projekte automatisch freigeschaltet.";
 
 "restore_result_local" = "Apple hat keinen passenden Kauf gemeldet. Deine gespeicherte Freischaltung für Projekte bleibt aktiv.";
+
+"database_open_failed" = "aXTimes konnte die Datenbank nicht öffnen. Bitte lösche die App nicht. Entsperre dein iPhone, prüfe den freien Speicher und starte die App erneut. Wenn das Problem weiter besteht, wende dich an den Support.";
+
+"StoreSaveTitle" = "Änderungen noch nicht gespeichert";
+"StoreSaveMessage" = "Bitte lass die App geöffnet. Bei einem Neustart können ungespeicherte Änderungen verloren gehen. Versuche es erneut oder korrigiere die Eingaben.";
+"StoreReadTitle" = "Daten konnten nicht geladen werden";
+"StoreReadMessage" = "Die Anzeige kann unvollständig sein. Bitte öffne die Ansicht erneut, bevor du weitere Änderungen vornimmst.";
+"StoreRetry" = "Erneut versuchen";
+"EditRejected" = "Die Änderung konnte nicht übernommen werden. Bitte prüfe die Eingaben und versuche es erneut.";

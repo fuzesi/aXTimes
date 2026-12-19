@@ -87,15 +87,18 @@ static NSString *DeletionCellIdentifier = @"DeletionCell";
     
     self.settingsController = [SettingsManager new];
 
-    self.childContext = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSPrivateQueueConcurrencyType];
+    self.childContext = [AXDataStore.sharedInstance editingContext];
     if (!self.newDayEntry) {
         NSManagedObject *returnObject = [[AXDataStore sharedInstance]
                                          fetchObjectWithManagedObjectIDWithChildContext:self.dayEntry.objectID
                                          andContext:self.childContext];
         DayEntry *objectWithChildContext = (DayEntry *)returnObject;
+        if (!returnObject) {
+            [self cancel];
+            return;
+        }
         self.dayEntry = objectWithChildContext;
     } else {
-        [[AXDataStore sharedInstance] turnIntoChildContext:self.childContext];
         DayEntry *newDayEntry = [NSEntityDescription
                                  insertNewObjectForEntityForName:NSStringFromClass([DayEntry class])
                                  inManagedObjectContext:self.childContext];
@@ -791,24 +794,17 @@ static NSString *DeletionCellIdentifier = @"DeletionCell";
 }
 
 - (void)done {
-    [AXUtility handleCommentChange:self.dayEntry
-                           andText:self.tempComment];
-    
-    NSError *error = nil;
+    if (![AXUtility handleCommentChange:self.dayEntry andText:self.tempComment]) return;
+
     if (self.dayEntry.project == nil) {
-        // failsafe -> should actually be already set in viewDidLoad
-        Project *project = [[AXDataStore sharedInstance] getBasicProject];
-        NSManagedObject *returnObject = [[AXDataStore sharedInstance]
-                                         fetchObjectWithManagedObjectIDWithChildContext:[project objectID]
-                                         andContext:self.childContext];
-        if ([returnObject isKindOfClass:[Project class]]) {
-            Project *globalProject = (Project *)returnObject;
-            self.dayEntry.project = globalProject;
-        }
+        Project *basic = [AXDataStore.sharedInstance getBasicProjectWithContext:self.childContext];
+        if (!basic) return;
+        self.dayEntry.project = basic;
     }
-    
+
     if (self.tryToSetDefaultPause) {
         [AXAttendanceRecorder applyDefaultPauseSettingsToEntry:self.dayEntry];
+        self.tryToSetDefaultPause = NO;
     }
     
     if (self.dayEntry.checkInTime) {
@@ -820,32 +816,33 @@ static NSString *DeletionCellIdentifier = @"DeletionCell";
                             andTimeZone:[[NSTimeZone systemTimeZone] name]];
     }
 
-    if (![[self.dayEntry managedObjectContext] save:&error]) {
-    }
+    if (![AXUtility acceptDraft:self.childContext from:self afterSave:nil]) return;
     [self dismissViewControllerAnimated:YES
                              completion:nil];
 }
 
 - (void)deleteEntry {
-    NSError *error = nil;
-    [[self.dayEntry managedObjectContext] deleteObject:self.dayEntry];
-    if (![[self.dayEntry managedObjectContext] save:&error]) {
-        
-    } else {
-        UINavigationController *navigationController;
-        if ([self.presentingViewController isKindOfClass:[AXRootViewController class]]) {
-            AXRootViewController *sideMenu = (AXRootViewController *)self.presentingViewController;
-            if ([sideMenu.contentViewController isKindOfClass:[UITabBarController class]]) {
-                UITabBarController *tabBarController = (UITabBarController *)sideMenu.contentViewController;
-                if ([tabBarController.viewControllers[1] isKindOfClass:[UINavigationController class]]) {
-                    navigationController = (UINavigationController *)tabBarController.viewControllers[1];
-                }
+    // Keep the open draft intact if delete validation fails.
+    AXDataStore *store = AXDataStore.sharedInstance;
+    NSManagedObjectContext *deletion = [store editingContext];
+    NSManagedObject *target = [store fetchObjectWithManagedObjectIDWithChildContext:self.dayEntry.objectID
+                                                                      andContext:deletion];
+    if (!target) return;
+    [deletion deleteObject:target];
+    if (![AXUtility acceptDraft:deletion from:self afterSave:nil]) return;
+    UINavigationController *navigationController = nil;
+    if ([self.presentingViewController isKindOfClass:[AXRootViewController class]]) {
+        AXRootViewController *sideMenu = (AXRootViewController *)self.presentingViewController;
+        if ([sideMenu.contentViewController isKindOfClass:[UITabBarController class]]) {
+            UITabBarController *tabBarController = (UITabBarController *)sideMenu.contentViewController;
+            if ([tabBarController.viewControllers[1] isKindOfClass:[UINavigationController class]]) {
+                navigationController = (UINavigationController *)tabBarController.viewControllers[1];
             }
         }
-        
-        if (navigationController) {
-            [navigationController popViewControllerAnimated:NO];
-        }
+    }
+
+    if (navigationController) {
+        [navigationController popViewControllerAnimated:NO];
     }
 
     [self dismissViewControllerAnimated:YES

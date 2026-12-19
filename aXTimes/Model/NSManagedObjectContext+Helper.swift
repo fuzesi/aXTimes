@@ -18,8 +18,8 @@ extension NSManagedObjectContext {
             let defaultProjectsCount = try count(for: request)
             return defaultProjectsCount
         } catch {
-            print("Error with defaultProjectCount request: \(error)")
-            return 0
+            AXDataStore.sharedInstance()?.reportReadFailure(error as NSError)
+            return NSNotFound
         }
     }
 
@@ -32,44 +32,14 @@ extension NSManagedObjectContext {
             let defaultProjectsCount = try count(for: request)
             return defaultProjectsCount
         } catch {
-            print("Error with defaultProjectCount request: \(error)")
-            return 0
+            AXDataStore.sharedInstance()?.reportReadFailure(error as NSError)
+            return NSNotFound
         }
     }
 
-    @objc func allDayEntries() -> [DayEntry] {
-        let fetchRequest: NSFetchRequest<DayEntry> = DayEntry.fetchRequest()
-        let dateSort = NSSortDescriptor(
-            key: "checkInTime",
-            ascending: true)
-        fetchRequest.sortDescriptors = [dateSort]
-
-        //        var checkOutPredicate = ""
-        //        if checkOutHasToBeSet {
-        //            checkOutPredicate = " AND checkOutTime != nil"
-        //        }
-
-        //        let predicate: NSPredicate
-        //        if filter {
-        //            predicate = NSPredicate(format: "(checkInTime \(sign.rawValue) %@ AND project.filterActive == %@\(checkOutPredicate))",
-        //                argumentArray: [date, true])
-        //        } else {
-        //            predicate = NSPredicate(format: "(checkInTime \(sign.rawValue) %@\(checkOutPredicate))",
-        //                argumentArray: [date])
-        //        }
-        //        fetchRequest.predicate = predicate
-
-        do {
-            let results = try fetch(fetchRequest)
-            return results
-//            if let actualResults = results, actualResults.count > 0 {
-//                return actualResults
-//            } else {
-//                return []()
-//            }
-        } catch {
-            print("Error with request: \(error)")
-            return [DayEntry]()
-        }
+    func allDayEntries() throws -> [DayEntry] {
+        let request: NSFetchRequest<DayEntry> = DayEntry.fetchRequest()
+        request.sortDescriptors = [NSSortDescriptor(key: "checkInTime", ascending: true)]
+        return try fetch(request)
     }
 }

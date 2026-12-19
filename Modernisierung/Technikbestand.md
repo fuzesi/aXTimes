@@ -27,6 +27,16 @@ Nach der Umstellung der Kaufverwaltung auf den MainActor und der Synchronisierun
 
 Betroffen sind unter anderem UI-Isolation, gemeinsam genutzte Zustände in Datenweitergabe, In-App-Käufen und Watch-Anbindung sowie Objective-C/Swift-Protokolle. Diagnose für Diagnose prüfen, das korrekte Threading herstellen und jeweils Tests ausführen. Nicht allein durch Unterdrücken der Warnungen oder pauschales Wechseln des Sprachmodus als abgeschlossen betrachten.
 
+## Core Data in Build 167
+
+Die iPhone-App öffnet weiterhin `Documents/aXTimes.sqlite` mit dem bestehenden Modell `DataModel_2.0.0`. Der `NSPersistentContainer` lädt synchron vor dem Aufbau der Oberfläche. Die bisherigen Optionen für automatische leichte Migration bleiben aktiv. Eine fehlende SQLite-Datei bei bekannter Installation, verwaiste Journaldateien oder ein fehlgeschlagener Start führen zur Fehleransicht. Die App legt in diesen Fällen keine Ersatzdatenbank an.
+
+Der Export liest alle sieben Datengruppen mit Fehlerweitergabe. Die Wiederherstellung prüft die Anzahl der Datensätze und das Basisprojekt. Vorhandene ungespeicherte Änderungen blockieren das Ersetzen. Wenn die letzte Speicherung scheitert, verwirft die App die vorgemerkte Wiederherstellung und übernimmt keine Einstellungen aus dem Backup.
+
+Zeitbuchungen, Kunden, Projekte und Teilprojekte verwenden eigene Bearbeitungskontexte auf der Hauptwarteschlange. Bei einem Validierungsfehler bleibt der Entwurf offen. Scheitert erst das Speichern im Hauptkontext, bleiben die Änderungen bis zum erneuten Versuch im Speicher. Ein Neustart kann sie verwerfen. Die App meldet auch Lesefehler bei Listenabfragen.
+
+Die Tests verwenden getrennte temporäre Datenbanken mit synthetischen Daten. Vor einer Freigabe bleibt ein Vergleich mit einer Kopie der tatsächlich verwendeten Datenbank erforderlich.
+
 ## Daten und Freigabe
 
 Die Bestandsaufnahme und die technische Umstellung können unabhängig vom laufenden iPhone-Backup erfolgen. Bevor die bestehende Installation ersetzt oder eine Version ausgeliefert wird, sind der konkrete Update-Pfad von aXTimes Pro 1.0.6 Build 135, seine Daten und die App-Identität separat zu prüfen. Siehe [README.md](README.md).

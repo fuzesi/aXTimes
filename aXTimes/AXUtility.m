@@ -34,12 +34,15 @@
 
 
 + (void)dayTypeChangedWithIndex:(NSInteger)selectedSegment withDate:(NSDate *)date {
-    DayType *dayType = [[AXDataStore sharedInstance] getDayTypeForCalendarDay:date];
+    BOOL failed = NO;
+    DayType *dayType = [[AXDataStore sharedInstance] getDayTypeForCalendarDay:date readFailed:&failed];
+    if (failed) return;
     
     BOOL work = NO;
         
     if (selectedSegment == DayTypusNotAWorkingDay || selectedSegment == UISegmentedControlNoSegment) {
-        WorkingWeekSetting *workingWeekSetting = [[AXDataStore sharedInstance] getLatestWorkingWeekSettingForDate:date];
+        WorkingWeekSetting *workingWeekSetting = [[AXDataStore sharedInstance] getLatestWorkingWeekSettingForDate:date readFailed:&failed];
+        if (failed) return;
         NSCalendar *cal = [NSCalendar defaultCalendar_Static:YES];
         NSDateComponents *components = [cal components:CALENDARUNITCOMPONENTS fromDate:date];
         
@@ -110,39 +113,43 @@
     return fmod(weekDayFromComponents + 5, 7);
 }
 
-+ (void)handleCommentChange:(DayEntry *)dayEntry andText:(NSString *)textViewString {
-    if (!textViewString) {
-        return;
++ (BOOL)acceptDraft:(NSManagedObjectContext *)draft from:(UIViewController *)presenter afterSave:(void (^)(void))completion {
+    AXDataStore *store = AXDataStore.sharedInstance;
+    AXEditResult result = [store commitEditingContext:draft afterSave:completion];
+    if (result != AXEditResultRejected) return YES; // Pending writes use the global retry alert.
+    if (!store.hasPendingSaveFailure) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self showWarning:NSLocalizedString(@"EditRejected", nil) from:presenter];
+        });
     }
-    
-    if ([textViewString isEqualToString:dayEntry.comment]) {
-        // nothing to do since the string did not change
-        return;
+    return NO;
+}
+
++ (BOOL)handleCommentChange:(DayEntry *)dayEntry andText:(NSString *)textViewString {
+    if (!textViewString || [textViewString isEqualToString:dayEntry.comment]) return YES;
+    NSManagedObjectContext *context = dayEntry.managedObjectContext;
+    if (!context) return NO;
+    // New entries are counted once by the parent did-save observer.
+    if (dayEntry.isInserted || [dayEntry.comment.trim isEqualToString:textViewString.trim]) {
+        dayEntry.comment = textViewString;
+        return YES;
     }
-    
-    // new comment or update existing comment
-    if (textViewString &&
-        ![textViewString isEqualToString:@""]) {
-        Comment *comment = [[AXDataStore sharedInstance] getComment:textViewString];
-        if (comment) {
-            comment.usage = @([comment.usage intValue] + 1);
-            comment.lastUsedDate = [NSDate date];
-        } else {
-            comment = [[[AXDataStore sharedInstance] managedObjectContext] newCommentEntityWithComment:textViewString];
-        }
+    AXDataStore *store = AXDataStore.sharedInstance;
+    BOOL failed = NO;
+    Comment *old = dayEntry.comment.trim.length ? [store getComment:dayEntry.comment inContext:context readFailed:&failed] : nil;
+    if (failed) return NO;
+    Comment *next = textViewString.trim.length ? [store getComment:textViewString inContext:context readFailed:&failed] : nil;
+    if (failed) return NO;
+    if (next) {
+        next.usage = @(next.usage.integerValue + 1);
+        next.lastUsedDate = NSDate.date;
+    } else if (textViewString.trim.length) {
+        (void)[context newCommentEntityWithComment:textViewString.trim];
     }
-    
-    // handle the old comment if the dayentry had one
-    if (![dayEntry.comment isEqualToString:@""]) {
-        Comment *comment = [[AXDataStore sharedInstance] getComment:dayEntry.comment];
-        if ([comment.usage isEqualToNumber:@(1)]) {
-            [[AXDataStore sharedInstance] deleteObject:comment];
-        } else {
-            comment.usage = @([comment.usage intValue] - 1);
-        }
-    }
-    // now set new comment
+    if (old.usage.integerValue == 1) [context deleteObject:old];
+    else if (old) old.usage = @(old.usage.integerValue - 1);
     dayEntry.comment = textViewString;
+    return YES;
 }
 
 @end

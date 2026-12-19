@@ -6,6 +6,7 @@
 //  Copyright (c) 2013 aXimilate. All rights reserved.
 //
 
+#import "AXUtility.h"
 #import "AXEditProjectTableViewController.h"
 #import "NSString+AXNSStringCategory.h"
 
@@ -75,15 +76,27 @@ static NSString *SegmentedControlCellIdentifier = @"SegmentedControlCell";
     UIBarButtonItem *leftButton = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel target:self action:@selector(cancel)];
     self.navigationItem.leftBarButtonItem = leftButton;
     
-    self.childContext = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSPrivateQueueConcurrencyType];
+    self.childContext = [AXDataStore.sharedInstance editingContext];
     if (!self.newProject) {
         NSManagedObject *returnObject = [[AXDataStore sharedInstance] fetchObjectWithManagedObjectIDWithChildContext:[self.project objectID] andContext:self.childContext];
         Project *projectWithChildContext = (Project *)returnObject;
+        if (!projectWithChildContext) {
+            [self cancel];
+            return;
+        }
         self.project = projectWithChildContext;
     } else {
-        [[AXDataStore sharedInstance] turnIntoChildContext:self.childContext];
+        NSInteger position = [[AXDataStore sharedInstance] projectPosition];
+        if (position == NSNotFound) {
+            [self cancel];
+            return;
+        }
         Project *newProject = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Project class]) inManagedObjectContext:self.childContext];
         Project *basicProject = [[AXDataStore sharedInstance] getBasicProject];
+        if (!basicProject) {
+            [self cancel];
+            return;
+        }
         newProject.active = @YES;
         newProject.useSubProjectsBudget = @NO;
         newProject.budget = [NSDecimalNumber zero];
@@ -101,7 +114,7 @@ static NSString *SegmentedControlCellIdentifier = @"SegmentedControlCell";
         newProject.name = @"";
         newProject.projectDescription = @"";
         
-        newProject.position = [NSNumber numberWithInteger:[[AXDataStore sharedInstance] projectPosition]];
+        newProject.position = @(position);
         newProject.roundingBehaviour = basicProject.roundingBehaviour;
         newProject.timeUnit = basicProject.timeUnit;
         
@@ -618,7 +631,12 @@ static NSString *SegmentedControlCellIdentifier = @"SegmentedControlCell";
     BOOL setNewDefault = NO;
     if (self.newProject) {
         // -1 because the basic project should already exist
-        if ([[AXDataStore sharedInstance] getCountForAllManagedObjectsForClass:[Project class]] - 1 == 0) {
+        NSUInteger count = [AXDataStore.sharedInstance getCountForAllManagedObjectsForClass:Project.class];
+        if (count == NSNotFound) return;
+        if (count == 1) {
+            Project *basic = [AXDataStore.sharedInstance getBasicProjectWithContext:self.childContext];
+            if (!basic) return;
+            basic.defaultProject = @NO;
             // set new default because it is the first project
             setNewDefault = YES;
             self.project.defaultProject = @YES;
@@ -634,19 +652,14 @@ static NSString *SegmentedControlCellIdentifier = @"SegmentedControlCell";
                            andTimeZone:[[NSTimeZone systemTimeZone] name]];
     }
     
-    NSError *error = nil;
-    if (![[self.project managedObjectContext] save:&error]) {
-
-    } else {
+    SettingsManager *settings = self.settingsManager;
+    if (![AXUtility acceptDraft:self.childContext from:self afterSave:^{
         if (setNewDefault) {
-            // update settings if save was successful
-            [self.settingsManager setIsCheckinSettingNoProject:NO];
-            [self.settingsManager setIsCheckinSettingLastProject:NO];
-            Project *project = [[AXDataStore sharedInstance] getBasicProject];
-            project.defaultProject = @NO;
+            [settings setIsCheckinSettingNoProject:NO];
+            [settings setIsCheckinSettingLastProject:NO];
         }
-        [self.settingsManager advanceProjectColorRotation];
-    }
+        [settings advanceProjectColorRotation];
+    }]) return;
     [self dismissViewControllerAnimated:YES
                              completion:nil];
 }
@@ -658,37 +671,39 @@ static NSString *SegmentedControlCellIdentifier = @"SegmentedControlCell";
 }
 
 - (void)delete {
-    BOOL setNewDefault = NO;
-    if ([self.project.defaultProject boolValue]) {
-        // this project used to be default
-        setNewDefault = YES;
+    // Keep the open draft intact if delete validation fails.
+    AXDataStore *store = AXDataStore.sharedInstance;
+    NSManagedObjectContext *deletion = [store editingContext];
+    NSManagedObject *target = [store fetchObjectWithManagedObjectIDWithChildContext:self.project.objectID
+                                                                      andContext:deletion];
+    if (!target) return;
+    BOOL setNewDefault = [((Project *)target).defaultProject boolValue];
+    if (setNewDefault) {
+        Project *basic = [store getBasicProjectWithContext:deletion];
+        if (!basic || basic == target) return;
+        basic.defaultProject = @YES;
     }
-    [self.project.managedObjectContext deleteObject:self.project];
-    NSError *error = nil;
-    if (![[self.project managedObjectContext] save:&error]) {
-        
-    } else {
-        UINavigationController *navigationController;
+    [deletion deleteObject:target];
+    if (![AXUtility acceptDraft:deletion from:self afterSave:^{
         if (setNewDefault) {
-            // upon default project settings upon successfull save
-            [self.settingsManager setIsCheckinSettingNoProject:YES];
-            [self.settingsManager setIsCheckinSettingLastProject:NO];
-            Project *project = [[AXDataStore sharedInstance] getBasicProject];
-            project.defaultProject = @YES;
+            SettingsManager *settings = [SettingsManager new];
+            [settings setIsCheckinSettingNoProject:YES];
+            [settings setIsCheckinSettingLastProject:NO];
         }
-        if ([self.presentingViewController isKindOfClass:[AXRootViewController class]]) {
-            AXRootViewController *sideMenu = (AXRootViewController *)self.presentingViewController;
-            if ([sideMenu.contentViewController isKindOfClass:[UITabBarController class]]) {
-                UITabBarController *tabBarController = (UITabBarController *)sideMenu.contentViewController;
-                if ([tabBarController.viewControllers[3] isKindOfClass:[UINavigationController class]]) {
-                    navigationController = (UINavigationController *)tabBarController.viewControllers[3];
-                }
+    }]) return;
+    UINavigationController *navigationController = nil;
+    if ([self.presentingViewController isKindOfClass:[AXRootViewController class]]) {
+        AXRootViewController *sideMenu = (AXRootViewController *)self.presentingViewController;
+        if ([sideMenu.contentViewController isKindOfClass:[UITabBarController class]]) {
+            UITabBarController *tabBarController = (UITabBarController *)sideMenu.contentViewController;
+            if ([tabBarController.viewControllers[3] isKindOfClass:[UINavigationController class]]) {
+                navigationController = (UINavigationController *)tabBarController.viewControllers[3];
             }
         }
-        
-        if (navigationController) {
-            [navigationController popViewControllerAnimated:NO];
-        }
+    }
+
+    if (navigationController) {
+        [navigationController popViewControllerAnimated:NO];
     }
     
     [self dismissViewControllerAnimated:YES

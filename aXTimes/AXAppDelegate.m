@@ -21,6 +21,10 @@
 static NSString *kReadPasteboardDataQuery = @"readPasteboardData";
 
 @interface AXAppDelegate () <WatchCommunicationAppDelegate>
+@property (nonatomic) BOOL dataReady;
+@property (nonatomic) BOOL readWarningPending;
+@property (nonatomic) BOOL warningScheduled;
+@property (nonatomic, weak) UIAlertController *storeWarning;
 
 @property (strong, nonatomic) SettingsManager *settingsManager;
 
@@ -39,11 +43,16 @@ static NSString *kReadPasteboardDataQuery = @"readPasteboardData";
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
 
     application.applicationSupportsShakeToEdit = YES;
-    self.settingsManager = [SettingsManager new];
-    [AXDataStore sharedInstance];
-    if (![self setupBasicProject]) {
-        [self setupBasicProject];
+    if (![AXDataStore sharedInstance].managedObjectContext || ![self setupBasicProject]) {
+        // The scene presents a recovery message instead of opening an empty workspace.
+        return YES;
     }
+    self.dataReady = YES;
+    for (NSNotificationName name in @[AXStoreReadFailed, AXStoreSaveFailed]) {
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(storeFailed:)
+                                                  name:name object:AXDataStore.sharedInstance];
+    }
+    self.settingsManager = [SettingsManager new];
 
     [self.settingsManager setupInitialWithForce:NO];
     [self setupApperance];
@@ -81,10 +90,56 @@ static NSString *kReadPasteboardDataQuery = @"readPasteboardData";
     return configuration;
 }
 
+- (void)storeFailed:(NSNotification *)notification {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if ([notification.name isEqual:AXStoreReadFailed]) self.readWarningPending = YES;
+        [self presentStoreWarning];
+    });
+}
+
+- (void)presentStoreWarning {
+    AXDataStore *store = AXDataStore.sharedInstance;
+    BOOL saveFailed = store.hasPendingSaveFailure;
+    if ((!saveFailed && !self.readWarningPending) || self.warningScheduled ||
+        self.window.windowScene.activationState != UISceneActivationStateForegroundActive) return;
+
+    UIViewController *host = self.window.rootViewController;
+    while (host.presentedViewController) host = host.presentedViewController;
+    if (host == self.storeWarning && host && !host.isBeingDismissed) return;
+    if (!host.viewIfLoaded.window || host.isBeingPresented || host.isBeingDismissed ||
+        [host isKindOfClass:UIAlertController.class]) {
+        self.warningScheduled = YES;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 2), dispatch_get_main_queue(), ^{
+            self.warningScheduled = NO;
+            [self presentStoreWarning];
+        });
+        return;
+    }
+
+    NSString *title = saveFailed ? NSLocalizedString(@"StoreSaveTitle", nil) : NSLocalizedString(@"StoreReadTitle", nil);
+    NSString *message = saveFailed ? NSLocalizedString(@"StoreSaveMessage", nil) : NSLocalizedString(@"StoreReadMessage", nil);
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title message:message
+                                                            preferredStyle:UIAlertControllerStyleAlert];
+    self.storeWarning = alert;
+    self.readWarningPending = NO;
+    if (saveFailed) {
+        [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"StoreRetry", nil)
+                                                 style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            self.storeWarning = nil;
+            [store savePendingChanges];
+        }]];
+    }
+    [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:^(UIAlertAction *action) {
+        self.storeWarning = nil;
+        if (!saveFailed && store.hasPendingSaveFailure) [self presentStoreWarning];
+    }]];
+    [host presentViewController:alert animated:YES completion:nil];
+}
+
 - (void)applicationWillResignActive:(UIApplication *)application {
 	// Sent when the application is about to move from active to inactive state. This can occur for certain types of temporary interruptions (such as an incoming phone call or SMS message) or when the user quits the application and it begins the transition to the background state.
 	// Use this method to pause ongoing tasks, disable timers, and throttle down OpenGL ES frame rates. Games should use this method to pause the game.
-    [self writeToSharedSpace];
+    if (self.dataReady && [AXDataStore.sharedInstance savePendingChanges]) [self writeToSharedSpace];
 }
 
 - (void)applicationDidEnterBackground:(UIApplication *)application {
@@ -151,12 +206,18 @@ static NSString *kReadPasteboardDataQuery = @"readPasteboardData";
 #pragma mark - settings setup
 
 - (BOOL)setupBasicProject {
-    if ([[AXDataStore sharedInstance] getBasicProject]) {
+    NSManagedObjectContext *context = [AXDataStore sharedInstance].managedObjectContext;
+    NSFetchRequest *request = [context.persistentStoreCoordinator.managedObjectModel
+                               fetchRequestTemplateForName:@"BasicProject_Request"];
+    if (!request) return NO;
+    NSError *error = nil;
+    NSArray *existing = [context executeFetchRequest:request error:&error];
+    if (!existing) return NO;
+    if (existing.count > 0) {
         return YES;
     }
     
-    NSManagedObjectContext *childContext = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSPrivateQueueConcurrencyType];
-    [[AXDataStore sharedInstance] turnIntoChildContext:childContext];
+    NSManagedObjectContext *childContext = [AXDataStore.sharedInstance editingContext];
     Project *basicProject = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Project class]) inManagedObjectContext:childContext];
     basicProject.name = BASIC_GLOBAL_PROJECT_NAME;
     basicProject.projectDescription = @"";
@@ -196,12 +257,7 @@ static NSString *kReadPasteboardDataQuery = @"readPasteboardData";
     basicProject.lastModifiedDate = date;
     basicProject.identifier = [[NSUUID UUID] UUIDString];
     
-    NSError *error = nil;
-    BOOL result = [[basicProject managedObjectContext] save:&error];
-    if (!result) {
-        NSLog(@"Error: %@ %@", error, [error userInfo]);
-    }
-    return result;
+    return [AXDataStore.sharedInstance commitEditingContext:childContext afterSave:nil] == AXEditResultSaved;
 }
 
 #pragma mark - shared space
@@ -437,6 +493,7 @@ static NSString *kReadPasteboardDataQuery = @"readPasteboardData";
             openURL:(NSURL *)url
   sourceApplication:(NSString *)sourceApplication
          annotation:(id)annotation {
+    if (!self.dataReady) return NO;
     DebugLog(@"Application launched with URL: %@", url);
     if ([sourceApplication hasPrefix:@"com.aximilate"]) {
         if ([[url query] isEqualToString:kReadPasteboardDataQuery]) {
@@ -504,11 +561,38 @@ static NSString *kReadPasteboardDataQuery = @"readPasteboardData";
     if (![scene isKindOfClass:[UIWindowScene class]]) return;
     AXAppDelegate *delegate = (AXAppDelegate *)UIApplication.sharedApplication.delegate;
     self.window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
-    self.window.rootViewController = [[UIStoryboard storyboardWithName:@"MainStoryboard" bundle:nil] instantiateInitialViewController];
+    if (delegate.dataReady) {
+        self.window.rootViewController = [[UIStoryboard storyboardWithName:@"MainStoryboard" bundle:nil] instantiateInitialViewController];
+    } else {
+        UIViewController *recovery = [UIViewController new];
+        recovery.view.backgroundColor = UIColor.systemBackgroundColor;
+        UILabel *message = [UILabel new];
+        message.numberOfLines = 0;
+        message.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
+        message.adjustsFontForContentSizeCategory = YES;
+        message.text = NSLocalizedString(@"database_open_failed", nil);
+        message.translatesAutoresizingMaskIntoConstraints = NO;
+        [recovery.view addSubview:message];
+        UILayoutGuide *guide = recovery.view.layoutMarginsGuide;
+        [NSLayoutConstraint activateConstraints:@[
+            [message.leadingAnchor constraintEqualToAnchor:guide.leadingAnchor],
+            [message.trailingAnchor constraintEqualToAnchor:guide.trailingAnchor],
+            [message.centerYAnchor constraintEqualToAnchor:guide.centerYAnchor]
+        ]];
+        self.window.rootViewController = recovery;
+    }
     delegate.window = self.window;
     [self.window makeKeyAndVisible];
 
 }
+- (void)sceneDidBecomeActive:(UIScene *)scene {
+    AXAppDelegate *delegate = (AXAppDelegate *)UIApplication.sharedApplication.delegate;
+    if (!delegate.dataReady) return;
+    AXDataStore *store = AXDataStore.sharedInstance;
+    if (store.hasPendingSaveFailure) [store savePendingChanges];
+    [delegate presentStoreWarning];
+}
+
 - (void)sceneWillResignActive:(UIScene *)scene {
     [(AXAppDelegate *)UIApplication.sharedApplication.delegate applicationWillResignActive:UIApplication.sharedApplication];
 }

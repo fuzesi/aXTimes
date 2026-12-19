@@ -17,8 +17,6 @@
 
 @property (strong, nonatomic) UIBarButtonItem *clearButton;
 
-@property (nonatomic) NSUInteger fetchedCommentsAllOffset;
-@property (nonatomic) NSUInteger fetchedCommentsFrequentOffset;
 
 @property (nonatomic) NSUInteger fetchedCommentsAllCount;
 @property (nonatomic) NSUInteger fetchedCommentsFrequentCount;
@@ -39,8 +37,6 @@
 	[super viewDidLoad];
     self.title = NSLS_COMMENT;
     self.fetchLimit = 30;
-    self.fetchedCommentsAllOffset = 0;
-    self.fetchedCommentsFrequentOffset = 0;
     self.fetchedCommentsAllCount = [[AXDataStore sharedInstance] getCountCommentsAll];
     self.fetchedCommentsFrequentCount = [[AXDataStore sharedInstance] getCountCommentsFrequent];
 
@@ -86,15 +82,11 @@
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
 
-    self.fetchedCommentsAll = [NSMutableArray new];
-    self.fetchedCommentsFrequent = [NSMutableArray new];
-
-    self.fetchedCommentsAll = [NSMutableArray arrayWithArray:[[AXDataStore sharedInstance] getCommentsAllWithLimit:self.fetchLimit withOffset:self.fetchedCommentsAllOffset]];
-
-    self.fetchedCommentsAllOffset = self.fetchedCommentsAllOffset + 1;
-
-	self.fetchedCommentsFrequent = [NSMutableArray arrayWithArray:[[AXDataStore sharedInstance] getCommentsFrequentWithLimit:self.fetchLimit withOffset:self.fetchedCommentsFrequentOffset]];
-    self.fetchedCommentsFrequentOffset = self.fetchedCommentsFrequentOffset + 1;
+    AXDataStore *store = AXDataStore.sharedInstance;
+    NSArray *all = [store getCommentsAllWithLimit:self.fetchLimit withOffset:0];
+    NSArray *frequent = [store getCommentsFrequentWithLimit:self.fetchLimit withOffset:0];
+    if (all) self.fetchedCommentsAll = all.mutableCopy;
+    if (frequent) self.fetchedCommentsFrequent = frequent.mutableCopy;
 }
 
 - (void)viewWillDisappear:(BOOL)animated {
@@ -190,24 +182,19 @@
 	return cell;
 }
 
-- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)indexPath{
-    
-    if (self.noteSegmentedControl.selectedSegmentIndex == 1) {
-        if((indexPath.row == [self.fetchedCommentsFrequent count] - 1)&& ([self.fetchedCommentsFrequent count] < self.fetchedCommentsFrequentCount)) {
+- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)indexPath{    NSInteger segment = self.noteSegmentedControl.selectedSegmentIndex;
+    if (segment != 1 && segment != 2) return;
+    BOOL frequent = segment == 1;
+    NSMutableArray *rows = frequent ? self.fetchedCommentsFrequent : self.fetchedCommentsAll;
+    NSUInteger total = frequent ? self.fetchedCommentsFrequentCount : self.fetchedCommentsAllCount;
+    if (total == NSNotFound || rows.count >= total || indexPath.row + 1 != rows.count) return;
 
-            [self.fetchedCommentsFrequent addObjectsFromArray:[[AXDataStore sharedInstance] getCommentsFrequentWithLimit:self.fetchLimit withOffset:self.fetchedCommentsFrequentOffset * self.fetchLimit]];
-
-            [self.tableView reloadData];
-        }
-	} else if (self.noteSegmentedControl.selectedSegmentIndex == 2) {
-        if((indexPath.row == [self.fetchedCommentsAll count] - 1)&& ([self.fetchedCommentsAll count] < self.fetchedCommentsAllCount)) {
-            
-            [self.fetchedCommentsAll addObjectsFromArray:[[AXDataStore sharedInstance] getCommentsAllWithLimit:self.fetchLimit withOffset:self.fetchedCommentsAllOffset * self.fetchLimit]];
-
-            [self.tableView reloadData];
-
-        }
-	}
+    AXDataStore *store = AXDataStore.sharedInstance;
+    NSArray *page = frequent ? [store getCommentsFrequentWithLimit:self.fetchLimit withOffset:rows.count]
+                             : [store getCommentsAllWithLimit:self.fetchLimit withOffset:rows.count];
+    if (!page.count) return;
+    [rows addObjectsFromArray:page];
+    [tableView reloadData];
 }
 
 /**

@@ -6,6 +6,7 @@
 //  Copyright © 2016 aXimilate. All rights reserved.
 //
 
+#import "AXUtility.h"
 #import "AXEditCustomerTableViewController.h"
 
 #import "NSString+AXNSStringCategory.h"
@@ -60,13 +61,16 @@ static NSString *StandardCellString = @"AXStandardTableViewCell";
     UIBarButtonItem *leftButton = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel target:self action:@selector(cancel)];
     self.navigationItem.leftBarButtonItem = leftButton;
     
-    self.childContext = [[NSManagedObjectContext alloc] initWithConcurrencyType:NSPrivateQueueConcurrencyType];
+    self.childContext = [AXDataStore.sharedInstance editingContext];
     if (!self.newCustomer) {
         NSManagedObject *returnObject = [[AXDataStore sharedInstance] fetchObjectWithManagedObjectIDWithChildContext:[self.customer objectID] andContext:self.childContext];
         Customer *customerWithChildContext = (Customer *)returnObject;
+        if (!returnObject) {
+            [self cancel];
+            return;
+        }
         self.customer = customerWithChildContext;
     } else {
-        [[AXDataStore sharedInstance] turnIntoChildContext:self.childContext];
         Customer *newCustomer = [NSEntityDescription insertNewObjectForEntityForName:NSStringFromClass([Customer class]) inManagedObjectContext:self.childContext];
 
         newCustomer.active = @YES;
@@ -356,35 +360,35 @@ static NSString *StandardCellString = @"AXStandardTableViewCell";
 
 - (void)done {
     [self dismissKeyboard];
-    NSError *error = nil;
-    if (![[self.customer managedObjectContext] save:&error]) {
-
-    } else {
-        [self.settingsManager advanceClientColorRotation];
-    }
+    SettingsManager *settings = self.settingsManager;
+    if (![AXUtility acceptDraft:self.childContext from:self afterSave:^{
+        [settings advanceClientColorRotation];
+    }]) return;
     [self dismissViewControllerAnimated:YES completion:nil];
 }
 
 - (void)delete {
-    [self.customer.managedObjectContext deleteObject:self.customer];
-    NSError *error = nil;
-    if (![[self.customer managedObjectContext] save:&error]) {
-    
-    } else { // try to pop if save was successful
-        UINavigationController *navigationController;
-        if ([self.presentingViewController isKindOfClass:[AXRootViewController class]]) {
-            AXRootViewController *sideMenu = (AXRootViewController *)self.presentingViewController;
-            if ([sideMenu.contentViewController isKindOfClass:[UITabBarController class]]) {
-                UITabBarController *tabBarController = (UITabBarController *)sideMenu.contentViewController;
-                if ([tabBarController.viewControllers[3] isKindOfClass:[UINavigationController class]]) {
-                    navigationController = (UINavigationController *)tabBarController.viewControllers[3];
-                }
+    // Keep the open draft intact if delete validation fails.
+    AXDataStore *store = AXDataStore.sharedInstance;
+    NSManagedObjectContext *deletion = [store editingContext];
+    NSManagedObject *target = [store fetchObjectWithManagedObjectIDWithChildContext:self.customer.objectID
+                                                                      andContext:deletion];
+    if (!target) return;
+    [deletion deleteObject:target];
+    if (![AXUtility acceptDraft:deletion from:self afterSave:nil]) return;
+    UINavigationController *navigationController = nil;
+    if ([self.presentingViewController isKindOfClass:[AXRootViewController class]]) {
+        AXRootViewController *sideMenu = (AXRootViewController *)self.presentingViewController;
+        if ([sideMenu.contentViewController isKindOfClass:[UITabBarController class]]) {
+            UITabBarController *tabBarController = (UITabBarController *)sideMenu.contentViewController;
+            if ([tabBarController.viewControllers[3] isKindOfClass:[UINavigationController class]]) {
+                navigationController = (UINavigationController *)tabBarController.viewControllers[3];
             }
         }
-        
-        if (navigationController) {
-            [navigationController popViewControllerAnimated:NO];
-        }
+    }
+
+    if (navigationController) {
+        [navigationController popViewControllerAnimated:NO];
     }
 
     [self dismissViewControllerAnimated:YES
