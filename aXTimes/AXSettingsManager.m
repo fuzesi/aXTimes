@@ -7,7 +7,6 @@
 //
 
 #import "AXSettingsManager.h"
-#import "AXUtility.h"
 
 @implementation AXSettingsManager
 

@@ -7,7 +7,6 @@
 //
 
 #import "AXDayViewController.h"
-#import "AXUtility.h"
 #import "AXHourlyWageViewController.h"
 #import "AXSettingsManager.h"
 #import "AXPauseTableViewCell.h"
@@ -16,10 +15,8 @@
 #import "AXCalendarViewController.h"
 #import <SHActionSheetBlocks.h>
 #import "UIImage+AXUIImageCategory.h"
-#import "NSString+AXNSStringCategory.h"
 #import "AXDatePickerTableViewCell.h"
 #import "AXCpyViewController.h"
-#import "NSNumber+AXNSNumberCategory.h"
 
 // checkin + checkout
 static const int NUMBEROFSROWSSBEFOREPAUSESSTART = 2;

@@ -76,12 +76,12 @@ enum EntriesYearExportError: Error {
                     forTime: .month,
                     andDate: monthDate,
                     andLast: lastEntry
-                    ) else {
+                    ), let targetDays = calculationResult.wholeRangeTargetDays else {
                         throw EntriesYearExportError.missingCalculationResult
                 }
                 let hoursPerDay = NSDecimalNumber(decimal: settingsManager.hoursPerDay.decimalValue)
                 if let overtimeTemp = AXCalculation.overtimeHours(
-                    withTargetWorkingDays: calculationResult.wholeRangeTargetDays.decimalNumber,
+                    withTargetWorkingDays: targetDays.decimalNumber,
                     withHoursPerDay: hoursPerDay,
                     withNetTimeHours: netTimeHours.decimalNumber
                     ) {

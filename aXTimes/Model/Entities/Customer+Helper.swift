@@ -18,6 +18,6 @@ extension Customer {
 
     @objc var color: UIColor {
         // fallback black
-        return UIColor(fromHex: colourAsHex ?? "#000000")
+        return UIColor.paletteColor(hex: colourAsHex ?? "#000000")
     }
 }

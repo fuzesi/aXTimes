@@ -7,13 +7,11 @@
 //
 
 #import "AXDayEntriesListViewController.h"
-#import "NSDateFormatter+AXDateFormatters.h"
 
 #import "AXDayEntryDetailsTableViewController.h"
 #import "AXSummaryRegularTableViewCell.h"
 #import "UIImage+AXUIImageCategory.h"
 
-#import "AXUtility.h"
 
 
 @interface AXDayEntriesListViewController ()

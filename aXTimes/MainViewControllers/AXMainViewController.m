@@ -7,14 +7,10 @@
 //
 
 #import "AXMainViewController.h"
-#import "AXUtility.h"
-#import "NSNumber+AXNSNumberCategory.h"
 #import <QuartzCore/QuartzCore.h>
 #import "UIImage+AXUIImageCategory.h"
 #import "AXRoundButton.h"
-#import "NSString+AXNSStringCategory.h"
 #import "AXAttendanceRecorder.h"
-#import "NSDateFormatter+AXDateFormatters.h"
 
 @interface AXMainViewController ()
 @property (nonatomic, strong) NSDate *todayDate;

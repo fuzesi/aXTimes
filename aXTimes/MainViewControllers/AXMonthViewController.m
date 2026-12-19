@@ -12,7 +12,6 @@
 #import <QuartzCore/QuartzCore.h>
 #import "AXCalculation.h"
 #import "AXSettingsManager.h"
-#import "AXUtility.h"
 #import "UIImage+AXUIImageCategory.h"
 
 @interface AXMonthViewController ()

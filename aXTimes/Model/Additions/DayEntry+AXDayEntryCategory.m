@@ -8,7 +8,6 @@
 
 #import "DayEntry+AXDayEntryCategory.h"
 #import "AXSettingsManager.h"
-#import "NSNumber+AXNSNumberCategory.h"
 #import "Pause+AXPauseCategory.h"
 
 static NSNumberFormatter *decimalNumberFormatter;

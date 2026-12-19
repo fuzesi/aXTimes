@@ -6,9 +6,7 @@
 //  Copyright (c) 2013 aXimilate. All rights reserved.
 //
 
-#import "AXUtility.h"
 #import "AXEditProjectTableViewController.h"
-#import "NSString+AXNSStringCategory.h"
 
 #import "AXTextFieldTableViewCell.h"
 #import "AXDatePickerTableViewCell.h"
@@ -16,8 +14,6 @@
 #import "AXRootViewController.h"
 #import "AXClientSelectionTableViewController.h"
 #import "NSDecimalNumber+AXNSDecimalNumberCategory.h"
-#import "NSNumberFormatter+AXNSNumberFormatterCategory.h"
-#import "UIColor+AXUIColorCategory.h"
 
 typedef NS_ENUM (NSUInteger, EditProjectFieldType) {
     EditProjectFieldTypeProjectName = 0,

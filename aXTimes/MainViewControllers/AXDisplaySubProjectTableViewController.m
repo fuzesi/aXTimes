@@ -10,7 +10,6 @@
 #import "AXEditSubProjectTableViewController.h"
 #import "AXStandardTableViewCell.h"
 #import "NSDecimalNumber+AXNSDecimalNumberCategory.h"
-#import "NSString+AXNSStringCategory.h"
 
 @implementation AXDisplaySubProjectTableViewController
 

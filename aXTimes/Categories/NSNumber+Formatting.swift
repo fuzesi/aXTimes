@@ -8,7 +8,34 @@
 
 import Foundation
 
+extension NumberFormatter {
+    private static let sharedReportFormatter = makeReportFormatter()
+
+    private static func makeReportFormatter() -> NumberFormatter {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.maximumFractionDigits = 2
+        formatter.minimumFractionDigits = 2
+        formatter.roundingIncrement = 0.01
+        formatter.roundingMode = .halfUp
+        return formatter
+    }
+
+    @objc(defaultNumberFormatter_Static:)
+    class func reportFormatter(cached: Bool) -> NumberFormatter {
+        cached ? sharedReportFormatter : makeReportFormatter()
+    }
+}
+
 extension NSNumber {
+    @objc func stringValueNumberFormatted() -> String {
+        NumberFormatter.reportFormatter(cached: true).string(from: self) ?? stringValue
+    }
+
+    @objc(add:) func addingDecimal(_ number: NSNumber) -> NSDecimalNumber {
+        decimalNumber.adding(number.decimalNumber)
+    }
+
     @objc func numberAsSecondsToCountdownString() -> String {
         // Preserve the live timer's two-decimal rounding before extracting whole units.
         func wholeUnits(_ value: Double) -> Int32 {

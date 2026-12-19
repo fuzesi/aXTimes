@@ -1415,6 +1415,166 @@ final class UnitTest: XCTestCase {
         XCTAssertEqual(calc.overtimeHours(targetDays: nil, dailyHours: 8, netHours: -0.0).doubleValue.sign, .plus)
     }
 
+    @MainActor
+    func testFailedScheduleReadPreservesExistingDayType() throws {
+        final class UnavailableSchedule: AXDataStore {
+            override func getLatestWorkingWeekSetting(for date: Date!,
+                                                       readFailed failed: UnsafeMutablePointer<ObjCBool>!) -> WorkingWeekSetting! {
+                failed.pointee = true
+                return nil
+            }
+        }
+        let model = try XCTUnwrap(AXDataStore.sharedInstance()?.managedObjectContext.persistentStoreCoordinator?.managedObjectModel)
+        let container = try openTemporaryStore(at: temporaryStoreURL(), model: model)
+        let store = try XCTUnwrap(UnavailableSchedule(container: container))
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        let day = container.viewContext.newDayTypeEntity(forTargetDate: date)
+        day.setHoliday()
+        XCTAssertTrue(store.savePendingChanges())
+        AXUtility.applyDayType(DayTypus.noSelectionIsWork.rawValue, date: date, store: store)
+        XCTAssertFalse(container.viewContext.hasChanges)
+        XCTAssertTrue(try XCTUnwrap(store.getDayType(forCalendarDay: date)).isHoliday)
+    }
+
+    func testDayTypeResultDefaultsAndFractionalDays() {
+        let days = AXDayTypesCalculationResult()
+        XCTAssertEqual([days.wholeRangeTargetDays, days.limitedRangeTargetDays, days.vacationDays,
+                        days.sicknessDays, days.pulicHolidaysDays, days.dayOffDays, days.isRelevantForYearOvertime],
+                       Array(repeating: NSNumber(value: 0), count: 7))
+        days.limitedRangeTargetDays = 0.5
+        XCTAssertTrue(days.description.contains("Limited Range Target Days 0.5"))
+        XCTAssertEqual(days.wholeRangeTargetDays, 0)
+    }
+
+    @MainActor
+    func testScheduleExceptionsFollowHistoricalWeekAndCanBeRemoved() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let calendar = Calendar.defaultCalendar(isStatic: true)
+        let monday = try XCTUnwrap(calendar.date(from: DateComponents(year: 2024, month: 2, day: 26, hour: 12)))
+        let tuesday = try XCTUnwrap(monday.add(days: 1))
+        let schedule = WorkingWeekSetting(context: context)
+        schedule.configure(withValidUntilDate: tuesday)
+        schedule.configure(withWorkingWeek: [0, 1, 0, 0, 0, 0, 0])
+        XCTAssertTrue(store.savePendingChanges())
+        for (date, isWorking) in [(monday, false), (tuesday, true)] {
+            let work = DayTypus.noSelectionIsWork.rawValue
+            let off = DayTypus.notAWorkingDay.rawValue
+            AXUtility.applyDayType(isWorking ? off : work, date: date, store: store)
+            XCTAssertTrue(store.savePendingChanges())
+            let exception = try XCTUnwrap(store.getDayType(forCalendarDay: date))
+            XCTAssertEqual(exception.isWork, !isWorking)
+            AXUtility.applyDayType(isWorking ? work : off, date: date, store: store)
+            XCTAssertTrue(store.savePendingChanges())
+            XCTAssertNil(store.getDayType(forCalendarDay: date))
+        }
+    }
+
+    @MainActor
+    func testCommentWhitespaceDoesNotChangeUsage() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let day = try XCTUnwrap(BackupCodec(context: context).decode(entry(), entity: "DayEntry") as? DayEntry)
+        XCTAssertTrue(store.savePendingChanges())
+        let draft = try XCTUnwrap(store.editingContext())
+        let copy = try XCTUnwrap(draft.existingObject(with: day.objectID) as? DayEntry)
+        let comments = NSFetchRequest<Comment>(entityName: "Comment")
+        let oldUsage = try XCTUnwrap(draft.fetch(comments).first?.usage)
+        XCTAssertTrue(AXUtility.updateComment(copy, text: " Test "))
+        XCTAssertEqual(copy.comment, " Test ")
+        XCTAssertEqual(try draft.fetch(comments).map(\.usage), [oldUsage])
+        XCTAssertEqual(day.comment, "Test")
+    }
+
+    func testDateFormatPatternsAndIndependentInstances() {
+        let cached = DateFormatter.monthYear(isStatic: true)
+        XCTAssertTrue(cached === DateFormatter.monthYear(isStatic: true))
+        let local = DateFormatter.monthYear(isStatic: false)
+        XCTAssertFalse(cached === local)
+        local.locale = Locale(identifier: "de_DE")
+        local.timeZone = TimeZone(secondsFromGMT: 0)
+        XCTAssertEqual(local.string(from: Date(timeIntervalSince1970: 0)), "Januar 1970")
+        XCTAssertEqual(DateFormatter.dayMonthYear(isStatic: false).dateFormat, "dd.MM.yyyy")
+    }
+
+    func testCommentWhitespaceAndLineCounting() {
+        XCTAssertEqual((" \nGrüße 👋\t" as NSString).trim(), "Grüße 👋")
+        XCTAssertEqual(("" as NSString).numberOfLines(), 1)
+        XCTAssertEqual(("a\r\nb\u{2028}" as NSString).numberOfLines(), 4)
+        XCTAssertEqual("10".append(withWhiteSpace: "h"), "10 h")
+    }
+
+    func testPaletteShorthandAndTransparency() {
+        XCTAssertEqual(UIColor.paletteColor(hex: "#aB3").hex, "#aabb33")
+        let color = UIColor.paletteColor(hex: "12345680")
+        XCTAssertEqual(color.hex, "#123456")
+        XCTAssertEqual(color.cgColor.alpha, 128.0 / 255, accuracy: 0.000001)
+        XCTAssertEqual(UIColor.paletteColor(hex: "xyz"), .black)
+    }
+
+    func testSummaryDistinguishesMissingValuesFromZero() {
+        let days = AXDayTypesCalculationResult()
+        days.wholeRangeTargetDays = 20
+        days.vacationDays = 2
+        let empty = AXSummaryCalculationResult(calculationResults: [], with: days)
+        XCTAssertNil(empty.netWorkingTimeHours)
+        XCTAssertNil(empty.overtimeHours)
+        XCTAssertEqual(empty.displayInfo.netWorkingTimeHours, "-")
+        XCTAssertEqual(empty.displayInfo.plannedWorkingTimeDays, "20")
+        XCTAssertEqual(empty.displayInfo.vacation, "2")
+
+        let row = AXSummaryCalculationResult(dayTypesCalculationResult: days)
+        row.netWorkingTimeHours = 0
+        let zero = AXSummaryCalculationResult(calculationResults: [row], with: days)
+        XCTAssertEqual(zero.netWorkingTimeHours, 0)
+        XCTAssertEqual(zero.displayInfo.netWorkingTimeHours, NSNumber(value: 0).displayTime)
+        XCTAssertFalse(zero.displayInfo.overtimeUseColor)
+        XCTAssertNil(zero.income)
+    }
+
+    func testNestedReportAppliesTargetOnceAndPreservesDisplay() {
+        let settings = SettingsManager()
+        let previous = settings.hoursPerDay
+        defer { settings.hoursPerDay = previous }
+        settings.hoursPerDay = 8
+        let days = AXDayTypesCalculationResult()
+        days.limitedRangeTargetDays = 1
+        let first = AXSummaryCalculationResult(dayTypesCalculationResult: days)
+        first.netWorkingTimeHours = 5
+        first.averageTimePerDay = 2
+        first.income = NSDecimalNumber(string: "12.35")
+        let group = AXSummaryCalculationResult(calculationResults: [first], with: days)
+        XCTAssertEqual(group.overtimeHours, -3)
+        XCTAssertTrue(group.displayInfo.overtimeUseColor)
+        XCTAssertEqual(group.displayInfo.overTimeColor, UIColor(red: 205/255, green: 38/255, blue: 38/255, alpha: 1))
+        let second = AXSummaryCalculationResult(dayTypesCalculationResult: days)
+        second.netWorkingTimeHours = 7
+        second.averageTimePerDay = 3
+        second.income = NSDecimalNumber(string: "0.65")
+        let total = AXSummaryCalculationResult(calculationResults: [group, second], with: days)
+        XCTAssertEqual(total.netWorkingTimeHours, 12)
+        XCTAssertEqual(total.overtimeHours, 4)
+        XCTAssertEqual(total.overtimeDays, 0.5)
+        XCTAssertEqual(total.averageTimePerDay, 5)
+        XCTAssertEqual(total.income, 13)
+        XCTAssertEqual(total.displayInfo.income, NSNumber(value: 13).stringValueNumberFormatted() + " " + settings.currencyIso)
+        XCTAssertEqual(total.displayInfo.overTimeColor, UIColor(red: 108/255, green: 162/255, blue: 21/255, alpha: 1))
+    }
+
+    func testReportNumberFormattingAndAddition() {
+        let cached = NumberFormatter.reportFormatter(cached: true)
+        XCTAssertTrue(cached === NumberFormatter.reportFormatter(cached: true))
+        let formatter = NumberFormatter.reportFormatter(cached: false)
+        XCTAssertFalse(cached === formatter)
+        formatter.locale = Locale(identifier: "de_DE")
+        XCTAssertEqual(formatter.string(from: 1234.5), "1.234,50")
+        XCTAssertEqual(formatter.string(from: NSDecimalNumber(string: "-1.235")), "-1,24")
+        formatter.locale = Locale(identifier: "en_US")
+        XCTAssertEqual(formatter.string(from: 1234.5), "1,234.50")
+        let sum = NSDecimalNumber(string: "0.1").addingDecimal(NSDecimalNumber(string: "0.2"))
+        XCTAssertEqual(sum, NSDecimalNumber(string: "0.3"))
+    }
+
     func testWorkCalendarYearBoundariesAndLeapDays() throws {
         let calendar = Calendar.defaultCalendar(isStatic: true)
         XCTAssertEqual(calendar.firstWeekday, 2)

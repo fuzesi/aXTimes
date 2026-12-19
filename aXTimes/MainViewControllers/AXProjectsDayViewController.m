@@ -7,14 +7,12 @@
 //
 
 #import "AXProjectsDayViewController.h"
-#import "AXUtility.h"
 #import "AXHourlyWageViewController.h"
 #import "AXSettingsManager.h"
 #import "AXPauseTableViewCell.h"
 #import <MEAlertView.h>
 #import "UIImage+AXUIImageCategory.h"
 #import "ProjectEntry.h"
-#import "NSString+AXNSStringCategory.h"
 
 @interface AXProjectsDayViewController ()
 @property (strong, nonatomic) NSFetchedResultsController *fetchedResultsController;

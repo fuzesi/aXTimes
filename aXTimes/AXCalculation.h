@@ -6,9 +6,6 @@
 //  Copyright (c) 2013 aXimilate. All rights reserved.
 //
 
-#import "AXDayTypesCalculationResult.h"
-#import "AXSummaryCalculationResult.h"
-#import "AXSummaryDisplayInformation.h"
 
 @class DayEntry;
 @class Project;

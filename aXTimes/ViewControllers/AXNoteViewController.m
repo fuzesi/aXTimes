@@ -7,7 +7,6 @@
 //
 
 #import "AXNoteViewController.h"
-#import "NSString+AXNSStringCategory.h"
 #import "AXStandardTableViewCell.h"
 
 @interface AXNoteViewController ()

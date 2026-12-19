@@ -7,8 +7,6 @@
 //
 
 #import "AXHourlyWageViewController.h"
-#import "NSString+AXNSStringCategory.h"
-#import "NSNumberFormatter+AXNSNumberFormatterCategory.h"
 
 @interface AXHourlyWageViewController ()
 

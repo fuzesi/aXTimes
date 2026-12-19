@@ -7,7 +7,6 @@
 //
 
 #import "NSDecimalNumber+AXNSDecimalNumberCategory.h"
-#import "NSNumberFormatter+AXNSNumberFormatterCategory.h"
 
 @implementation NSDecimalNumber (AXNSDecimalNumberCategory)
 

@@ -13,7 +13,6 @@
 
 #import "AXTextViewTableViewCell.h"
 
-#import "NSString+AXNSStringCategory.h"
 #import "AXStandardTableViewCell.h"
 
 typedef NS_ENUM (NSUInteger, GeneralSettingsTextFieldType) {

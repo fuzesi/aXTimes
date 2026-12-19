@@ -6,7 +6,6 @@
 //  Copyright (c) 2015 aXimilate. All rights reserved.
 //
 
-#import "AXUtility.h"
 #import "AXCpyViewController.h"
 #import "AXRootViewController.h"
 #import "AXDayEntryDetailsTableViewController.h"

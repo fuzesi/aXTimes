@@ -62,3 +62,27 @@ Die Bestandsaufnahme und die technische Umstellung können unabhängig vom laufe
 ## StoreKit-Teststand
 
 Das separate Schema `aXTimes-StoreKit-Tests` verwendet ein fiktives Produkt. Die Tests rufen dieselbe Kaufverwaltung auf wie die App. Für den Nachweis der Übernahme eines echten App-Store-Kaufs ist ein separater Test im Originalprodukt erforderlich. Die Test-App hat eine eigene App-Identität. Siehe [StoreKitTests/README.md](../StoreKitTests/README.md).
+
+## Zahlenformatierung und Dezimaladdition in Swift 6
+
+Die Swift-Erweiterungen von NSNumber und NumberFormatter behalten die bisherigen Objective-C-Selektoren bei. Die Anzeige verwendet zwei Nachkommastellen und kaufmännische Rundung. Summen werden weiterhin mit NSDecimalNumber ohne vorherige Anzeigerundung gebildet.
+
+Der direkte Vergleich im Simulator ergab bei 5.005 Formatierungen (Systemformat und vier Regionsformate) und 5.005 Additionen keine Abweichungen. Der dauerhafte Test prüft unter anderem die getrennten Formatter-Instanzen, negative Rundungsgrenzen und die Dezimaladdition.
+
+## Berichtszusammenfassungen und Anzeige in Swift 6
+
+AXSummaryCalculationResult summiert die Werte der Teilprojekte einschließlich ihrer Tagesdurchschnitte. Fehlende Werte bleiben von Nullwerten unterscheidbar. Die Überstunden ergeben sich einmal je Gruppe aus der gesamten Nettozeit und den bis dahin zählenden Solltagen. AXSummaryDisplayInformation formatiert Zeiten, Tageszahlen, Einnahmen und Restbudgets und setzt die bisherigen Überstundenfarben.
+
+Im Simulator stimmten 9.000 Vergleiche mit den bisherigen Objective-C-Klassen überein. Für 240 Einzelberichte und 120 Zusammenfassungen wurden jeweils neun Zahlenfelder und 16 Anzeigeeigenschaften geprüft. Die Fälle umfassten beide Zeitformate und 0, 7,5 sowie 8 Stunden pro Arbeitstag.
+
+## Datumsformatierung, Texte und Farben in Swift 6
+
+Die sieben Datumsformate behalten ihre bisherigen Muster und unterstützen gemeinsame oder unabhängige Instanzen. Der vollständige Zeitstempel verwendet wie bisher hh. Die Textfunktionen zählen CR und LF getrennt. Für Projekt- und Kundenfarben gelten RGB-Kurzform, RGB und RGBA mit Alpha am Ende. Fehlende Farben und Werte ohne lesbare Hexziffern ergeben Schwarz. Die separate Farbinterpretation von String.color bleibt unverändert.
+
+Der Simulatorvergleich mit den bisherigen Objective-C-Kategorien ergab 672 identische Datumsanzeigen in vier Regionen und drei Zeitzonen, 300 identische Textergebnisse sowie 12.288 identische Farbwerte. Die dauerhaften Tests prüfen unter anderem Zeilenumbrüche, Transparenz und die Unabhängigkeit der Datumsformatierer.
+
+## AXUtility und AXDayTypesCalculationResult in Swift 6
+
+Die Swift-Klassen behalten die Objective-C-Selektoren und die bisherige Schreibweise pulicHolidaysDays für KVC bei. Tagesausnahmen berücksichtigen den historischen Wochenplan. Ein fehlgeschlagener Lesezugriff bricht die Änderung ab. Kommentaränderungen prüfen beide Zähler vor der ersten Änderung. Bei ausstehenden Schreibvorgängen bleibt der zentrale Wiederholungsdialog zuständig.
+
+Der direkte Vergleich im Simulator umfasste 101 Ergebniszustände mit je sieben Zahlenfeldern und Beschreibung, zehn Spracheinstellungen, 56 Tageszustände, acht Kommentaränderungen, Warntexte und die Bestätigung eines gültigen Entwurfs. Die dauerhaften Tests prüfen zusätzlich das Entfernen von Tagesausnahmen und unveränderte Zähler bei reinen Leerzeichenänderungen.

@@ -7,8 +7,6 @@
 //
 
 #import "AXProjectsSummaryViewController.h"
-#import "NSNumber+AXNSNumberCategory.h"
-#import "NSString+AXNSStringCategory.h"
 
 static NSString *projectSummaryCellString = @"ProjectSummaryTableViewCell";
 static NSString *projectSummarySubCellString = @"ProjectSummarySubTableViewCell";

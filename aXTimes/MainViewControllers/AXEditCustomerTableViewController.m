@@ -6,13 +6,10 @@
 //  Copyright © 2016 aXimilate. All rights reserved.
 //
 
-#import "AXUtility.h"
 #import "AXEditCustomerTableViewController.h"
 
-#import "NSString+AXNSStringCategory.h"
 #import "AXTextFieldTableViewCell.h"
 #import "AXStandardTableViewCell.h"
-#import "UIColor+AXUIColorCategory.h"
 #import "AXRootViewController.h"
 
 static NSString *ColorCellString = @"ColorRightSideTableViewCell";

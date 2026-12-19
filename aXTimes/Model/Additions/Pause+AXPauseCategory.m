@@ -7,7 +7,6 @@
 //
 
 #import "Pause+AXPauseCategory.h"
-#import "NSNumber+AXNSNumberCategory.h"
 
 @implementation Pause (AXPauseCategory)
 

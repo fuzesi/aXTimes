@@ -7,7 +7,6 @@
 //
 
 #import "AXPauseViewController.h"
-#import "AXUtility.h"
 #import "AXDatePickerTableViewCell.h"
 
 @interface AXPauseViewController ()

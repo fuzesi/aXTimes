@@ -10,12 +10,9 @@
 #import "AXPauseTableViewCell.h"
 #import "AXStandardTableViewCell.h"
 #import "AXDatePickerTableViewCell.h"
-#import "NSDateFormatter+AXDateFormatters.h"
 #import "UIImage+AXUIImageCategory.h"
 #import "AXAttendanceRecorder.h"
 #import "AXHourlyWageViewController.h"
-#import "AXUtility.h"
-#import "NSString+AXNSStringCategory.h"
 #import "AXRootViewController.h"
 #import "AXPauseViewController.h"
 

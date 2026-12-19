@@ -9,83 +9,65 @@
 import Foundation
 
 extension DateFormatter {
-    private static let staticDayMonthYear: DateFormatter = {
+    private static func make(_ pattern: String) -> DateFormatter {
         let formatter = DateFormatter()
-        formatter.dateFormat = "dd.MM.yyyy"
+        formatter.dateFormat = pattern
         return formatter
-    }()
-
-    @objc static func dayMonthYear(isStatic: Bool) -> DateFormatter {
-        if isStatic {
-            return staticDayMonthYear
-        } else {
-            let formatter = DateFormatter()
-            formatter.dateFormat = "dd.MM.yyyy"
-            return formatter
-        }
     }
 
-    private static let staticHHmmdMMMyy: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm d. MMM yy"
-        return formatter
-    }()
+    private static let HHmmPattern = "HH:mm"
+    private static let cachedHHmm = make(HHmmPattern)
 
-    @objc static func HHmmdMMMyy(isStatic: Bool) -> DateFormatter {
-        if isStatic {
-            return staticHHmmdMMMyy
-        } else {
-            let formatter = DateFormatter()
-            formatter.dateFormat = "HH:mm d. MMM yy"
-            return formatter
-        }
+    @objc(formatter_HH_mm_Static:)
+    static func HHmm(isStatic: Bool) -> DateFormatter {
+        isStatic ? cachedHHmm : make(HHmmPattern)
     }
 
-    private static let staticHHmmdMMM: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm d. MMM"
-        return formatter
-    }()
+    private static let HHmmdMMMPattern = "HH:mm d. MMM"
+    private static let cachedHHmmdMMM = make(HHmmdMMMPattern)
 
-    @objc static func HHmmdMMM(isStatic: Bool) -> DateFormatter {
-        if isStatic {
-            return staticHHmmdMMM
-        } else {
-            let formatter = DateFormatter()
-            formatter.dateFormat = "HH:mm d. MMM"
-            return formatter
-        }
+    @objc(formatter_HH_mm_d_M_Static:)
+    static func HHmmdMMM(isStatic: Bool) -> DateFormatter {
+        isStatic ? cachedHHmmdMMM : make(HHmmdMMMPattern)
     }
 
-    private static let staticHHmm: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm"
-        return formatter
-    }()
+    private static let HHmmdMMMyyPattern = "HH:mm d. MMM yy"
+    private static let cachedHHmmdMMMyy = make(HHmmdMMMyyPattern)
 
-    @objc static func HHmm(isStatic: Bool) -> DateFormatter {
-        if isStatic {
-            return staticHHmm
-        } else {
-            let formatter = DateFormatter()
-            formatter.dateFormat = "HH:mm"
-            return formatter
-        }
+    @objc(formatter_HH_mm_d_M_yy_Static:)
+    static func HHmmdMMMyy(isStatic: Bool) -> DateFormatter {
+        isStatic ? cachedHHmmdMMMyy : make(HHmmdMMMyyPattern)
     }
 
-    private static let staticFulltimeStamp: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd'T'hh:mm:ssZ"
-        return formatter
-    }()
+    private static let monthYearPattern = "MMMM yyyy"
+    private static let cachedMonthYear = make(monthYearPattern)
 
-    @objc static func fulltimeStamp(isStatic: Bool) -> DateFormatter {
-        if isStatic {
-            return staticFulltimeStamp
-        } else {
-            let formatter = DateFormatter()
-            formatter.dateFormat = "yyyy-MM-dd'T'hh:mm:ssZ"
-            return formatter
-        }
+    @objc(formatter_Month_Year_Static:)
+    static func monthYear(isStatic: Bool) -> DateFormatter {
+        isStatic ? cachedMonthYear : make(monthYearPattern)
+    }
+
+    private static let dayMonthYearPattern = "dd.MM.yyyy"
+    private static let cachedDayMonthYear = make(dayMonthYearPattern)
+
+    @objc(formatter_Day_Month_Year_Static:)
+    static func dayMonthYear(isStatic: Bool) -> DateFormatter {
+        isStatic ? cachedDayMonthYear : make(dayMonthYearPattern)
+    }
+
+    private static let dayAbbreviatedMonthYearPattern = "d. MMM yyyy"
+    private static let cachedDayAbbreviatedMonthYear = make(dayAbbreviatedMonthYearPattern)
+
+    @objc(formatter_d_MMM_yyyy_Static:)
+    static func dayAbbreviatedMonthYear(isStatic: Bool) -> DateFormatter {
+        isStatic ? cachedDayAbbreviatedMonthYear : make(dayAbbreviatedMonthYearPattern)
+    }
+
+    private static let fulltimeStampPattern = "yyyy-MM-dd'T'hh:mm:ssZ"
+    private static let cachedFulltimeStamp = make(fulltimeStampPattern)
+
+    @objc(formatter_fulltimeStamp:)
+    static func fulltimeStamp(isStatic: Bool) -> DateFormatter {
+        isStatic ? cachedFulltimeStamp : make(fulltimeStampPattern)
     }
 }

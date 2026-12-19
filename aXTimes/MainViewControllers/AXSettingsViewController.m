@@ -7,9 +7,7 @@
 //
 
 #import "AXSettingsViewController.h"
-#import "AXUtility.h"
 #import "AXSettingsManager.h"
-#import "NSString+AXNSStringCategory.h"
 #import <MEAlertView.h>
 #import "AXCommentTableViewCell.h"
 #import "AXSegmentedControlTableViewCell.h"

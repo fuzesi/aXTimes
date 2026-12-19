@@ -5,7 +5,6 @@
 //  Created by fuesec on 5/11/13.
 //  Copyright (c) 2013 aXimilate. All rights reserved.
 //
-#import "AXUtility.h"
 #import <os/log.h>
 
 #import "AXSummaryCalendarViewController.h"
@@ -16,14 +15,10 @@
 #import "AXActivityMessagesItem.h"
 #import "AXPauseTableViewCell.h"
 #import "UIImage+AXUIImageCategory.h"
-#import "AXSummaryCalculationResult.h"
 #import "AXSummaryAllTableViewCell.h"
 #import "AXSummaryRegularTableViewCell.h"
 #import "UIViewController+AXSideMenu.h"
 #import "AXRootViewController.h"
-#import "NSDateFormatter+AXDateFormatters.h"
-#import "NSNumber+AXNSNumberCategory.h"
-#import "NSString+AXNSStringCategory.h"
 #import "AXProjectsSummaryViewController.h"
 
 typedef NS_ENUM (NSUInteger, SegmentType) {

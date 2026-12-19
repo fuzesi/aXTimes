@@ -7,7 +7,6 @@
 //
 
 #import "AXDefaultCommentViewController.h"
-#import "NSString+AXNSStringCategory.h"
 
 @interface AXDefaultCommentViewController ()
 

@@ -9,6 +9,24 @@
 import UIKit
 
 extension UIColor {
+    // The Objective-C palette accepts RGB shorthand and stores alpha last.
+    @objc(colorFromHex:)
+    static func paletteColor(hex: String) -> UIColor {
+        var digits = hex.replacingOccurrences(of: "#", with: "")
+        if digits.utf16.count == 3 {
+            digits = digits.map { String(repeating: $0, count: 2) }.joined()
+        }
+        if digits.utf16.count == 6 { digits += "ff" }
+        guard let scanned = Scanner(string: digits).scanUInt64(representation: .hexadecimal) else {
+            return .black
+        }
+        let value = UInt32(clamping: scanned)
+        func component(_ shift: Int) -> CGFloat {
+            CGFloat(Float((value >> shift) & 0xff) / 255)
+        }
+        return UIColor(red: component(24), green: component(16), blue: component(8), alpha: component(0))
+    }
+
     @objc var hex: String {
         var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
         getRed(&red, green: &green, blue: &blue, alpha: &alpha)

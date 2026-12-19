@@ -6,14 +6,10 @@
 //  Copyright © 2016 aXimilate. All rights reserved.
 //
 
-#import "AXUtility.h"
 #import "AXDayEntryDetailsTableViewController.h"
 #import "AXDayEntryEditViewController.h"
 #import "AXDayEntrySummaryTableViewCell.h"
 #import "AXCpyViewController.h"
-#import "NSString+AXNSStringCategory.h"
-#import "NSNumber+AXNSNumberCategory.h"
-#import "NSDateFormatter+AXDateFormatters.h"
 #import "AXStandardTableViewCell.h"
 
 static NSString *colorCellString = @"ColorRightSideTableViewCell";

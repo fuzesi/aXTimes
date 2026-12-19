@@ -10,8 +10,6 @@
 
 #import "AXAppDelegate.h"
 
-#import "NSString+AXNSStringCategory.h"
-#import "NSNumber+AXNSNumberCategory.h"
 #import "AXAttendanceRecorder.h"
 
 

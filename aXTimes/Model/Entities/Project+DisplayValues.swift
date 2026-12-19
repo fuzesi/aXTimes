@@ -27,9 +27,9 @@ extension Project {
 
     @objc var color: UIColor {
         guard let parent = parent else {
-            return UIColor(fromHex: colourAsHex)
+            return UIColor.paletteColor(hex: colourAsHex ?? "#000000")
         }
-        return UIColor(fromHex: parent.colourAsHex)
+        return UIColor.paletteColor(hex: parent.colourAsHex ?? "#000000")
 
     }
 
@@ -74,7 +74,7 @@ extension Project {
     }
 
     @objc func budgetDaysDisplayValue(withHoursString hours: String) -> String {
-        return actualBudget.stringValueNumberFormatted().append(withWhiteSpace: hours) ?? "-"
+        return actualBudget.stringValueNumberFormatted().append(withWhiteSpace: hours)
     }
 
     @objc func remainingBudgetHoursTotalDisplayValue(withHoursPerDay hoursPerDay: NSNumber) -> String {

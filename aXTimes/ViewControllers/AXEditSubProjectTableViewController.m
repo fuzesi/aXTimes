@@ -6,11 +6,8 @@
 //  Copyright © 2015 aXimilate. All rights reserved.
 //
 
-#import "AXUtility.h"
 #import "AXEditSubProjectTableViewController.h"
 
-#import "NSString+AXNSStringCategory.h"
-#import "NSNumberFormatter+AXNSNumberFormatterCategory.h"
 #import "NSDecimalNumber+AXNSDecimalNumberCategory.h"
 #import "AXRootViewController.h"
 #import "AXTextFieldTableViewCell.h"

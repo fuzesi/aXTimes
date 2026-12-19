@@ -15,7 +15,7 @@ final class AXCalculation: NSObject {
     func calculationResult(forFetchedEntries entries: [DayEntry]?,
                            for days: AXDayTypesCalculationResult?,
                            andProject _: Project?) -> AXSummaryCalculationResult? {
-        guard let result = AXSummaryCalculationResult(dayTypesCalculationResult: days) else { return nil }
+        let result = AXSummaryCalculationResult(dayTypesCalculationResult: days)
         defer { result.createDisplayInformation() }
         guard let entries, !entries.isEmpty else { return result }
 
