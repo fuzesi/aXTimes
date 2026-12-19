@@ -11,7 +11,7 @@ import Foundation
 @objc final class IAPProducts: NSObject {
     @objc static let projects = "com.aximilate.axtimespro.projects"
 
-    private static let productIdentifiers: Set<ProductIdentifier> = [IAPProducts.projects]
+    private static let productIdentifiers: Set<String> = [IAPProducts.projects]
 
     @MainActor @objc static let store = IAPHelper(productIds: IAPProducts.productIdentifiers)
 }

@@ -480,43 +480,31 @@ final class UnitTest: XCTestCase {
     }
 
     @MainActor
-    func testRestoreWithoutTransactionsKeepsExistingUnlock() throws {
-        let suite = "restore-empty-\(UUID().uuidString)"
+    func testRestoreErrorKeepsExistingUnlock() async throws {
+        let suite = "restore-error-" + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        let product = "test.projects"
+        let product = IAPProducts.projects
         defaults.set(true, forKey: product)
-        let helper = IAPHelper(productIds: [product], defaults: defaults, observePaymentQueue: false, startRestore: {})
-        let finished = expectation(description: "Restore completes without transactions")
-        helper.restorePurchases { result in
-            guard case .success(let count) = result else { return XCTFail("Expected a completed restore") }
-            XCTAssertEqual(count, 0)
-            XCTAssertTrue(helper.isProductPurchased(product))
-            XCTAssertTrue(defaults.bool(forKey: product))
-            finished.fulfill()
+        var calls = 0
+        let helper = IAPHelper(productIds: [product], defaults: defaults, observeUpdates: false) {
+            calls += 1
+            if calls == 1 { throw URLError(.notConnectedToInternet) }
+            throw CancellationError()
         }
-        helper.paymentQueueRestoreCompletedTransactionsFinished(.default())
-        wait(for: [finished], timeout: 2)
+        do {
+            _ = try await helper.restorePurchases()
+            XCTFail("Expected a network failure")
+        } catch let error as URLError { XCTAssertEqual(error.code, .notConnectedToInternet) }
+        do {
+            _ = try await helper.restorePurchases()
+            XCTFail("Expected a cancellation")
+        } catch is CancellationError {}
+        XCTAssertEqual(calls, 2)
+        XCTAssertTrue(helper.isProductPurchased(product))
+        XCTAssertTrue(defaults.bool(forKey: product))
     }
 
-    @MainActor
-    func testRestoreErrorKeepsExistingUnlock() throws {
-        let suite = "restore-error-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let product = "test.projects"
-        defaults.set(true, forKey: product)
-        let helper = IAPHelper(productIds: [product], defaults: defaults, observePaymentQueue: false, startRestore: {})
-        let finished = expectation(description: "Restore reports the error")
-        helper.restorePurchases { result in
-            guard case .failure = result else { return XCTFail("Expected a restore failure") }
-            XCTAssertTrue(helper.isProductPurchased(product))
-            XCTAssertTrue(defaults.bool(forKey: product))
-            finished.fulfill()
-        }
-        helper.paymentQueue(.default(), restoreCompletedTransactionsFailedWithError: NSError(domain: "Test", code: 1))
-        wait(for: [finished], timeout: 2)
-    }
     private func makeContext() throws -> NSManagedObjectContext {
         // Core Data resolves entity classes process-wide. Share only the model,
         // never the host application's coordinator, store or registered objects.
@@ -1377,172 +1365,189 @@ final class UnitTest: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suite) }
         let product = IAPProducts.projects
         defaults.set(true, forKey: product)
-        let helper = IAPHelper(productIds: [product], defaults: defaults, observePaymentQueue: false)
+        let helper = IAPHelper(productIds: [product], defaults: defaults, observeUpdates: false)
         XCTAssertEqual(product, "com.aximilate.axtimespro.projects")
         XCTAssertTrue(helper.isProductPurchased(product))
         XCTAssertFalse(helper.isProductPurchased("unrelated.product"))
     }
 
     @MainActor
-    func testPurchaseDeliveryPersistsAndNotifies() throws {
-        let suite = "axtimes.tests.purchases." + UUID().uuidString
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let center = NotificationCenter()
-        let product = IAPProducts.projects
-        let helper = IAPHelper(productIds: [product], defaults: defaults,
-                               notificationCenter: center, observePaymentQueue: false)
-        let notified = expectation(description: "Purchase notification")
-        let token = center.addObserver(forName: NSNotification.Name(rawValue: IAPHelper.IAPHelperPurchaseNotification),
-                                       object: nil, queue: nil) { note in
-            XCTAssertEqual(note.object as? String, product)
-            notified.fulfill()
-        }
-        defer { center.removeObserver(token) }
-        XCTAssertFalse(helper.isProductPurchased(product))
-        helper.deliverPurchaseNotificationFor(identifier: product)
-        XCTAssertTrue(helper.isProductPurchased(product))
-        XCTAssertTrue(defaults.bool(forKey: product))
-        wait(for: [notified], timeout: 1)
-        let reloaded = IAPHelper(productIds: [product], defaults: defaults, observePaymentQueue: false)
-        XCTAssertTrue(reloaded.isProductPurchased(product))
+    func testOfflineProductCellShowsUnlockAndClearsReusedCheckmark() throws {
+        let cell = ProductCell(style: .value1, reuseIdentifier: nil)
+        cell.configure(product: nil, unlocked: true, busy: false)
+        XCTAssertEqual(cell.accessoryType, .checkmark)
+        XCTAssertNil(cell.accessoryView)
+        cell.configure(product: nil, unlocked: false, busy: false)
+        XCTAssertEqual(cell.accessoryType, .none)
+        XCTAssertNil(cell.accessoryView)
     }
-
 }
 
 #if targetEnvironment(simulator)
 import StoreKitTest
 import StoreKit
 
-final class StoreKitIntegrationTest: XCTestCase {
-    @MainActor
-    func testNoPurchaseHasNoModernEntitlement() async throws {
-        guard ProcessInfo.processInfo.environment["AXTIMES_STOREKIT_TESTS"] == "1" else {
-            throw XCTSkip("Use the dedicated StoreKit test scheme and an isolated simulator")
-        }
-        let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        let session = try SKTestSession(contentsOf: source.appendingPathComponent("StoreKitTests/PremiumTest.storekit"))
-        session.disableDialogs = true
-        session.clearTransactions()
-        defer { session.clearTransactions() }
-        let id = "com.aximilate.axtimespro.test.projects"
-        let suite = "axtimes.tests.no-purchase." + UUID().uuidString
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let helper = IAPHelper(productIds: [id], defaults: defaults, observePaymentQueue: false)
-        try await AppStore.sync()
-        var found = false
-        for await result in Transaction.currentEntitlements {
-            if case .verified(let transaction) = result, transaction.productID == id {
-                found = true
-            }
-        }
-        XCTAssertFalse(found, "A fresh test account must not have a purchase entitlement")
-        XCTAssertFalse(helper.isProductPurchased(id))
-        XCTAssertFalse(defaults.bool(forKey: id))
-    }
+// Only the test target uses StoreKit 1 to reproduce a purchase from the old app.
+private final class LegacyBuyer: NSObject, SKProductsRequestDelegate, SKPaymentTransactionObserver {
+    let finished = XCTestExpectation(description: "Legacy purchase completed")
+    let id: String
+    init(id: String) { self.id = id }
 
-    @MainActor
-    func testModernEntitlementRestoresEmptyLocalState() async throws {
-        guard ProcessInfo.processInfo.environment["AXTIMES_STOREKIT_TESTS"] == "1" else {
-            throw XCTSkip("Use the dedicated StoreKit test scheme and an isolated simulator")
-        }
-        let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        let session = try SKTestSession(contentsOf: source.appendingPathComponent("StoreKitTests/PremiumTest.storekit"))
-        session.disableDialogs = true
-        session.clearTransactions()
-        defer { session.clearTransactions() }
-        let id = "com.aximilate.axtimespro.test.projects"
-        // Observe delayed StoreKit deliveries for the duration of this local purchase.
-        let updates = Task {
-            for await result in Transaction.updates {
-                guard !Task.isCancelled else { break }
-                if case .verified(let transaction) = result, transaction.productID == id {
-                    await transaction.finish()
-                }
-            }
-        }
-        defer { updates.cancel() }
-        let products = try await Product.products(for: [id])
-        let product = try XCTUnwrap(products.first)
-        guard case .success(.verified(let transaction)) = try await product.purchase() else {
-            XCTFail("The local test purchase must be verified")
+    func productsRequest(_ request: SKProductsRequest, didReceive response: SKProductsResponse) {
+        guard let product = response.products.first(where: { $0.productIdentifier == id }) else {
+            XCTFail("Missing legacy test product")
             return
         }
-        await transaction.finish()
-
-        // Model a reinstall: the local unlock is empty but the App Store entitlement remains.
-        let suite = "axtimes.tests.restore." + UUID().uuidString
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let helper = IAPHelper(productIds: [id], defaults: defaults, observePaymentQueue: false)
-        XCTAssertFalse(helper.isProductPurchased(id))
-        var entitlement: Transaction?
-        for await result in Transaction.currentEntitlements {
-            if case .verified(let candidate) = result, candidate.productID == id {
-                entitlement = candidate
-            }
-        }
-        XCTAssertNotNil(entitlement, "A verified purchase must be available without a manual sync")
-        if let entitlement = entitlement {
-            helper.deliverPurchaseNotificationFor(identifier: entitlement.productID)
-        }
-        XCTAssertTrue(helper.isProductPurchased(id))
-        XCTAssertTrue(defaults.bool(forKey: id))
-
-        // This models a user explicitly requesting synchronization from the restore button.
-        try await AppStore.sync()
-        var foundAfterSync = false
-        for await result in Transaction.currentEntitlements {
-            if case .verified(let candidate) = result, candidate.productID == id {
-                foundAfterSync = true
-            }
-        }
-        XCTAssertTrue(foundAfterSync, "A verified purchase must remain available after sync")
+        SKPaymentQueue.default().add(SKPayment(product: product))
     }
 
-    @MainActor
-    func testLegacyPurchaseIsVisibleToModernStoreKit() async throws {
+    func paymentQueue(_ queue: SKPaymentQueue, updatedTransactions transactions: [SKPaymentTransaction]) {
+        for transaction in transactions where transaction.payment.productIdentifier == id {
+            if transaction.transactionState == .purchased || transaction.transactionState == .failed {
+                XCTAssertEqual(transaction.transactionState, .purchased)
+                queue.finishTransaction(transaction)
+                finished.fulfill()
+            }
+        }
+    }
+}
+
+@MainActor
+final class StoreKitIntegrationTest: XCTestCase {
+    private let id = "com.aximilate.axtimespro.test.projects"
+
+    private func session() throws -> SKTestSession {
         guard ProcessInfo.processInfo.environment["AXTIMES_STOREKIT_TESTS"] == "1" else {
             throw XCTSkip("Use the dedicated StoreKit test scheme and an isolated simulator")
         }
         let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let session = try SKTestSession(contentsOf: source.appendingPathComponent("StoreKitTests/PremiumTest.storekit"))
         session.disableDialogs = true
+        session.askToBuyEnabled = false
         session.clearTransactions()
-        defer { session.clearTransactions() }
+        return session
+    }
+
+    private func emptyDefaults() throws -> UserDefaults {
         let suite = "axtimes.tests.storekit." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let center = NotificationCenter()
-        let id = "com.aximilate.axtimespro.test.projects"
-        let helper = IAPHelper(productIds: [id], defaults: defaults, notificationCenter: center)
-        defer { SKPaymentQueue.default().remove(helper) }
-        let purchased = expectation(description: "Legacy purchase delivered")
-        purchased.assertForOverFulfill = false
-        let token = center.addObserver(forName: NSNotification.Name(rawValue: IAPHelper.IAPHelperPurchaseNotification), object: nil, queue: nil) { note in
-            if note.object as? String == id { purchased.fulfill() }
-        }
-        defer { center.removeObserver(token) }
-        let loaded = expectation(description: "Legacy product loaded")
-        var storeProduct: SKProduct?
-        helper.requestProducts { success, products in
-            XCTAssertTrue(success)
-            storeProduct = products?.first
-            loaded.fulfill()
-        }
-        // A late failure from a different request must not consume this completion.
-        helper.request(SKProductsRequest(productIdentifiers: [id]), didFailWithError: SKError(.paymentCancelled))
-        await fulfillment(of: [loaded], timeout: 15)
-        helper.buyProduct(try XCTUnwrap(storeProduct))
-        await fulfillment(of: [purchased], timeout: 15)
+        addTeardownBlock { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+        return defaults
+    }
+
+    func testNoPurchaseHasNoModernEntitlement() async throws {
+        let session = try session()
+        defer { session.clearTransactions() }
+        let defaults = try emptyDefaults()
+        let helper = IAPHelper(productIds: [id], defaults: defaults, observeUpdates: false)
+        let count = try await helper.restorePurchases()
+        XCTAssertEqual(count, 0)
+        XCTAssertFalse(helper.isProductPurchased(id))
+    }
+
+    func testRestoreWithoutTransactionsKeepsExistingUnlock() async throws {
+        let session = try session()
+        defer { session.clearTransactions() }
+        let defaults = try emptyDefaults()
+        defaults.set(true, forKey: id)
+        let helper = IAPHelper(productIds: [id], defaults: defaults)
+        let count = try await helper.restorePurchases()
+        XCTAssertEqual(count, 0)
         XCTAssertTrue(helper.isProductPurchased(id))
-        try await AppStore.sync()
-        var found = false
-        for await result in Transaction.currentEntitlements {
-            if case .verified(let transaction) = result, transaction.productID == id { found = true }
-        }
-        XCTAssertTrue(found, "A purchase made with the legacy API must be available to the modern API")
+        let products = try await helper.requestProducts()
+        let product = try XCTUnwrap(products.first)
+        let result = try await helper.buyProduct(product)
+        XCTAssertEqual(result, .unlocked)
+        XCTAssertTrue(session.allTransactions().isEmpty)
+    }
+
+    func testModernEntitlementRestoresEmptyLocalState() async throws {
+        let session = try session()
+        defer { session.clearTransactions() }
+        let defaults = try emptyDefaults()
+        let center = NotificationCenter()
+        let notified = expectation(forNotification: Notification.Name(IAPHelper.IAPHelperPurchaseNotification),
+                                   object: nil, notificationCenter: center) { [id] in $0.object as? String == id }
+        let buyer = IAPHelper(productIds: [id], defaults: defaults, notificationCenter: center)
+        let products = try await buyer.requestProducts()
+        let product = try XCTUnwrap(products.first)
+        let result = try await buyer.buyProduct(product)
+        XCTAssertEqual(result, .unlocked)
+        await fulfillment(of: [notified], timeout: 5)
+        XCTAssertTrue(defaults.bool(forKey: id))
+        let coldStart = IAPHelper(productIds: [id], defaults: try emptyDefaults(), observeUpdates: false)
+        let found = try await coldStart.refreshEntitlements()
+        XCTAssertEqual(found, 1)
+        XCTAssertTrue(coldStart.isProductPurchased(id))
+        let restoredDefaults = try emptyDefaults()
+        let restored = IAPHelper(productIds: [id], defaults: restoredDefaults, observeUpdates: false)
+        let count = try await restored.restorePurchases()
+        XCTAssertEqual(count, 1)
+        XCTAssertTrue(restoredDefaults.bool(forKey: id))
+        let other = IAPHelper(productIds: ["other"], defaults: try emptyDefaults(), observeUpdates: false)
+        let unrelated = try await other.refreshEntitlements()
+        XCTAssertEqual(unrelated, 0)
+        XCTAssertFalse(other.isProductPurchased(id))
+    }
+
+    func testPendingApprovalUnlocksOnlyAfterVerifiedUpdate() async throws {
+        let session = try session()
+        session.askToBuyEnabled = true
+        defer { session.askToBuyEnabled = false; session.clearTransactions() }
+        let center = NotificationCenter()
+        let helper = IAPHelper(productIds: [id], defaults: try emptyDefaults(), notificationCenter: center)
+        let products = try await helper.requestProducts()
+        let product = try XCTUnwrap(products.first)
+        let result = try await helper.buyProduct(product)
+        XCTAssertEqual(result, .pending)
+        XCTAssertFalse(helper.isProductPurchased(id))
+        let purchase = try XCTUnwrap(session.allTransactions().first)
+        let notification = Notification.Name(IAPHelper.IAPHelperPurchaseNotification)
+        let approved = expectation(forNotification: notification, object: nil, notificationCenter: center)
+        try session.approveAskToBuyTransaction(identifier: purchase.identifier)
+        await fulfillment(of: [approved], timeout: 10)
+        XCTAssertTrue(helper.isProductPurchased(id))
+    }
+
+    func testRefundOnlyRemovesMatchingStoreKitUnlock() async throws {
+        let session = try session()
+        defer { session.clearTransactions() }
+        let defaults = try emptyDefaults()
+        let buyer = IAPHelper(productIds: [id], defaults: defaults, observeUpdates: false)
+        let products = try await buyer.requestProducts()
+        let product = try XCTUnwrap(products.first)
+        let result = try await buyer.buyProduct(product)
+        XCTAssertEqual(result, .unlocked)
+        let legacy = try emptyDefaults()
+        legacy.set(true, forKey: id)
+        let existing = IAPHelper(productIds: [id], defaults: legacy, observeUpdates: false)
+        _ = try await existing.refreshEntitlements()
+        let transaction = try XCTUnwrap(session.allTransactions().first)
+        try session.refundTransaction(identifier: transaction.identifier)
+        let restarted = IAPHelper(productIds: [id], defaults: defaults, observeUpdates: false)
+        let count = try await restarted.restorePurchases()
+        XCTAssertEqual(count, 0)
+        XCTAssertFalse(restarted.isProductPurchased(id))
+        _ = try await existing.refreshEntitlements()
+        XCTAssertTrue(existing.isProductPurchased(id))
+    }
+
+    func testLegacyPurchaseIsVisibleToModernStoreKit() async throws {
+        let session = try session()
+        defer { session.clearTransactions() }
+        let legacy = LegacyBuyer(id: id)
+        let request = SKProductsRequest(productIdentifiers: [id])
+        request.delegate = legacy
+        SKPaymentQueue.default().add(legacy)
+        defer { request.cancel(); SKPaymentQueue.default().remove(legacy) }
+        request.start()
+        await fulfillment(of: [legacy.finished], timeout: 15)
+        let defaults = try emptyDefaults()
+        let helper = IAPHelper(productIds: [id], defaults: defaults, observeUpdates: false)
+        let count = try await helper.restorePurchases()
+        XCTAssertEqual(count, 1)
+        XCTAssertTrue(helper.isProductPurchased(id))
+        XCTAssertTrue(defaults.bool(forKey: id))
     }
 }
 #endif

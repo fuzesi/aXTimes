@@ -288,7 +288,7 @@
 "buy" = "Kaufen";
 "restore" = "Wiederherstellen";
 "restore_result_success" = "Der Kauf wurde wiederhergestellt.";
-"restore_result_empty" = "Apple hat für dieses Konto keine passenden Käufe zurückgemeldet. Eine bereits gespeicherte Freischaltung bleibt erhalten.";
+"restore_result_empty" = "Apple hat für dieses Konto keine passenden Käufe zurückgemeldet.";
 "restore_result_error" = "Die Wiederherstellung ist fehlgeschlagen: %@";
 "premiumFeatures" = "Premium Features";
 "premiumFeatureInfo" = "Die kostenlose Version von aXTimes Pro unterstützt zwei Projekte. Wenn du weitere Projekte hinzufügen willst, ist das Premium Feature 'Projekte' notwendig.";
@@ -298,3 +298,13 @@
 
 "calendar_show_week" = "Wochenansicht anzeigen";
 "calendar_show_month" = "Monatsansicht anzeigen";
+
+"purchase_unverified" = "Apple konnte den Kauf nicht bestätigen. Bitte versuche es erneut.";
+
+"purchase_busy" = "Ein Kauf oder eine Wiederherstellung läuft bereits.";
+
+"restore_cancelled" = "Die Wiederherstellung wurde abgebrochen.";
+
+"purchase_pending" = "Der Kauf wartet auf Bestätigung. Nach der Freigabe werden die Projekte automatisch freigeschaltet.";
+
+"restore_result_local" = "Apple hat keinen passenden Kauf gemeldet. Deine gespeicherte Freischaltung für Projekte bleibt aktiv.";

@@ -1,6 +1,6 @@
 # Technischer Bestand und nächste Schritte
 
-Stand: 18. Dezember 2026. Grundlage sind der aktuelle App-Quellcode und die bisherigen Simulator- und TestFlight-Prüfungen. Diese Liste ist eine Arbeitsgrundlage, keine vollständige Sicherheitsprüfung.
+Stand: 19. Dezember 2026. Grundlage sind der aktuelle App-Quellcode und die bisherigen Simulator- und TestFlight-Prüfungen. Diese Liste ist eine Arbeitsgrundlage, keine vollständige Sicherheitsprüfung.
 
 ## Direkt eingebundener Code
 
@@ -9,7 +9,7 @@ Stand: 18. Dezember 2026. Grundlage sind der aktuelle App-Quellcode und die bish
 - **RESideMenu**: Durch einen eigenen UIKit-Menücontainer ersetzt und aus dem App-Build entfernt. Filter, Öffnen und Schließen sowie Randgesten wurden im Simulator geprüft; Filter und Bearbeitungsabläufe wurden mit TestFlight-Build 163 auf dem iPhone bestätigt. Eine vollständige Prüfung aller möglichen Daten- und Navigationszustände steht noch aus.
 - **SKSTableView**: Projektfilter, Projektauswahl und alle vier Reportansichten verwenden UIKit-Tabellen. Die nicht mehr verwendete Tabellenklasse, ihre einfache Tabellenzelle und ihre Indexklasse wurden aus Projekt und App-Build entfernt. Die verbleibenden Projekt- und Berichtszellen verwenden ein eigenes, auf tatsächlich genutzte Funktionen verkleinertes Protokoll und eine eigene Aufklappmarkierung; ungenutzte Schnittstellen wurden entfernt. Isolierte Tests prüfen Hierarchien, Auswahl und Berichtswerte; die drei Zeiträume und die Navigation wurden mit Testdaten im Simulator geprüft.
 - **UAAppReviewManager**: Aus dem App-Build entfernt. In den Einstellungen bleiben der vorhandene Support-Link und ein direkter App-Store-Bewertungslink verfügbar. Der ursprüngliche Quellcode liegt noch im Repository. Es wird keine automatische Bewertungsaufforderung ausgelöst; der Bewertungslink öffnet den App Store auf Wunsch der Nutzerin oder des Nutzers.
-- **IAPHelper / ursprüngliche StoreKit-API**: In-App-Käufe und Wiederherstellung. Die bestehende Projektfreischaltung nutzt die Kennung `com.aximilate.axtimespro.projects` und einen lokal gespeicherten Status. Isolierte Tests prüfen dessen Erhalt, das Speichern und die Benachrichtigung. Dies simuliert keine echte StoreKit-Transaktion und beweist keine Wiederherstellung aus dem App Store. Vor der Umstellung auf die aktuelle API müssen Kauf und Wiederherstellung zusätzlich mit StoreKit-Test beziehungsweise Sandbox-Konto geprüft werden.
+- **In-App-Käufe** verwenden StoreKit 2. Die bestehende Freischaltung bleibt unter `com.aximilate.axtimespro.projects` gespeichert. Der App-Start prüft aktuelle Berechtigungen ohne Anmeldedialog. Nur „Wiederherstellen“ fordert über `AppStore.sync()` einen Abgleich mit Apple an. Die alte Schnittstelle dient im Simulator als Testquelle für Bestandskäufe.
 
 Diese Quelltextkopien haben keine im Projekt zuverlässig ausgewiesene Paketversion. Es darf daher nicht angenommen werden, dass sie dem aktuellen Stand ihres jeweiligen Ursprungsprojekts entsprechen.
 
@@ -33,4 +33,4 @@ Die Bestandsaufnahme und die technische Umstellung können unabhängig vom laufe
 
 ## StoreKit-Teststand
 
-Das getrennte Schema `aXTimes-StoreKit-Tests` verwendet ein lokales Testprodukt. Drei Tests prüfen die Sichtbarkeit eines über die alte Schnittstelle ausgelösten Testkaufs in StoreKit 2, die Wiederherstellung eines leeren lokalen Status aus einer simulierten Berechtigung und den Fall ohne Kauf. Sie ersetzen keinen Sandbox-Test und belegen nicht die Übernahme eines echten App-Store-Kaufs. Die TestFlight-Original-App zeigte bei einem Test eine erfolgreiche Wiederherstellung. Ein vollständiger Nachweis für bestehende Käufe und eine Umstellung auf StoreKit 2 stehen noch aus; die getrennte Test-App besitzt eine eigene App-Identität. Einzelheiten stehen in [StoreKitTests/README.md](../StoreKitTests/README.md).
+Das separate Schema `aXTimes-StoreKit-Tests` verwendet ein fiktives Produkt. Die Tests rufen dieselbe Kaufverwaltung auf wie die App. Für den Nachweis der Übernahme eines echten App-Store-Kaufs ist ein separater Test im Originalprodukt erforderlich. Die Test-App hat eine eigene App-Identität. Siehe [StoreKitTests/README.md](../StoreKitTests/README.md).

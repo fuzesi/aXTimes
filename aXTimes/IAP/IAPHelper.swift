@@ -21,195 +21,142 @@
  */
 
 import StoreKit
-
-public typealias ProductIdentifier = String
-public typealias ProductsRequestCompletionHandler = (_ success: Bool, _ products: [SKProduct]?) -> ()
+import UIKit
 
 @MainActor
 final class IAPHelper: NSObject {
     nonisolated static let IAPHelperPurchaseNotification = "IAPHelperPurchaseNotification"
-    fileprivate let productIdentifiers: Set<ProductIdentifier>
+
+    enum PurchaseResult { case unlocked, pending, cancelled }
+    enum PurchaseError: LocalizedError {
+        case unavailable, unverified, busy
+        var errorDescription: String? {
+            switch self {
+            case .unavailable: return LocalizationConstants.notAvailable
+            case .unverified: return NSLocalizedString("purchase_unverified", comment: "Verification failed")
+            case .busy: return NSLocalizedString("purchase_busy", comment: "Store operation in progress")
+            }
+        }
+    }
+
+    private let productIDs: Set<String>
     private let defaults: UserDefaults
-    private let notificationCenter: NotificationCenter
-    private let startRestore: () -> Void
-    fileprivate var purchasedProductIdentifiers = Set<ProductIdentifier>()
-    fileprivate var productsRequest: SKProductsRequest?
-    fileprivate var productsRequestCompletionHandler: ProductsRequestCompletionHandler?
-    private var restoreCompletion: ((Result<Int, Error>) -> Void)?
-    private var restoredProductIDs = Set<ProductIdentifier>()
+    private let center: NotificationCenter
+    private let synchronize: () async throws -> Void
+    private var updates: Task<Void, Never>?
+    private var busy = false
 
-    public init(productIds: Set<ProductIdentifier>, defaults: UserDefaults = .standard,
-                notificationCenter: NotificationCenter = .default, observePaymentQueue: Bool = true,
-                startRestore: @escaping () -> Void = { SKPaymentQueue.default().restoreCompletedTransactions() }) {
-        productIdentifiers = productIds
+    init(productIds: Set<String>, defaults: UserDefaults = .standard,
+         notificationCenter: NotificationCenter = .default, observeUpdates: Bool = true,
+         synchronize: @escaping () async throws -> Void = { try await AppStore.sync() }) {
+        productIDs = productIds
         self.defaults = defaults
-        self.notificationCenter = notificationCenter
-        self.startRestore = startRestore
-        for productIdentifier in productIds {
-            let purchased = defaults.bool(forKey: productIdentifier)
-            if purchased {
-                purchasedProductIdentifiers.insert(productIdentifier)
-                print("Previously purchased: \(productIdentifier)")
-            } else {
-                print("Not purchased: \(productIdentifier)")
-            }
-        }
+        center = notificationCenter
+        self.synchronize = synchronize
         super.init()
-        if observePaymentQueue {
-            SKPaymentQueue.default().add(self)
-        }
-    }
-}
-
-// MARK: - StoreKit API
-
-extension IAPHelper {
-
-    /// saves the user’s completion handler for future execution. It then creates and initiates a request to Apple via an SKProductsRequest object
-    public func requestProducts(completionHandler: @escaping ProductsRequestCompletionHandler) {
-        productsRequest?.cancel()
-        productsRequestCompletionHandler = completionHandler
-
-        productsRequest = SKProductsRequest(productIdentifiers: productIdentifiers)
-        productsRequest!.delegate = self
-        productsRequest!.start()
-    }
-
-    public func buyProduct(_ product: SKProduct) {
-        print("Buying \(product.productIdentifier)...")
-        let payment = SKPayment(product: product)
-        SKPaymentQueue.default().add(payment)
-    }
-
-    @objc public func isProductPurchased(_ productIdentifier: ProductIdentifier) -> Bool {
-        return purchasedProductIdentifiers.contains(productIdentifier)
-    }
-
-    public class func canMakePayments() -> Bool {
-        return SKPaymentQueue.canMakePayments()
-    }
-
-    public func restorePurchases(completion: @escaping (Result<Int, Error>) -> Void) {
-        guard restoreCompletion == nil else { return }
-        restoredProductIDs.removeAll()
-        restoreCompletion = completion
-        startRestore()
-    }
-}
-
-// MARK: - SKProductsRequestDelegate
-
-extension IAPHelper: SKProductsRequestDelegate {
-
-    nonisolated func productsRequest(_ request: SKProductsRequest, didReceive response: SKProductsResponse) {
-        let products = response.products
-        let requestID = ObjectIdentifier(request)
-        DispatchQueue.main.async {
-            self.finishRequest(requestID, products: products)
-        }
-    }
-
-    nonisolated func request(_ request: SKRequest, didFailWithError error: Error) {
-        let requestID = ObjectIdentifier(request)
-        DispatchQueue.main.async {
-            self.finishRequest(requestID, products: nil)
-        }
-    }
-
-    private func finishRequest(_ requestID: ObjectIdentifier, products: [SKProduct]?) {
-        // A cancelled request can still reply after its replacement has started.
-        guard let current = productsRequest, ObjectIdentifier(current) == requestID else { return }
-        let completion = productsRequestCompletionHandler
-        productsRequest = nil
-        productsRequestCompletionHandler = nil
-        completion?(products != nil, products)
-    }
-}
-
-// MARK: - SKPaymentTransactionObserver
-
-extension IAPHelper: SKPaymentTransactionObserver {
-
-    nonisolated func paymentQueue(_ queue: SKPaymentQueue, updatedTransactions transactions: [SKPaymentTransaction]) {
-        // Enqueue updates and restore completion on the same queue in delivery order.
-        DispatchQueue.main.async {
-            self.processTransactions(transactions)
-        }
-    }
-
-    private func processTransactions(_ transactions: [SKPaymentTransaction]) {
-        for transaction in transactions {
-            switch (transaction.transactionState) {
-            case .purchased:
-                complete(transaction: transaction)
-                break
-            case .failed:
-                fail(transaction: transaction)
-                break
-            case .restored:
-                restore(transaction: transaction)
-                break
-            case .deferred:
-                break
-            case .purchasing:
-                break
-            @unknown default:
-                continue
+        guard observeUpdates else { return }
+        updates = Task { [weak self] in
+            for await result in Transaction.updates {
+                guard !Task.isCancelled, let self else { break }
+                guard case .verified(let transaction) = result, self.apply(transaction) else { continue }
+                await transaction.finish()
             }
         }
-    }
-
-    private func complete(transaction: SKPaymentTransaction) {
-        print("complete...")
-        deliverPurchaseNotificationFor(identifier: transaction.payment.productIdentifier)
-        SKPaymentQueue.default().finishTransaction(transaction)
-    }
-
-    private func restore(transaction: SKPaymentTransaction) {
-        guard let productIdentifier = transaction.original?.payment.productIdentifier else { return }
-
-        print("restore... \(productIdentifier)")
-        if restoreCompletion != nil && productIdentifiers.contains(productIdentifier) {
-            restoredProductIDs.insert(productIdentifier)
-        }
-        deliverPurchaseNotificationFor(identifier: productIdentifier)
-        SKPaymentQueue.default().finishTransaction(transaction)
-    }
-
-    nonisolated func paymentQueueRestoreCompletedTransactionsFinished(_ queue: SKPaymentQueue) {
-        DispatchQueue.main.async {
-            let completion = self.restoreCompletion
-            self.restoreCompletion = nil
-            completion?(.success(self.restoredProductIDs.count))
+        Task { [weak self] in
+            // No authentication prompt on launch. A failed check must not remove local access.
+            _ = try? await self?.refreshEntitlements()
         }
     }
 
-    nonisolated func paymentQueue(_ queue: SKPaymentQueue, restoreCompletedTransactionsFailedWithError error: Error) {
-        DispatchQueue.main.async {
-            let completion = self.restoreCompletion
-            self.restoreCompletion = nil
-            completion?(.failure(error))
+    deinit { updates?.cancel() }
+
+    // Keep the original key, including for users upgrading from StoreKit 1.
+    @objc func isProductPurchased(_ id: String) -> Bool {
+        productIDs.contains(id) && defaults.bool(forKey: id)
+    }
+
+    func requestProducts() async throws -> [Product] {
+        try await Product.products(for: productIDs).filter { $0.type == .nonConsumable }
+    }
+
+    func buyProduct(_ product: Product, in scene: UIWindowScene? = nil) async throws -> PurchaseResult {
+        guard !busy else { throw PurchaseError.busy }
+        guard productIDs.contains(product.id), product.type == .nonConsumable else { throw PurchaseError.unavailable }
+        if isProductPurchased(product.id) { return .unlocked }
+        guard AppStore.canMakePayments else { throw PurchaseError.unavailable }
+        busy = true
+        defer { busy = false }
+        let result: Product.PurchaseResult
+        if #available(iOS 17, *), let scene {
+            result = try await product.purchase(confirmIn: scene)
+        } else {
+            result = try await product.purchase()
+        }
+        switch result {
+        case .success(.verified(let transaction)):
+            guard transaction.productID == product.id, apply(transaction) else { throw PurchaseError.unverified }
+            await transaction.finish()
+            guard isProductPurchased(product.id) else { throw PurchaseError.unavailable }
+            return .unlocked
+        case .success(.unverified): throw PurchaseError.unverified
+        case .pending: return .pending
+        case .userCancelled: return .cancelled
+        @unknown default: throw PurchaseError.unavailable
         }
     }
 
-    private func fail(transaction: SKPaymentTransaction) {
-        print("fail...")
-        if let transactionError = transaction.error as NSError? {
-            if transactionError.code != SKError.paymentCancelled.rawValue {
-                print("Transaction Error: \(String(describing: transaction.error?.localizedDescription))")
+    func restorePurchases() async throws -> Int {
+        guard !busy else { throw PurchaseError.busy }
+        busy = true
+        defer { busy = false }
+        try await synchronize()
+        return try await refreshEntitlements()
+    }
+
+    func refreshEntitlements() async throws -> Int {
+        var restored = Set<String>()
+        for await result in Transaction.currentEntitlements {
+            try Task.checkCancellation()
+            guard case .verified(let transaction) = result else { throw PurchaseError.unverified }
+            if apply(transaction), transaction.revocationDate == nil {
+                restored.insert(transaction.productID)
             }
         }
-
-        SKPaymentQueue.default().finishTransaction(transaction)
+        // Refunded non-consumables are absent from currentEntitlements. Absence alone
+        // is not evidence of a refund, especially when starting without a network.
+        for id in productIDs.subtracting(restored) where defaults.string(forKey: originalKey(id)) != nil {
+            if case .verified(let latest) = await Transaction.latest(for: id), latest.revocationDate != nil {
+                _ = apply(latest)
+            }
+        }
+        return restored.count
     }
 
-    func deliverPurchaseNotificationFor(identifier: String?) {
-        guard let identifier = identifier else { return }
+    private func originalKey(_ id: String) -> String { id + ".storeKitOriginalID" }
 
-        purchasedProductIdentifiers.insert(identifier)
-        defaults.set(true, forKey: identifier)
-        defaults.synchronize()
-        notificationCenter.post(name: NSNotification.Name(rawValue: IAPHelper.IAPHelperPurchaseNotification), object: identifier)
+    // Only verified transactions reach this method. Empty results, cancellations
+    // and network failures never clear a previously stored project unlock.
+    private func apply(_ transaction: Transaction) -> Bool {
+        let id = transaction.productID
+        guard productIDs.contains(id), transaction.productType == .nonConsumable else { return false }
+        let previous = isProductPurchased(id)
+        let key = originalKey(id)
+        let original = transaction.environment.rawValue + "." + String(transaction.originalID)
+        if transaction.revocationDate != nil {
+            // A refund for a different transaction must not erase a legacy unlock.
+            guard defaults.string(forKey: key) == original else { return true }
+            defaults.removeObject(forKey: id)
+            defaults.removeObject(forKey: key)
+        } else {
+            // Do not attribute a pre-existing, unlinked unlock to a new sandbox purchase.
+            if !previous || defaults.string(forKey: key) != nil {
+                defaults.set(original, forKey: key)
+            }
+            defaults.set(true, forKey: id)
+        }
+        if previous != isProductPurchased(id) {
+            center.post(name: Notification.Name(Self.IAPHelperPurchaseNotification), object: id)
+        }
+        return true
     }
 }
-

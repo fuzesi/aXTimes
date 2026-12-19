@@ -289,10 +289,20 @@
 "buy" = "Buy";
 "restore" = "Restore";
 "restore_result_success" = "The purchase was restored.";
-"restore_result_empty" = "Apple did not return any matching purchases for this account. Any previously saved unlock remains active.";
+"restore_result_empty" = "Apple did not return any matching purchases for this account.";
 "restore_result_error" = "The restore failed: %@";
 "premiumFeatures" = "Premium features";
 "premiumFeatureInfo" = "The free version of aXTimes Pro supports two projects. If you want to add more projects the premium feature 'Projects' is required.";
 
 "calendar_show_week" = "Show week view";
 "calendar_show_month" = "Show month view";
+
+"purchase_unverified" = "Apple could not verify this purchase. Please try again.";
+
+"purchase_busy" = "A purchase or restore is already in progress.";
+
+"restore_cancelled" = "The restore was cancelled.";
+
+"purchase_pending" = "The purchase is awaiting approval. Projects will unlock automatically once approved.";
+
+"restore_result_local" = "Apple did not return a matching purchase. Your saved Projects unlock remains active.";

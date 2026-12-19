@@ -61,7 +61,7 @@ static NSString *kReadPasteboardDataQuery = @"readPasteboardData";
 //        DebugLog(@"%@", asdf);
 //    }
 
-    // Start the payment queue observer at launch, before any purchases.
+    // Listen for StoreKit 2 transactions from launch, including pending approvals.
     (void)[IAPProducts store];
     
     [[NSNotificationCenter defaultCenter]

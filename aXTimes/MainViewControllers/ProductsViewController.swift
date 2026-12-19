@@ -11,7 +11,10 @@ import StoreKit
 
 class ProductsViewController: UIViewController, UITableViewDelegate, UITableViewDataSource {
 
-    var products = [SKProduct]()
+    private var product: Product?
+    private var loadTask: Task<Void, Never>?
+    private var busy = false
+    private var unlocked: Bool { IAPProducts.store.isProductPurchased(IAPProducts.projects) }
 
     private let cellIdentifier = String(describing: ProductCell.self)
 
@@ -64,77 +67,94 @@ class ProductsViewController: UIViewController, UITableViewDelegate, UITableView
             object: nil)
     }
     override func viewWillAppear(_ animated: Bool) {
-        reload()
-        activityIndicator.startAnimating()
         super.viewWillAppear(animated)
+        reload()
     }
 
     @objc func reload() {
-        products = []
-        tableView.reloadData()
-        IAPProducts.store.requestProducts { [weak self] success, products in
-            DispatchQueue.main.async {
-                guard let self = self else { return }
-                if success, let products = products {
-                    self.products = products
-                }
-                self.tableView.reloadData()
-                self.activityIndicator.stopAnimating()
-                self.tableView.refreshControl?.endRefreshing()
-            }
+        loadTask?.cancel()
+        activityIndicator.startAnimating()
+        loadTask = Task { [weak self] in
+            let products = try? await IAPProducts.store.requestProducts()
+            guard let self, !Task.isCancelled else { return }
+            product = products?.first { $0.id == IAPProducts.projects }
+            loadTask = nil
+            activityIndicator.stopAnimating()
+            tableView.refreshControl?.endRefreshing()
+            tableView.reloadData()
         }
     }
 
+    private func setBusy(_ value: Bool) {
+        busy = value
+        navigationItem.rightBarButtonItem?.isEnabled = !value
+        tableView.reloadData()
+    }
+
+    private func showResult(title: String, message: String) {
+        guard viewIfLoaded?.window != nil else { return }
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "Dismiss"), style: .default))
+        present(alert, animated: true)
+    }
+
     @objc func restoreTapped(_ sender: AnyObject) {
-        navigationItem.rightBarButtonItem?.isEnabled = false
-        IAPProducts.store.restorePurchases { [weak self] result in
-            guard let self = self else { return }
-            self.navigationItem.rightBarButtonItem?.isEnabled = true
+        guard !busy else { return }
+        setBusy(true)
+        Task { [weak self] in
+            defer { self?.setBusy(false) }
             let message: String
-            switch result {
-            case .success(let count) where count > 0:
-                message = NSLocalizedString("restore_result_success", comment: "Restored purchases")
-            case .success:
-                message = NSLocalizedString("restore_result_empty", comment: "No purchases restored")
-            case .failure(let error):
+            do {
+                let count = try await IAPProducts.store.restorePurchases()
+                if count > 0 {
+                    message = NSLocalizedString("restore_result_success", comment: "Restored by Apple")
+                } else if self?.unlocked == true {
+                    message = NSLocalizedString("restore_result_local", comment: "Local unlock retained")
+                } else {
+                    message = NSLocalizedString("restore_result_empty", comment: "No entitlement")
+                }
+            } catch StoreKitError.userCancelled {
+                message = NSLocalizedString("restore_cancelled", comment: "Restore cancelled")
+            } catch {
                 message = String(format: NSLocalizedString("restore_result_error", comment: "Restore failed"), error.localizedDescription)
             }
-            let alert = UIAlertController(title: LocalizationConstants.restore, message: message, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "Dismiss"), style: .default))
-            self.present(alert, animated: true)
+            self?.showResult(title: LocalizationConstants.restore, message: message)
+        }
+    }
+
+    private func buy(_ product: Product) {
+        guard !busy, !unlocked, let scene = view.window?.windowScene else { return }
+        setBusy(true)
+        Task { [weak self] in
+            defer { self?.setBusy(false) }
+            do {
+                let result = try await IAPProducts.store.buyProduct(product, in: scene)
+                if case .pending = result {
+                    self?.showResult(title: product.displayName, message: NSLocalizedString("purchase_pending", comment: "Pending approval"))
+                }
+            } catch StoreKitError.userCancelled {
+                return
+            } catch {
+                self?.showResult(title: product.displayName, message: error.localizedDescription)
+            }
         }
     }
 
     @objc func handlePurchaseNotification(_ notification: Notification) {
-        guard let productID = notification.object as? String else { return }
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self, self.products.contains(where: { $0.productIdentifier == productID }) else { return }
-            self.tableView.reloadData()
-        }
-    }
-}
-
-// MARK: - UITableViewDataSource
-
-extension ProductsViewController {
-
-    func numberOfSections(in tableView: UITableView) -> Int {
-        return 1
+        guard notification.object as? String == IAPProducts.projects else { return }
+        tableView.reloadData()
     }
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        return products.count
+        // Keep the existing checkmark visible even if the catalog is unavailable.
+        unlocked || product != nil || loadTask == nil ? 1 : 0
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: cellIdentifier, for: indexPath) as! ProductCell
-        let product = products[indexPath.row]
-        cell.product = product
+        cell.configure(product: product, unlocked: unlocked, busy: busy)
         cell.selectionStyle = .none
-        cell.buyButtonHandler = { product in
-            IAPProducts.store.buyProduct(product)
-        }
-
+        cell.buyButtonHandler = { [weak self] product in self?.buy(product) }
         return cell
     }
 }

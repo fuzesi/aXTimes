@@ -11,36 +11,27 @@ import StoreKit
 
 final class ProductCell: UITableViewCell {
     
-    static let priceFormatter: NumberFormatter = {
-        let formatter = NumberFormatter()
-        formatter.formatterBehavior = .behavior10_4
-        formatter.numberStyle = .currency
-        return formatter
-    }()
-    
-    var buyButtonHandler: ((_ product: SKProduct) -> ())?
-    
-    var product: SKProduct? {
-        didSet {
-            guard let product = product else { return }
-            
-            textLabel?.text = product.localizedTitle
-            
-            if IAPProducts.store.isProductPurchased(product.productIdentifier) {
-                accessoryType = .checkmark
-                accessoryView = nil
-                detailTextLabel?.text = ""
-            } else if IAPHelper.canMakePayments() {
-                ProductCell.priceFormatter.locale = product.priceLocale
-                detailTextLabel?.text = ProductCell.priceFormatter.string(from: product.price)
-                accessoryType = .none
-                accessoryView = newBuyButton()
+    var buyButtonHandler: ((Product) -> Void)?
+    private var product: Product?
+
+    func configure(product: Product?, unlocked: Bool, busy: Bool) {
+        self.product = product
+        textLabel?.text = product?.displayName ?? LocalizationConstants.projects
+        accessoryView = nil
+        accessoryType = unlocked ? .checkmark : .none
+        detailTextLabel?.text = nil
+        if !unlocked {
+            if let product, AppStore.canMakePayments {
+                detailTextLabel?.text = product.displayPrice
+                let button = newBuyButton()
+                button.isEnabled = !busy
+                accessoryView = button
             } else {
                 detailTextLabel?.text = LocalizationConstants.notAvailable
             }
         }
     }
-    
+
     override func awakeFromNib() {
         super.awakeFromNib()
         // UITableView loads and configures these nib-backed cells on the main thread.
