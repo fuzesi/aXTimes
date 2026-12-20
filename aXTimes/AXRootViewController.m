@@ -12,7 +12,6 @@
 #import "AXMainViewController.h"
 #import "AXOverviewViewController.h"
 #import "AXSummaryCalendarViewController.h"
-#import "AXOverviewSettingsTableViewController.h"
 
 typedef NS_ENUM (NSUInteger, TabIndex) {
     TabIndexLive = 0,
@@ -64,7 +63,7 @@ typedef NS_ENUM (NSUInteger, TabIndex) {
     reportNavigationController.tabBarItem.image = [UIImage imageNamed:@"overview_fine"];
     reportNavigationController.tabBarItem.selectedImage = [UIImage imageNamed:@"overview_fine_selected"];
     
-    AXOverviewSettingsTableViewController *aXOverviewSettingsTableViewController = [AXOverviewSettingsTableViewController new];
+    AXOverviewSettingsTableViewController *aXOverviewSettingsTableViewController = [[AXOverviewSettingsTableViewController alloc] initWithStyle:UITableViewStyleGrouped];
     UINavigationController *settingsNavigationController = [[UINavigationController alloc] initWithRootViewController:aXOverviewSettingsTableViewController];
     settingsNavigationController.title = NSLS_TABSETTINGS;
     settingsNavigationController.tabBarItem.image = [UIImage imageNamed:@"settings_fine"];

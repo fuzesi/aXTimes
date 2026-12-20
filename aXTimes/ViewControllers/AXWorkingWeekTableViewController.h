@@ -11,8 +11,3 @@
 @protocol AXWorkingWeekTableViewControllerProtocol <NSObject>
 - (void)trySaveWorkWeekSetting:(NSMutableArray *)settingsWorkingweek;
 @end
-
-
-@interface AXWorkingWeekTableViewController : UITableViewController
-@property (strong, nonatomic) id<AXWorkingWeekTableViewControllerProtocol> delegate;
-@end

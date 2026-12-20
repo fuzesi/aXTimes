@@ -1436,6 +1436,429 @@ final class UnitTest: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(store.getDayType(forCalendarDay: date)).isHoliday)
     }
 
+    @MainActor
+    func testSettingsEditors() throws {
+        final class Recorder: NSObject, AXDefaultCommentViewControllerDelegate, AXWorkingWeekTableViewControllerProtocol {
+            var comments: [String] = []
+            var weeks: [[NSNumber]] = []
+            func setStringFromTextView(_ text: String!) { comments.append(text) }
+            func trySaveWorkWeekSetting(_ week: NSMutableArray!) { if let days = week as? [NSNumber] { weeks.append(days) } }
+        }
+        let recorder = Recorder()
+        let frame = CGRect(x: 0, y: 0, width: 390, height: 550)
+        let note = AXDefaultCommentViewController()
+        note.controllerTitle = "Standardkommentar"
+        note.initialString = "Projektplanung\nNächste Schritte"
+        note.delegate = recorder
+        note.view.frame = frame
+        let text = try XCTUnwrap(note.view.subviews.compactMap { $0 as? UITextView }.first)
+        XCTAssertEqual(note.title, note.controllerTitle)
+        XCTAssertEqual(text.text, note.initialString)
+        let clear = try XCTUnwrap(note.navigationItem.rightBarButtonItem)
+        XCTAssertNotNil(clear.image)
+        XCTAssertTrue(UIApplication.shared.sendAction(try XCTUnwrap(clear.action), to: clear.target, from: clear, for: nil))
+        XCTAssertEqual(text.text, "")
+        XCTAssertEqual(recorder.comments, [""])
+        text.text = "  Neu 👋\nZeile 2 "
+        note.viewWillDisappear(false)
+        XCTAssertEqual(recorder.comments, ["", text.text])
+
+        let week = AXWorkingWeekTableViewController()
+        week.delegate = recorder
+        week.view.frame = frame
+        let table = try XCTUnwrap(week.tableView)
+        table.reloadData()
+        table.layoutIfNeeded()
+        XCTAssertEqual(week.title, "Working week".localized)
+        XCTAssertEqual(table.style, .grouped)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 7)
+        XCTAssertEqual(table.dataSource?.tableView?(table, titleForFooterInSection: 0), "settingsWorkingWeekFooter".localized)
+        let original = SettingsManager().workingWeek
+        var expected = original
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: try XCTUnwrap(Locale.preferredLanguages.first))
+        for row in 0..<7 {
+            let path = IndexPath(row: row, section: 0)
+            let cell = try XCTUnwrap(table.cellForRow(at: path))
+            XCTAssertEqual(cell.textLabel?.text, formatter.weekdaySymbols[(row + 1) % 7])
+            XCTAssertEqual(cell.accessoryType, original[row].boolValue ? .checkmark : .none)
+            table.delegate?.tableView?(table, didSelectRowAt: path)
+            table.layoutIfNeeded()
+            expected[row] = NSNumber(value: !original[row].boolValue)
+            XCTAssertEqual(table.cellForRow(at: path)?.accessoryType, expected[row].boolValue ? .checkmark : UITableViewCell.AccessoryType.none)
+        }
+        XCTAssertTrue(recorder.weeks.isEmpty)
+        week.viewWillDisappear(false)
+        XCTAssertEqual(recorder.weeks, [expected])
+        XCTAssertEqual(SettingsManager().workingWeek, original)
+    }
+
+    @MainActor
+    func testHourlyWageEditor() throws {
+        let frame = CGRect(x: 0, y: 0, width: 390, height: 550)
+        let context = try makeContext()
+        let day = DayEntry(context: context)
+        day.hourlyWage = 125.75
+        let wage = AXHourlyWageViewController()
+        wage.currentDayEntry = day
+        wage.view.frame = frame
+        wage.tableView.reloadData()
+        wage.tableView.layoutIfNeeded()
+        let cell = try XCTUnwrap(wage.tableView.cellForRow(at: IndexPath(row: 0, section: 0)) as? AXNumbersTextFieldTableViewCell)
+        let field = try XCTUnwrap(cell.textField)
+        XCTAssertEqual(field.text, day.hourlyWageAsDecimalString)
+        XCTAssertEqual(cell.customTextLabel.text, "Hourly wage".localized)
+        XCTAssertEqual(wage.title, cell.customTextLabel.text)
+        XCTAssertNotNil(field.inputAccessoryView)
+        let separator = try XCTUnwrap(NumberFormatter.reportFormatter(cached: true).decimalSeparator)
+        for (input, value) in [("42" + separator + "756", "42.76"), ("abc", "42.76"), ("  ", "0"), ("", "0"), ("10", "10")] {
+            field.text = input
+            field.sendActions(for: .editingChanged)
+            XCTAssertEqual(day.hourlyWage, NSDecimalNumber(string: value))
+        }
+        let existingGestures = Set(wage.view.gestureRecognizers ?? [])
+        field.delegate?.textFieldDidBeginEditing?(field)
+        let tap = try XCTUnwrap(wage.view.gestureRecognizers?.first { $0 is UITapGestureRecognizer && !existingGestures.contains($0) })
+        field.text = "11"
+        field.delegate?.textFieldDidEndEditing?(field)
+        XCTAssertNil(tap.view)
+        XCTAssertEqual(day.hourlyWage, 11)
+        XCTAssertEqual(field.delegate?.textFieldShouldReturn?(field), true)
+    }
+
+    @MainActor
+    func testSettingsOverviewDestinations() throws {
+        let overview = AXOverviewSettingsTableViewController()
+        let navigation = UINavigationController(rootViewController: overview)
+        let table = try XCTUnwrap(overview.tableView)
+        let pages: [[UIViewController.Type]] = [
+            [AXGeneralSettingsTableViewController.self, ReportSettingsTableViewController.self, AXExportSettingsTableViewController.self],
+            [AXClientSettingsTableViewController.self, AXProjectSettingsTableViewController.self],
+            [DataManagementTableViewController.self], [ProductsViewController.self]
+        ]
+        for (section, destinations) in pages.enumerated() {
+            for (row, type) in destinations.enumerated() {
+                let path = IndexPath(row: row, section: section)
+                let cell = overview.tableView(table, cellForRowAt: path)
+                XCTAssertEqual(cell.accessoryType, .disclosureIndicator)
+                XCTAssertFalse((cell.textLabel?.text ?? "").isEmpty)
+                overview.tableView(table, didSelectRowAt: path)
+                XCTAssertTrue(try XCTUnwrap(navigation.topViewController).isKind(of: type))
+                navigation.popViewController(animated: false)
+            }
+        }
+        for row in 0..<3 {
+            let cell = overview.tableView(table, cellForRowAt: IndexPath(row: row, section: 4))
+            XCTAssertEqual(cell.accessoryType, .none)
+        }
+    }
+
+    @MainActor
+    func testExportSettingsFlow() throws {
+        let defaults = UserDefaults.standard
+        let keys = [SettingConstants.exportEmail, SettingConstants.exportWage, SettingConstants.exportInclTimeZone]
+        let previous = keys.map { defaults.object(forKey: $0) }
+        defer {
+            for (key, value) in zip(keys, previous) { defaults.set(value, forKey: key) }
+        }
+        let settings = SettingsManager()
+        settings.exportEmail = "test@example.org"
+        settings.isExportWage = true
+        settings.isExportTimeZone = false
+        let frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        let overview = AXOverviewSettingsTableViewController(style: .grouped)
+        let navigation = UINavigationController(rootViewController: overview)
+        overview.view.frame = frame
+        overview.tableView.reloadData()
+        XCTAssertEqual(overview.title, "Settings".localized)
+        XCTAssertEqual((0..<5).map { overview.tableView.numberOfRows(inSection: $0) }, [3, 2, 1, 1, 3])
+        overview.tableView(overview.tableView, didSelectRowAt: IndexPath(row: 2, section: 0))
+        let export = try XCTUnwrap(navigation.topViewController as? AXExportSettingsTableViewController)
+        export.view.frame = frame
+        let table = try XCTUnwrap(export.tableView)
+        table.reloadData()
+        table.layoutIfNeeded()
+        XCTAssertEqual(export.title, "Export".localized)
+        XCTAssertEqual(table.style, .grouped)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 5)
+        func cell(_ row: Int) throws -> UITableViewCell {
+            try XCTUnwrap(table.cellForRow(at: IndexPath(row: row, section: 0)))
+        }
+        let field = try XCTUnwrap((try cell(0) as? AXTextFieldTableViewCell)?.textField)
+        XCTAssertEqual(field.text, settings.exportEmail)
+        XCTAssertEqual(try cell(1).detailTextLabel?.text, settings.exportLanguageLocaleDisplayValue)
+        XCTAssertEqual(try cell(2).detailTextLabel?.text, settings.exportDecimalSeparatorDisplayValue)
+        field.text = "new@example.org"
+        field.sendActions(for: .editingChanged)
+        XCTAssertEqual(settings.exportEmail, "new@example.org")
+        field.text = ""
+        field.delegate?.textFieldDidEndEditing?(field)
+        XCTAssertEqual(settings.exportEmail, "")
+        for row in [3, 4] {
+            let toggle = try XCTUnwrap((try cell(row) as? AXSwitchTableViewCell)?.switchControl)
+            XCTAssertEqual(toggle.isOn, row == 3)
+            toggle.isOn.toggle()
+            toggle.sendActions(for: .valueChanged)
+        }
+        XCTAssertFalse(settings.isExportWage)
+        XCTAssertTrue(settings.isExportTimeZone)
+        export.viewWillAppear(false)
+        table.layoutIfNeeded()
+        XCTAssertEqual((try cell(3) as? AXSwitchTableViewCell)?.switchControl.isOn, false)
+        XCTAssertEqual((try cell(4) as? AXSwitchTableViewCell)?.switchControl.isOn, true)
+        let wage = try XCTUnwrap((try cell(3) as? AXSwitchTableViewCell)?.switchControl)
+        wage.isOn = true
+        wage.sendActions(for: .valueChanged)
+        wage.isOn = false
+        wage.sendActions(for: .valueChanged)
+        XCTAssertTrue(settings.isExportTimeZone)
+        XCTAssertFalse(settings.isExportWage)
+        for row in [1, 2] {
+            export.tableView(table, didSelectRowAt: IndexPath(row: row, section: 0))
+            XCTAssertTrue(row == 1 ? navigation.topViewController is LanguageTableViewController
+                                   : navigation.topViewController is AXDecimalSeparatorTableViewController)
+            navigation.popViewController(animated: false)
+        }
+    }
+
+    @MainActor
+    func testGeneralSettingsFlow() throws {
+        let defaults = UserDefaults.standard
+        let keys = [SettingConstants.hoursperday, SettingConstants.timeFormatting, SettingConstants.shakeToUndo,
+                    SettingConstants.defaultPause, SettingConstants.defaultPauseStart, SettingConstants.defaultPauseEnd]
+        let previous = keys.map { defaults.object(forKey: $0) }
+        defer {
+            for (key, value) in zip(keys, previous) { defaults.set(value, forKey: key) }
+        }
+        let settings = SettingsManager()
+        settings.isDefaultPause = true
+        settings.defaultPauseStart = settings.initialPauseStart
+        settings.defaultPauseEnd = settings.initialPauseEnd
+        let frame = CGRect(x: 0, y: 0, width: 390, height: 1100)
+        let general = AXGeneralSettingsTableViewController(style: .grouped)
+        let navigation = UINavigationController(rootViewController: general)
+        general.view.frame = frame
+        let table = try XCTUnwrap(general.tableView)
+        table.reloadData()
+        table.layoutIfNeeded()
+        XCTAssertEqual((0..<4).map { table.numberOfRows(inSection: $0) }, [3, 3, 2, 1])
+        let hours = try XCTUnwrap((table.cellForRow(at: IndexPath(row: 1, section: 0)) as? AXNumbersTextFieldTableViewCell)?.textField)
+        hours.text = "7" + (NumberFormatter().decimalSeparator ?? ".") + "756"
+        hours.sendActions(for: .editingChanged)
+        XCTAssertEqual(settings.hoursPerDay.doubleValue, 7.76, accuracy: 0.00001)
+        let format = try XCTUnwrap((table.cellForRow(at: IndexPath(row: 0, section: 2)) as? SegmentedControlCell)?.segmentedControl)
+        format.selectedSegmentIndex = 1
+        format.sendActions(for: .valueChanged)
+        XCTAssertEqual(settings.timeFormatting, .hhmm)
+        let shake = try XCTUnwrap((table.cellForRow(at: IndexPath(row: 0, section: 3)) as? AXSwitchTableViewCell)?.switchControl)
+        shake.isOn.toggle()
+        shake.sendActions(for: .valueChanged)
+        XCTAssertEqual(settings.isShakeToUndo, shake.isOn)
+        let pages: [(Int, Int, UIViewController.Type)] = [
+            (0, 0, AXWorkingWeekTableViewController.self), (1, 0, AXDefaultCommentViewController.self),
+            (1, 2, AXProjectCheckinSettingsViewController.self), (2, 1, CurrencyTableViewController.self)
+        ]
+        for (section, row, type) in pages {
+            general.tableView(table, didSelectRowAt: IndexPath(row: row, section: section))
+            XCTAssertTrue(try XCTUnwrap(navigation.topViewController).isKind(of: type))
+            navigation.popViewController(animated: false)
+        }
+        general.tableView(table, didSelectRowAt: IndexPath(row: 1, section: 1))
+        let pause = try XCTUnwrap(navigation.topViewController as? AXDefaultPauseTableViewController)
+        pause.view.frame = frame
+        pause.beginAppearanceTransition(true, animated: false)
+        pause.endAppearanceTransition()
+        pause.tableView.reloadData()
+        pause.tableView.layoutIfNeeded()
+        let toggle = try XCTUnwrap(pause.value(forKey: "defaultPauseSwitch") as? UISwitch)
+        let start = try XCTUnwrap(pause.value(forKey: "startPicker") as? UIDatePicker)
+        let end = try XCTUnwrap(pause.value(forKey: "endPicker") as? UIDatePicker)
+        XCTAssertTrue(toggle.isOn)
+        XCTAssertEqual(start.minuteInterval, 5)
+        XCTAssertEqual(end.minuteInterval, 5)
+        func select(_ row: Int) {
+            pause.tableView(pause.tableView, didSelectRowAt: IndexPath(row: row, section: 0))
+        }
+        func height(_ row: Int) -> CGFloat {
+            pause.tableView(pause.tableView, heightForRowAt: IndexPath(row: row, section: 0))
+        }
+        select(1)
+        XCTAssertEqual(height(2), 179)
+        XCTAssertEqual(height(4), 0)
+        XCTAssertEqual(start.maximumDate, end.date.addingTimeInterval(-300))
+        select(3)
+        XCTAssertEqual(height(2), 0)
+        XCTAssertEqual(height(4), 179)
+        XCTAssertEqual(end.minimumDate, start.date.addingTimeInterval(300))
+        select(3)
+        XCTAssertEqual(height(4), 0)
+        toggle.isOn = false
+        toggle.sendActions(for: .valueChanged)
+        XCTAssertFalse(settings.isDefaultPause)
+        XCTAssertEqual(height(0), 44)
+        XCTAssertEqual(height(1), 0)
+        toggle.isOn = true
+        toggle.sendActions(for: .valueChanged)
+        XCTAssertTrue(settings.isDefaultPause)
+        start.date = settings.initialPauseStart.addingTimeInterval(600)
+        start.sendActions(for: .valueChanged)
+        XCTAssertEqual(settings.defaultPauseStart, start.date)
+        end.date = settings.initialPauseEnd.addingTimeInterval(900)
+        end.sendActions(for: .valueChanged)
+        XCTAssertEqual(settings.defaultPauseEnd, end.date)
+        pause.tableView(pause.tableView, didSelectRowAt: IndexPath(row: 0, section: 1))
+        let exceptions = try XCTUnwrap(navigation.topViewController as? UITableViewController)
+        exceptions.view.frame = frame
+        exceptions.tableView.reloadData()
+        exceptions.tableView.layoutIfNeeded()
+        XCTAssertEqual(exceptions.tableView.numberOfRows(inSection: 0), 7)
+        exceptions.tableView.delegate?.tableView?(exceptions.tableView, didSelectRowAt: IndexPath(row: 0, section: 0))
+        let monday = try XCTUnwrap(navigation.topViewController as? AXDefaultPauseTableViewController)
+        monday.loadViewIfNeeded()
+        let label = try XCTUnwrap(monday.value(forKey: "defaultPauseLabel") as? UILabel)
+        let weekday = try XCTUnwrap(exceptions.tableView.cellForRow(at: IndexPath(row: 0, section: 0))?.textLabel?.text)
+        XCTAssertEqual(label.text, "Default pause".localized + ": " + weekday)
+    }
+
+    @MainActor
+    func testPauseExceptionsAndResetInIsolatedStore() throws {
+        let context = try makeContext()
+        let settings = SettingsManager()
+        let defaultStart = settings.defaultPauseStart
+        let defaultEnd = settings.defaultPauseEnd
+        let defaultEnabled = settings.isDefaultPause
+        let list = AXDefaultPauseExceptionsTableViewController(context: context)
+        let navigation = UINavigationController(rootViewController: list)
+        list.loadViewIfNeeded()
+        let table = try XCTUnwrap(list.tableView)
+        func openDay(_ row: Int) throws -> AXDefaultPauseTableViewController {
+            list.tableView(table, didSelectRowAt: IndexPath(row: row, section: 0))
+            let day = try XCTUnwrap(navigation.topViewController as? AXDefaultPauseTableViewController)
+            day.loadViewIfNeeded()
+            return day
+        }
+        func setEnabled(_ day: AXDefaultPauseTableViewController, _ enabled: Bool) throws {
+            let toggle = try XCTUnwrap(day.value(forKey: "defaultPauseSwitch") as? UISwitch)
+            toggle.isOn = enabled
+            toggle.sendActions(for: .valueChanged)
+        }
+        func reset(_ controller: UIViewController) throws {
+            let button = try XCTUnwrap(controller.navigationItem.rightBarButtonItem)
+            XCTAssertTrue(UIApplication.shared.sendAction(try XCTUnwrap(button.action), to: button.target, from: button, for: nil))
+        }
+        for index in 0..<7 {
+            let day = try openDay(index)
+            try setEnabled(day, true)
+            let start = try XCTUnwrap(day.value(forKey: "startPicker") as? UIDatePicker)
+            let end = try XCTUnwrap(day.value(forKey: "endPicker") as? UIDatePicker)
+            start.date = settings.initialPauseStart.addingTimeInterval(Double(index * 300))
+            start.sendActions(for: .valueChanged)
+            end.date = settings.initialPauseEnd.addingTimeInterval(600)
+            end.sendActions(for: .valueChanged)
+            let entries = try context.fetch(DefaultPauseSetting.fetchRequest())
+            XCTAssertEqual(entries.count, index + 1)
+            let saved = try XCTUnwrap(entries.first { $0.dayOfWeek?.intValue == index })
+            XCTAssertEqual(saved.start as Date?, start.date)
+            XCTAssertEqual(saved.end as Date?, end.date)
+            navigation.popViewController(animated: false)
+            list.beginAppearanceTransition(true, animated: false)
+            list.endAppearanceTransition()
+            let path = IndexPath(row: index, section: 0)
+            XCTAssertEqual(list.tableView(table, cellForRowAt: path).detailTextLabel?.text, "On".localized)
+        }
+        try context.save()
+        context.reset()
+        let sunday = try openDay(6)
+        let picker = try XCTUnwrap(sunday.value(forKey: "startPicker") as? UIDatePicker)
+        XCTAssertEqual(picker.date, settings.initialPauseStart.addingTimeInterval(1800))
+        try setEnabled(sunday, false)
+        XCTAssertEqual(try context.fetch(DefaultPauseSetting.fetchRequest()).count, 6)
+        try reset(sunday)
+        XCTAssertTrue(try context.fetch(DefaultPauseSetting.fetchRequest()).isEmpty)
+        try setEnabled(sunday, true)
+        XCTAssertEqual(try context.fetch(DefaultPauseSetting.fetchRequest()).count, 1)
+        navigation.popViewController(animated: false)
+        try reset(list)
+        XCTAssertTrue(try context.fetch(DefaultPauseSetting.fetchRequest()).isEmpty)
+        XCTAssertEqual(settings.defaultPauseStart, defaultStart)
+        XCTAssertEqual(settings.defaultPauseEnd, defaultEnd)
+        XCTAssertEqual(settings.isDefaultPause, defaultEnabled)
+
+        let keys = [SettingConstants.defaultPause, SettingConstants.defaultPauseStart, SettingConstants.defaultPauseEnd]
+        let previous = keys.map { UserDefaults.standard.object(forKey: $0) }
+        defer {
+            for (key, value) in zip(keys, previous) { UserDefaults.standard.set(value, forKey: key) }
+        }
+        settings.isDefaultPause = true
+        settings.defaultPauseStart = settings.initialPauseStart.addingTimeInterval(-600)
+        settings.defaultPauseEnd = settings.initialPauseEnd.addingTimeInterval(600)
+        let global = AXDefaultPauseTableViewController.editor(context: context)
+        global.loadViewIfNeeded()
+        try reset(global)
+        XCTAssertFalse(settings.isDefaultPause)
+        XCTAssertEqual(settings.defaultPauseStart, settings.initialPauseStart)
+        XCTAssertEqual(settings.defaultPauseEnd, settings.initialPauseEnd)
+    }
+
+    @MainActor
+    func testSettingsSelectors() throws {
+        final class Selection: NSObject, AXTimeUnitSettingsTableViewControllerDelegate,
+                               AXRoundingSettingsTableViewControllerDelegate {
+            var minutes: [UInt] = []
+            var rounding: [UInt] = []
+            func setSelectedTimeUnit(_ value: UInt) { minutes.append(value) }
+            func setSelectedRoundingBehaviour(_ value: RoundingBehaviour) { rounding.append(value.rawValue) }
+        }
+        let settings = SettingsManager()
+        let previous = settings.exportDecimalSeparator
+        defer { settings.exportDecimalSeparator = previous }
+        settings.exportDecimalSeparator = ","
+        let selection = Selection()
+        let units = AXTimeUnitSettingsTableViewController()
+        units.initialValue = 15
+        units.delegate = selection
+        let rounding = AXRoundingSettingsTableViewController()
+        rounding.initialValue = .roundDown
+        rounding.delegate = selection
+        let decimal = AXDecimalSeparatorTableViewController()
+        let controllers: [UITableViewController] = [units, rounding, decimal]
+        let titles = ["Time unit", "Rounding", "Decimal Separator"]
+        let formatter = NumberFormatter()
+        let unitLabels = [1, 5, 10, 15, 30].map {
+            (formatter.string(from: NSNumber(value: $0)) ?? String($0)) + " " + LocalizationConstants.minuteShort
+        }
+        let labels = [unitLabels,
+                      GlobalConstants.roundingBehaviourNames,
+                      ["System".localized + " (" + (NumberFormatter().decimalSeparator ?? "") + ")", ",", "."]]
+        for (index, controller) in controllers.enumerated() {
+            controller.loadViewIfNeeded()
+            let table = try XCTUnwrap(controller.tableView)
+            table.frame = CGRect(x: 0, y: 0, width: 390, height: 380)
+            table.reloadData()
+            table.layoutIfNeeded()
+            XCTAssertEqual(controller.title, titles[index].localized)
+            XCTAssertEqual(table.style, .grouped)
+            XCTAssertEqual(table.numberOfSections, 1)
+            XCTAssertEqual(table.numberOfRows(inSection: 0), labels[index].count)
+            let paths = labels[index].indices.map { IndexPath(row: $0, section: 0) }
+            let cells = try paths.map { try XCTUnwrap(table.cellForRow(at: $0)) }
+            XCTAssertEqual(cells.compactMap { $0.textLabel?.text }, labels[index])
+            func checked() -> [Int] { cells.indices.filter { cells[$0].accessoryType == .checkmark } }
+            XCTAssertEqual(checked(), [[3], [1], [1]][index])
+            for path in paths {
+                table.delegate?.tableView?(table, didSelectRowAt: path)
+                XCTAssertEqual(checked(), [path.row])
+                if index == 2 { XCTAssertEqual(settings.exportDecimalSeparator, settings.decimalSeparators[path.row]) }
+            }
+            table.reloadData()
+            table.layoutIfNeeded()
+            let checkedAfterReload = paths.filter { table.cellForRow(at: $0)?.accessoryType == .checkmark }
+            XCTAssertEqual(checkedAfterReload, [try XCTUnwrap(paths.last)])
+        }
+        XCTAssertEqual(selection.minutes, [1, 5, 10, 15, 30])
+        XCTAssertEqual(selection.rounding, [0, 1, 2])
+    }
+
     func testDayTypeResultDefaultsAndFractionalDays() {
         let days = AXDayTypesCalculationResult()
         XCTAssertEqual([days.wholeRangeTargetDays, days.limitedRangeTargetDays, days.vacationDays,

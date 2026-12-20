@@ -12,7 +12,6 @@
 #import "AXDatePickerTableViewCell.h"
 #import "UIImage+AXUIImageCategory.h"
 #import "AXAttendanceRecorder.h"
-#import "AXHourlyWageViewController.h"
 #import "AXRootViewController.h"
 #import "AXPauseViewController.h"
 
@@ -458,7 +457,7 @@ static NSString *DeletionCellIdentifier = @"DeletionCell";
     
     if (indexPath.section == 2 &&
         indexPath.row == 1) {
-        AXHourlyWageViewController *aXHourlyWageViewController = [AXHourlyWageViewController new];
+        AXHourlyWageViewController *aXHourlyWageViewController = [[AXHourlyWageViewController alloc] initWithStyle:UITableViewStyleGrouped];
         [aXHourlyWageViewController setCurrentDayEntry:self.dayEntry];
         [self.navigationController pushViewController:aXHourlyWageViewController
                                              animated:YES];

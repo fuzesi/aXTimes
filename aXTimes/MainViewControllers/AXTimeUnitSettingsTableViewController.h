@@ -12,10 +12,3 @@ NS_SWIFT_UI_ACTOR
 @protocol AXTimeUnitSettingsTableViewControllerDelegate<NSObject>
 - (void)setSelectedTimeUnit:(NSUInteger)timeUnitInMinutes;
 @end
-
-@interface AXTimeUnitSettingsTableViewController : UITableViewController
-@property (strong, nonatomic) id<AXTimeUnitSettingsTableViewControllerDelegate> delegate;
-
-// must be a value contained in 'WORKTIMEUNITS'
-@property NSUInteger initialValue;
-@end

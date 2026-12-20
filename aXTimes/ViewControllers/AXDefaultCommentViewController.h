@@ -11,9 +11,3 @@
 - (void)setStringFromTextView:(NSString *)text;
 
 @end
-
-@interface AXDefaultCommentViewController : UIViewController<UITextViewDelegate>
-@property (strong, nonatomic) id<AXDefaultCommentViewControllerDelegate> delegate;
-@property (strong, nonatomic) NSString *initialString;
-@property (strong, nonatomic) NSString *controllerTitle;
-@end

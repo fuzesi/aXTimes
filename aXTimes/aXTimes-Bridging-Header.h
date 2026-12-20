@@ -20,10 +20,18 @@
 #import "AXDayEntriesListViewController.h"
 #import "AXOverviewViewController.h"
 
-#import "AXOverviewSettingsTableViewController.h"
+#import "AXNumbersTextFieldTableViewCell.h"
+#import "AXDefaultCommentViewController.h"
+#import "AXClientSettingsTableViewController.h"
+#import "AXProjectSettingsTableViewController.h"
 
 #import "AXAttendanceRecorder.h"
 
 #import "AXLeftMenuViewController.h"
 
 #import "AXRootViewController.h"
+
+#import "AXWorkingWeekTableViewController.h"
+
+#import "AXTextFieldTableViewCell.h"
+#import "AXSwitchTableViewCell.h"

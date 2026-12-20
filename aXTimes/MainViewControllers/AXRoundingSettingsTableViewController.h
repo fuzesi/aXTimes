@@ -18,10 +18,3 @@ NS_SWIFT_UI_ACTOR
 @protocol AXRoundingSettingsTableViewControllerDelegate<NSObject>
 - (void)setSelectedRoundingBehaviour:(RoundingBehaviour)roundingBehaviour;
 @end
-
-@interface AXRoundingSettingsTableViewController : UITableViewController
-@property (strong, nonatomic) id<AXRoundingSettingsTableViewControllerDelegate> delegate;
-
-// must be a value contained in enum 'ROUNDINGBEHAVIOUR'
-@property RoundingBehaviour initialValue;
-@end

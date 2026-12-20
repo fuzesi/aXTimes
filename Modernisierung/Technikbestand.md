@@ -86,3 +86,29 @@ Der Simulatorvergleich mit den bisherigen Objective-C-Kategorien ergab 672 ident
 Die Swift-Klassen behalten die Objective-C-Selektoren und die bisherige Schreibweise pulicHolidaysDays für KVC bei. Tagesausnahmen berücksichtigen den historischen Wochenplan. Ein fehlgeschlagener Lesezugriff bricht die Änderung ab. Kommentaränderungen prüfen beide Zähler vor der ersten Änderung. Bei ausstehenden Schreibvorgängen bleibt der zentrale Wiederholungsdialog zuständig.
 
 Der direkte Vergleich im Simulator umfasste 101 Ergebniszustände mit je sieben Zahlenfeldern und Beschreibung, zehn Spracheinstellungen, 56 Tageszustände, acht Kommentaränderungen, Warntexte und die Bestätigung eines gültigen Entwurfs. Die dauerhaften Tests prüfen zusätzlich das Entfernen von Tagesausnahmen und unveränderte Zähler bei reinen Leerzeichenänderungen.
+
+## Auswahl von Zeiteinheit, Rundung und Dezimaltrennzeichen
+
+Die drei Auswahllisten verwenden eine gemeinsame gruppierte UIKit-Tabelle in Swift 6. Die bisherigen Objective-C-Namen, Delegate-Protokolle und Rundungswerte bleiben für die Projektbearbeitung erhalten. Die aktuelle Auswahl bleibt auch nach dem Neuladen der Zellen sichtbar.
+
+Im Simulator waren die gerenderten Tabellen vor und nach der Umstellung bei 390 × 380 Punkten bytegleich. Der Test prüft die lokalisierten Titel, elf Optionen, Häkchen, Delegate-Aufrufe und die gespeicherte Auswahl des Dezimaltrennzeichens.
+
+## Standardkommentar, Arbeitswoche und Stundensatz
+
+Die drei Editoren verwenden UIKit in Swift 6. Der Kommentar wird beim Löschen und beim Verlassen unverändert übergeben. Die Arbeitswoche beginnt mit Montag. Änderungen bleiben bis zur Übergabe an den bisherigen Bestätigungsdialog lokal. Beim Stundensatz bleibt die vorhandene Eingabezelle mit Tastaturleiste erhalten. Die Eingabe aktualisiert den Tageseintrag mit der bisherigen lokalisierten Rundung auf zwei Nachkommastellen.
+
+Die im Simulator bei 390 × 550 Punkten gerenderten Inhalte aller drei Ansichten waren vor und nach der Umstellung bytegleich. Der Vergleich umfasst die Inhalte ohne Navigationsleiste und Bildschirmtastatur. Tests prüfen unter anderem mehrzeilige Kommentare, alle sieben Häkchen sowie leere und ungültige Betragseingaben.
+
+## Einstellungsübersicht und Export
+
+Die Übersicht und die Exportoptionen verwenden Swift 6 und UIKit. Die fünf Gruppen, der einmalige Willkommensdialog, die Support-, Teilen- und Bewertungsaktionen sowie der Versionshinweis bleiben erhalten. Die Exportansicht verwendet die bisherigen Eingabe- und Schalterzellen. Beim Wiederverwenden einer Zelle wird der Schalter ausschließlich mit der aktuellen Option verbunden.
+
+Die gerenderten Tabelleninhalte bei 390 × 844 Punkten waren vor und nach der Migration im Simulator bytegleich. Die Tests prüfen die sieben Navigationsziele, E-Mail-Eingabe und Löschung, Sprache, Dezimaltrennzeichen sowie die getrennten Einstellungen für Stundensatz und Zeitzone. Externe Links und Teilen werden dabei nicht ausgelöst.
+
+## Allgemeine Einstellungen und Standardpausen
+
+Die allgemeinen Einstellungen, die Standardpause und ihre Wochentagsausnahmen verwenden Swift 6. Die bisherigen Eingabezellen und die statische Tabelle aus dem Storyboard bleiben erhalten. Die Arbeitswoche bietet weiterhin die Wahl zwischen einer Änderung ab heute und einer Änderung für den gesamten Kalender. Ein neuer Stundensatz wird nur nach Bestätigung auf einen laufenden Eintrag übertragen.
+
+Der Pauseneditor verwendet dieselben Zeitfelder für die globale Vorgabe und die sieben Wochentage. Die Auswahl begrenzt den Abstand zwischen Beginn und Ende auf mindestens fünf Minuten. Wie bisher löscht „Zurücksetzen“ auch im Editor eines einzelnen Wochentags alle Pausenausnahmen. Nur das Zurücksetzen der globalen Vorgabe deaktiviert zusätzlich die Standardpause und setzt sie auf 12 bis 13 Uhr.
+
+Die drei Tabelleninhalte wurden im Simulator bei 390 × 1100 Punkten mit der Objective-C-Version verglichen. Die Tests prüfen unter anderem Navigation, Zahlenformat, Schalter und Zeitgrenzen. Anlegen, Speichern, erneutes Laden, Deaktivieren und Zurücksetzen der Wochentagsausnahmen laufen in einer separaten In-Memory-Datenbank.

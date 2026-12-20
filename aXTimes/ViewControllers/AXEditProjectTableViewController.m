@@ -528,13 +528,13 @@ static NSString *SegmentedControlCellIdentifier = @"SegmentedControlCell";
                 case 3 :
                 case 4 : {
                     if (indexPath.row == 3) {
-                        AXTimeUnitSettingsTableViewController *aXTimeUnitSettingsTableViewController = [AXTimeUnitSettingsTableViewController new];
+                        AXTimeUnitSettingsTableViewController *aXTimeUnitSettingsTableViewController = [[AXTimeUnitSettingsTableViewController alloc] initWithStyle:UITableViewStyleGrouped];
                         aXTimeUnitSettingsTableViewController.delegate = self;
                         aXTimeUnitSettingsTableViewController.initialValue = [self.project.timeUnit unsignedIntegerValue];
                         [self.navigationController pushViewController:aXTimeUnitSettingsTableViewController
                                                              animated:YES];
                     } else if (indexPath.row == 4) {
-                        AXRoundingSettingsTableViewController *aXRoundingSettingsTableViewController = [AXRoundingSettingsTableViewController new];
+                        AXRoundingSettingsTableViewController *aXRoundingSettingsTableViewController = [[AXRoundingSettingsTableViewController alloc] initWithStyle:UITableViewStyleGrouped];
                         aXRoundingSettingsTableViewController.delegate = self;
                         aXRoundingSettingsTableViewController.initialValue = [self.project.roundingBehaviour unsignedIntegerValue];
                         [self.navigationController pushViewController:aXRoundingSettingsTableViewController

@@ -7,7 +7,6 @@
 //
 
 #import "AXDayViewController.h"
-#import "AXHourlyWageViewController.h"
 #import "AXSettingsManager.h"
 #import "AXPauseTableViewCell.h"
 #import "AXCommentTableViewCell.h"
