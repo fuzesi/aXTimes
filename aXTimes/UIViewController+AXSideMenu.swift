@@ -1,5 +1,5 @@
 //
-// UIViewController+AXSideMenu.h
+// UIViewController+AXSideMenu.m
 // RESideMenu
 //
 // Copyright (c) 2013-2014 Roman Efimov (https://github.com/romaonthego)
@@ -23,17 +23,16 @@
 // THE SOFTWARE.
 //
 
-#import <UIKit/UIKit.h>
+import UIKit
 
-@class AXRootViewController;
+extension UIViewController {
+    @objc var sideMenuViewController: AXRootViewController? { parent?.menuRoot }
 
-@interface UIViewController (AXSideMenu)
+    @IBAction func presentLeftMenuViewController(_ sender: Any?) {
+        sideMenuViewController?.presentLeftMenuViewController()
+    }
 
-@property (strong, readonly, nonatomic) AXRootViewController *sideMenuViewController;
-
-// IB Action Helper methods
-
-- (IBAction)presentLeftMenuViewController:(id)sender;
-- (IBAction)presentRightMenuViewController:(id)sender;
-
-@end
+    @IBAction func presentRightMenuViewController(_ sender: Any?) {
+        sideMenuViewController?.presentRightMenuViewController()
+    }
+}

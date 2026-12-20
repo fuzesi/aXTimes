@@ -99,8 +99,8 @@ final class AXCalendarDayCell: UIView {
         textLabel.center = center
         let diameter = round(size / 9)
         let spacing = diameter * 1.3
-        let width = CGFloat(axDots.count) * spacing
-        axDotsContainer.frame = CGRect(x: center.x - width / 2, y: center.y + size * 0.27, width: width, height: diameter)
+        let width = axDots.isEmpty ? 0 : CGFloat(axDots.count - 1) * spacing + diameter
+        axDotsContainer.frame = CGRect(x: center.x - width / 2, y: squareView.frame.maxY + 2, width: width, height: diameter)
         for (index, dot) in axDots.enumerated() {
             dot.frame = CGRect(x: CGFloat(index) * spacing, y: 0, width: diameter, height: diameter)
             dot.layer.cornerRadius = diameter / 2
@@ -327,14 +327,12 @@ final class AXOverviewViewController: UIViewController, @preconcurrency NSFetche
         }
         day.setDotViewColors(DayEntry.distinctParentProjects(forArray: dayEntries(date)).map(\.color))
         if let type = dayType(date) {
-            if type.isWork && !type.isVacation && !type.isSickness {
-                day.textLabel.textColor = .black
-            } else {
+            if !type.isWork || type.isVacation || type.isSickness {
                 day.squareView.backgroundColor = type.primaryColor
                 day.squareView.isHidden = false
                 day.textLabel.textColor = .white
             }
-        } else if !working(date) {
+        } else if !today && !working(date) {
             day.textLabel.textColor = UIColor(white: 158/255, alpha: 1)
         }
     }

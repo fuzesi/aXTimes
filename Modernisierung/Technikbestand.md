@@ -190,3 +190,27 @@ Die Tab-Navigation, der Projektfilter, die Projektübersicht im Bericht, der Det
 Der Detailkalender verwendet dieselbe Tagesliste beim Wechsel zwischen Woche und Monat. Die Berichte verwenden die bisherigen Berechnungs- und Exportklassen. Die Live-Ansicht nutzt weiterhin AXAttendanceRecorder für Check-in, Check-out und das Beenden von Pausen. Das Datenmodell bleibt unverändert.
 
 Die Simulatorbilder von Zeitraumbericht, Projektbericht und Filter waren in den drei geprüften Zuständen bytegleich mit den Objective-C-Referenzen. Zusätzliche Tests prüfen die vier Seiten der Live-Ansicht sowie die Berichtsnavigation über den Jahreswechsel und den Wechsel in die Projektansicht und zurück.
+
+## Tabellenzellen und Bedienelemente in Swift 6
+
+Alle elf noch in Objective-C eingebundenen Tabellenzellen der iPhone-App sowie AXRoundButton, AXExpansionIndicatorView und das Protokoll AXExpandableCell sind in Swift umgesetzt. Die bisherigen XIB-Dateien und Bildressourcen bleiben erhalten. Die Zellen verwenden weiterhin die bevorzugten Schriftgrößen von UIKit. Die Zahlenfelder leiten die Fertig-Taste der Tastatur an die jeweilige Bearbeitungsansicht weiter.
+
+Für den Vergleich mit dem vorherigen Stand wurden sieben Ansichten im Simulator gerendert. Die Bilder für den eingeklappten und aufgeklappten Zeitraumbericht, den Projektbericht, den Filter, den Stundensatz, die Exporteinstellungen und die Live-Ansicht waren jeweils bytegleich. Die Prüfung umfasst diese Zustände und keine vollständige Abnahme auf einem Gerät.
+
+## Erweiterungen für Zahlen, Bilder und UIKit
+
+Die Dezimalanzeige verwendet die bestehende Swift-Formatierung von NSNumber. Die bisherige, gleichnamige Objective-C-Methode für NSDecimalNumber wurde entfernt. Die sieben Vergleichswerte einschließlich positiver und negativer Rundungsgrenzen ergaben dieselben Zeichenketten.
+
+Die Bildfunktionen verwenden UIGraphicsImageRenderer. Die feste Farbfläche für den Nachrichtenversand bleibt 20 × 20 Pixel groß. Skalierung und Einfärbung behalten die bisherigen Auflösungen. Bei neun einzeln geprüften PNGs waren Bilddaten und Abmessungen gleich, lediglich die EXIF-Metadaten wichen ab. Sieben gerenderte Simulatoransichten blieben bytegleich.
+
+Die Auswahlhaken, die Einbettung von Kindansichten und die Aktionen für das Seitenmenü laufen in Swift. Die verwendeten Objective-C-Selektoren bleiben erreichbar. Die vollständig auskommentierten Dateien DayEntry+ObjectiveC wurden entfernt. Das Core-Data-Modell und die gespeicherten Daten bleiben unverändert.
+
+## Berichte als CSV teilen
+
+Die Berichtsauswahl und der CSV-Export verwenden weiterhin EntriesExport, EntriesYearExport und ProjectExport. ReportShare stellt die Datei, die Daten und den UTF-8-Text für das systemweite Teilen bereit. Die bisherigen Objective-C-Aktivitäten und die beiden Hilfsobjekte für Mail und Nachrichten sind durch Swift-Code ersetzt. AXSharing enthielt ausschließlich auskommentierten Code und wurde entfernt. Der JSON-Backup-Ablauf bleibt unverändert.
+
+Jeder Export verwendet einen eigenen temporären Ordner. Der Teilen-Dialog räumt nur seinen eigenen Ordner auf. Die Wochenbezeichnung bleibt im Betreff und in der Ansicht beispielsweise 1/2024. Im Dateinamen steht 1-2024, da der bisherige Schrägstrich beim Schreiben einen Unterordner voraussetzte.
+
+Mail verwendet die Empfängeradresse aus den Einstellungen, Betreff, Signatur und den CSV-Anhang. Nachrichten wird nur bei verfügbarer Text- und Anhangsfunktion angeboten. Die Farbe der Navigationsleiste wird direkt am Nachrichtenfenster gesetzt. Abbruch und Fehler gelten als nicht abgeschlossen, das Speichern eines Mailentwurfs als abgeschlossene Aktion.
+
+Die Vergleichsläufe im Simulator ergaben für Woche, Monat, Jahr und Projekte dieselben CSV-Daten und Betreffzeilen. Beim Wochenbericht wurden die ursprünglichen Bytes vor dem gescheiterten Schreibvorgang verglichen. Die Aktivitätstitel und die beiden PNG-Symbole blieben gleich. Die Systemdialoge und der tatsächliche Versand müssen noch auf einem konfigurierten iPhone geprüft werden.

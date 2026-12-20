@@ -3,7 +3,7 @@ import CoreData
 
 @objc(AXEditSubProjectTableViewController)
 final class AXEditSubProjectTableViewController: UITableViewController, UITextFieldDelegate,
-    @preconcurrency AXDefaultCommentViewControllerDelegate, @preconcurrency AXNumbersTextFieldTableViewCellProtocol {
+    @preconcurrency AXDefaultCommentViewControllerDelegate, AXNumbersTextFieldTableViewCellProtocol {
     private enum Row: Int { case name, code, budget, description, delete }
     private var sections: [[Row]] = [[.name, .code, .description]]
     private let inputID = NSStringFromClass(AXTextFieldTableViewCell.self)

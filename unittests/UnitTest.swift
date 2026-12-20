@@ -1,4 +1,5 @@
 import XCTest
+import MessageUI
 import CoreData
 import UniformTypeIdentifiers
 import WatchConnectivity
@@ -3540,6 +3541,308 @@ final class UnitTest: XCTestCase {
         select(0)
         XCTAssertFalse(report.children.contains { $0 is AXProjectsSummaryViewController })
         XCTAssertNotNil(report.calculationResult)
+    }
+
+    @MainActor
+    func testInputCellKeyboardAndDoneAction() throws {
+        final class Delegate: NSObject, AXNumbersTextFieldTableViewCellProtocol {
+            var count = 0
+            func donePressed() { count += 1 }
+        }
+        let delegate = Delegate()
+        let number = try loadedCell(AXNumbersTextFieldTableViewCell.self)
+        number.delegate = delegate
+        XCTAssertEqual(number.textField.keyboardType, .decimalPad)
+        XCTAssertTrue(number.textField.adjustsFontForContentSizeCategory)
+        number.isUserInteractionEnabled = false
+        XCTAssertFalse(number.customTextLabel.isEnabled)
+        XCTAssertEqual(number.textField.textColor, .lightGray)
+        number.isUserInteractionEnabled = true
+        XCTAssertTrue(number.customTextLabel.isEnabled)
+        XCTAssertEqual(number.textField.textColor, .black)
+        let toolbar = try XCTUnwrap(number.textField.inputAccessoryView as? UIToolbar)
+        let done = try XCTUnwrap(toolbar.items?.last)
+        let action = try XCTUnwrap(done.action)
+        XCTAssertTrue(UIApplication.shared.sendAction(action, to: done.target, from: done, for: nil))
+        XCTAssertEqual(delegate.count, 1)
+        let email = try loadedCell(AXTextFieldTableViewCell.self)
+        XCTAssertEqual(email.textField.keyboardType, .emailAddress)
+        XCTAssertEqual(email.textField.autocorrectionType, .no)
+        XCTAssertEqual(email.textField.clearButtonMode, .whileEditing)
+        let text = try loadedCell(AXTextViewTableViewCell.self)
+        XCTAssertNotNil(text.textView)
+        let picker = try loadedCell(AXDatePickerTableViewCell.self)
+        XCTAssertEqual(picker.datePicker.locale?.identifier, Locale.current.identifier)
+    }
+
+    @MainActor
+    private func loadedCell<Cell: UITableViewCell>(_ type: Cell.Type) throws -> Cell {
+        let nib = UINib(nibName: String(describing: type), bundle: Bundle(for: type))
+        return try XCTUnwrap(nib.instantiate(withOwner: nil).first as? Cell)
+    }
+
+    @MainActor
+    func testFilterHighlightAndExpansionReuse() throws {
+        let filter = try loadedCell(AXProjectFilterCell.self)
+        filter.colorView.backgroundColor = .orange
+        filter.setHighlighted(true, animated: false)
+        XCTAssertEqual(filter.colorView.backgroundColor, .orange)
+        filter.setHighlighted(false, animated: false)
+        filter.setSelected(true, animated: false)
+        XCTAssertEqual(filter.colorView.backgroundColor, .orange)
+        let summary = try loadedCell(AXSummaryAllTableViewCell.self)
+        let regular = try loadedCell(AXSummaryRegularTableViewCell.self)
+        filter.setExpandable(true)
+        summary.setExpandable(true)
+        regular.setExpandable(true)
+        let cells: [UITableViewCell & AXExpandableCell] = [filter, summary, regular]
+        for cell in cells {
+            cell.setSecondaryColor(.lightGray)
+            cell.setExpanded(true)
+            cell.layoutIfNeeded()
+            cell.addIndicatorView()
+            cell.addIndicatorView()
+            let indicators = cell.contentView.subviews.compactMap { $0 as? AXExpansionIndicatorView }
+            XCTAssertEqual(indicators.count, 1)
+            XCTAssertEqual(indicators.first?.indicatorColor, .lightGray)
+            cell.prepareForReuse()
+            XCTAssertFalse(cell.isExpanded())
+            XCTAssertFalse(cell.contentView.subviews.contains { $0 is AXExpansionIndicatorView })
+        }
+        let width = try XCTUnwrap(summary.accessoryView).bounds.width
+        summary.setExpandable(false)
+        XCTAssertFalse(summary.isExpandable())
+        XCTAssertFalse(summary.accessoryView is UIButton)
+        XCTAssertEqual(summary.accessoryView?.bounds.width, width)
+    }
+
+    @MainActor
+    func testLiveRoundButtonStatesAndSize() throws {
+        let button = AXRoundButton(frame: CGRect(x: 0, y: 0, width: 70, height: 70), color: .blue, backgroundColor: .white)
+        button.setImage(try XCTUnwrap(UIImage(named: "Check-In")), for: .normal)
+        XCTAssertNotNil(button.image(for: .highlighted))
+        XCTAssertNotNil(button.image(for: .disabled))
+        XCTAssertEqual(button.layer.cornerRadius, 35)
+        button.frame.size = CGSize(width: 65, height: 65)
+        XCTAssertEqual(button.layer.cornerRadius, 32.5)
+        button.isHighlighted = true
+        let highlighted = try XCTUnwrap(button.layer.borderColor)
+        button.isHighlighted = false
+        XCTAssertEqual(button.layer.borderColor, UIColor.blue.cgColor)
+        button.isEnabled = false
+        XCTAssertEqual(button.layer.borderColor, highlighted)
+        button.isEnabled = true
+        button.signalColor = .red
+        XCTAssertEqual(button.layer.borderColor, UIColor.red.cgColor)
+    }
+
+    func testDecimalDisplayKeepsHalfUpRounding() {
+        let formatter = NumberFormatter.reportFormatter(cached: false)
+        for (input, expected) in [("1.005", "1.01"), ("-1.005", "-1.01"), ("0.0049", "0"),
+                                  ("1234567.895", "1234567.90"), ("99.999", "100"), ("-9999999.995", "-10000000")] {
+            let number = NSDecimalNumber(string: input)
+            XCTAssertEqual(number.stringValueNumberFormatted(), formatter.string(from: NSDecimalNumber(string: expected)))
+        }
+    }
+
+    @MainActor
+    func testLegacyIconRenderingAndScale() throws {
+        let background = UIImage.solidColor(.orange, width: 1, height: 1)
+        XCTAssertEqual(background.size, CGSize(width: 20, height: 20))
+        XCTAssertEqual(background.scale, 1)
+        let icon = try XCTUnwrap(UIImage(named: "Check-In"))
+        let scaled = icon.scaledForAXTimes(to: CGSize(width: 19, height: 28))
+        XCTAssertEqual(scaled.size, CGSize(width: 19, height: 28))
+        XCTAssertEqual(scaled.scale, 1)
+        let normal = icon.withBurnTint(.red)
+        let muted = icon.withBurnTint(UIColor.black.withAlphaComponent(0.1))
+        XCTAssertEqual(normal.size, icon.size)
+        XCTAssertNotEqual(try XCTUnwrap(normal.pngData()), try XCTUnwrap(muted.pngData()))
+    }
+
+    @MainActor
+    func testTableCheckmarkIsExclusiveAcrossSections() throws {
+        final class Source: NSObject, UITableViewDataSource {
+            func numberOfSections(in tableView: UITableView) -> Int { 2 }
+            func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { 2 }
+            func tableView(_ tableView: UITableView, cellForRowAt path: IndexPath) -> UITableViewCell {
+                UITableViewCell(style: .default, reuseIdentifier: nil)
+            }
+        }
+        let source = Source()
+        let table = UITableView(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
+        table.dataSource = source
+        defer { withExtendedLifetime(source) {} }
+        table.reloadData()
+        table.layoutIfNeeded()
+        let first = IndexPath(row: 1, section: 0)
+        let second = IndexPath(row: 0, section: 1)
+        let old = try XCTUnwrap(table.cellForRow(at: first))
+        let new = try XCTUnwrap(table.cellForRow(at: second))
+        XCTAssertTrue(table.toggleCheckmark(first))
+        XCTAssertEqual(old.accessoryType, .checkmark)
+        XCTAssertFalse(table.toggleCheckmark(first))
+        new.isSelected = true
+        XCTAssertTrue(table.toggleCheckmark(second))
+        XCTAssertFalse(new.isSelected)
+        XCTAssertEqual(old.accessoryType, .none)
+        XCTAssertEqual(new.accessoryType, .checkmark)
+    }
+
+    @MainActor
+    func testEmbeddedControllerTracksSizeAndFindsMenu() {
+        let root = AXRootViewController()
+        let parent = UIViewController()
+        root.contentViewController = parent
+        root.leftMenuViewController = UIViewController()
+        root.loadViewIfNeeded()
+        let container = UIView(frame: CGRect(x: 10, y: 20, width: 300, height: 400))
+        parent.view.addSubview(container)
+        let child = UIViewController()
+        parent.embed(child, in: container, useAutoLayout: true)
+        XCTAssertTrue(child.parent === parent)
+        XCTAssertTrue(child.sideMenuViewController === root)
+        XCTAssertEqual(child.view.frame, container.bounds)
+        container.frame.size = CGSize(width: 320, height: 480)
+        container.layoutIfNeeded()
+        XCTAssertEqual(child.view.frame, container.bounds)
+        parent.detach(child)
+        XCTAssertNil(child.parent)
+        XCTAssertNil(child.view.superview)
+        XCTAssertNil(child.sideMenuViewController)
+    }
+
+    @MainActor
+    func testReportFilesForAllSegments() throws {
+        let board = UIStoryboard(name: "MainStoryboard", bundle: nil)
+        let report = try XCTUnwrap(board.instantiateViewController(withIdentifier: "AXSummaryCalendarViewController") as? AXSummaryCalendarViewController)
+        let calendar = Calendar.defaultCalendar(isStatic: true)
+        let date = try XCTUnwrap(calendar.date(from: DateComponents(year: 2024, month: 1, day: 3)))
+        report.selectedDateViewModel = SelectedDateViewModel(date: date)
+        let dismiss = try showTestController(report)
+        defer { dismiss() }
+        let segments = try XCTUnwrap(report.value(forKey: "calendarSegmentedControl") as? UISegmentedControl)
+        for index in 0..<4 {
+            segments.selectedSegmentIndex = index
+            segments.sendActions(for: .valueChanged)
+            let share = try report.makeReportShare()
+            let attachment = try share.writeAttachment()
+            defer { attachment.remove() }
+            XCTAssertEqual(attachment.url.lastPathComponent, share.filename)
+            XCTAssertTrue(share.filename.hasSuffix(".csv"))
+            XCTAssertTrue(share.filename.contains(try XCTUnwrap(segments.titleForSegment(at: index))))
+            XCTAssertEqual(share.recipient, SettingsManager().exportEmail)
+            XCTAssertTrue(share.subject.contains("Report".localized))
+            XCTAssertTrue(share.body.contains("aXimilate Technology GmbH"))
+            XCTAssertFalse(share.data.isEmpty)
+            XCTAssertEqual(try Data(contentsOf: attachment.url), share.data)
+            if index == 0 {
+                let week = (date as NSDate).formattedWeek()
+                XCTAssertTrue(share.subject.hasSuffix(week))
+                XCTAssertTrue(share.filename.hasSuffix(week.replacingOccurrences(of: "/", with: "-") + ".csv"))
+            }
+        }
+    }
+
+    @MainActor
+    func testShareActivitiesAndTemporaryFileIsolation() throws {
+        let csv = "Projekt;Kommentar\nÄÖÜ;\"Test, Bericht\"\n"
+        let report = ReportShare(data: Data(csv.utf8), filename: "Bericht_1/2024.csv",
+                                 recipient: "test@example.org", subject: "Bericht 1/2024", body: "Test")
+        let first = try report.writeAttachment()
+        defer { first.remove() }
+        let second = try report.writeAttachment()
+        defer { second.remove() }
+        XCTAssertNotEqual(first.url, second.url)
+        XCTAssertEqual(first.url.lastPathComponent, "Bericht_1-2024.csv")
+        XCTAssertTrue(first.matches(first.items))
+        XCTAssertFalse(first.matches(second.items))
+        XCTAssertEqual(first.items.first as? URL, first.url)
+        XCTAssertEqual(first.items.last as? String, csv)
+        XCTAssertEqual(first.items.compactMap { $0 as? Data }, [report.data])
+        let mail = AXActivityMail(file: first)
+        let message = AXActivityMessages(file: first)
+        XCTAssertEqual(mail.activityTitle, "Mail".localized)
+        XCTAssertEqual(message.activityTitle, "Message".localized)
+        XCTAssertNotNil(mail.activityImage)
+        XCTAssertNotNil(message.activityImage)
+        XCTAssertFalse(mail.canPerform(withActivityItems: second.items))
+        XCTAssertFalse(message.canPerform(withActivityItems: second.items))
+        XCTAssertEqual(mail.canPerform(withActivityItems: first.items), MFMailComposeViewController.canSendMail())
+        XCTAssertEqual(message.canPerform(withActivityItems: first.items),
+                       MFMessageComposeViewController.canSendText() && MFMessageComposeViewController.canSendAttachments())
+        let sheet = try report.makeSheet(anchor: nil)
+        XCTAssertTrue(sheet.excludedActivityTypes?.contains(.mail) == true)
+        XCTAssertTrue(sheet.excludedActivityTypes?.contains(.message) == true)
+        sheet.completionWithItemsHandler?(nil, false, nil, nil)
+        first.remove()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: first.url.path))
+        XCTAssertEqual(try Data(contentsOf: second.url), report.data)
+    }
+
+    @MainActor
+    func testShareCompletionDistinguishesCancellationAndFailure() {
+        XCTAssertTrue(AXActivityMail.completed(.sent, error: nil))
+        XCTAssertTrue(AXActivityMail.completed(.saved, error: nil))
+        XCTAssertFalse(AXActivityMail.completed(.cancelled, error: nil))
+        XCTAssertFalse(AXActivityMail.completed(.failed, error: nil))
+        XCTAssertFalse(AXActivityMail.completed(.sent, error: ExportError.dataConstructionFailed))
+        XCTAssertTrue(AXActivityMessages.completed(.sent))
+        XCTAssertFalse(AXActivityMessages.completed(.cancelled))
+        XCTAssertFalse(AXActivityMessages.completed(.failed))
+    }
+
+    @MainActor
+    func testShareControllerIsCreatedOnlyOnceWhenAvailable() throws {
+        final class PreviewActivity: ReportActivity {
+            @MainActor override func makeComposer() -> UIViewController? { UIViewController() }
+        }
+        let report = ReportShare(data: Data("A;B".utf8), filename: "Preview.csv",
+                                 recipient: "", subject: "", body: "")
+        let file = try report.writeAttachment()
+        defer { file.remove() }
+        let unavailable = PreviewActivity(file: file, available: false)
+        XCTAssertFalse(unavailable.canPerform(withActivityItems: file.items))
+        XCTAssertNil(unavailable.activityViewController)
+        let available = PreviewActivity(file: file, available: true)
+        XCTAssertTrue(available.canPerform(withActivityItems: file.items))
+        let first = try XCTUnwrap(available.activityViewController)
+        XCTAssertTrue(first === available.activityViewController)
+    }
+
+    @MainActor
+    func testCalendarDotsStayCenteredBelowSelection() throws {
+        let day = AXCalendarDayCell()
+        day.squareView.isHidden = false
+        let container = try XCTUnwrap(day.value(forKey: "axDotsContainer") as? UIView)
+        for width in [320, 402, 430] {
+            for height in [CGFloat(300) / 7, 43] {
+                day.frame = CGRect(x: 0, y: 0, width: CGFloat(width) / 7, height: height)
+                for count in 1...4 {
+                    day.setDotViewColors(Array(repeating: .orange, count: count))
+                    day.layoutIfNeeded()
+                    let dots = container.subviews.reduce(CGRect.null) { $0.union($1.frame) }
+                    let frame = day.convert(dots, from: container)
+                    XCTAssertGreaterThanOrEqual(frame.minY, day.squareView.frame.maxY + 2)
+                    XCTAssertEqual(frame.midX, day.bounds.midX, accuracy: 0.01)
+                    XCTAssertTrue(day.bounds.contains(frame))
+                }
+            }
+        }
+    }
+
+    @MainActor
+    func testCalendarTodayUsesWhiteTextOnDarkCircle() throws {
+        let now = Date()
+        let overview = AXOverviewViewController()
+        overview.selectedDateViewModel = SelectedDateViewModel(date: now)
+        overview.loadViewIfNeeded()
+        overview.calendarContentView.date = now
+        let today = try XCTUnwrap(overview.calendarContentView.dayCells.first {
+            Calendar.current.isDate($0.date, inSameDayAs: now)
+        })
+        XCTAssertFalse(today.circleView.isHidden)
+        XCTAssertEqual(today.textLabel.textColor, .white)
     }
 
     @MainActor

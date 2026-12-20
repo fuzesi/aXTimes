@@ -3,7 +3,7 @@ import CoreData
 
 @objc(AXGeneralSettingsTableViewController)
 final class AXGeneralSettingsTableViewController: UITableViewController, UITextFieldDelegate,
-    @preconcurrency AXNumbersTextFieldTableViewCellProtocol, @preconcurrency AXDefaultCommentViewControllerDelegate,
+    AXNumbersTextFieldTableViewCellProtocol, @preconcurrency AXDefaultCommentViewControllerDelegate,
     @preconcurrency AXWorkingWeekTableViewControllerProtocol {
     private enum Row { case week, hours, wage, comment, pause, project, format, currency, shake }
     private let sections: [[Row]] = [

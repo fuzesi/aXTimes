@@ -3,7 +3,7 @@ import CoreData
 
 @objc(AXEditProjectTableViewController)
 final class AXEditProjectTableViewController: UITableViewController, UITextFieldDelegate,
-    @preconcurrency AXDefaultCommentViewControllerDelegate, @preconcurrency AXNumbersTextFieldTableViewCellProtocol,
+    @preconcurrency AXDefaultCommentViewControllerDelegate, AXNumbersTextFieldTableViewCellProtocol,
     AXTimeUnitSettingsTableViewControllerDelegate, AXRoundingSettingsTableViewControllerDelegate {
     private enum Row: Int {
         case name, code, wage, budget, color, description, customer, comment

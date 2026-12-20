@@ -2,7 +2,7 @@ import UIKit
 
 @objc(AXHourlyWageViewController)
 final class AXHourlyWageViewController: UITableViewController, UITextFieldDelegate,
-                                       @preconcurrency AXNumbersTextFieldTableViewCellProtocol {
+                                       AXNumbersTextFieldTableViewCellProtocol {
     @objc var currentDayEntry: DayEntry?
     private let cellID = NSStringFromClass(AXNumbersTextFieldTableViewCell.self)
     private weak var activeField: UITextField?

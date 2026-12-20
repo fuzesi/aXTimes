@@ -6,7 +6,7 @@
 //  Copyright © 2017 aXimilate. All rights reserved.
 //
 
-import Foundation
+import UIKit
 
 extension UITableView {
     @objc func setupHintView(withText text: String) {
@@ -26,5 +26,22 @@ extension UITableView {
     @objc func resetHintView() {
         backgroundView = nil
         separatorStyle = .singleLine
+    }
+
+    @discardableResult
+    @objc(toggleCheckmark:)
+    func toggleCheckmark(_ indexPath: IndexPath) -> Bool {
+        let selected = cellForRow(at: indexPath)
+        let changed = selected?.accessoryType != .checkmark
+        selected?.setSelected(false, animated: true)
+        selected?.accessoryType = .checkmark
+        // UIKit can retain prepared cells outside the visible rows.
+        for section in 0..<numberOfSections {
+            for row in 0..<numberOfRows(inSection: section) {
+                let other = IndexPath(row: row, section: section)
+                if other != indexPath { cellForRow(at: other)?.accessoryType = .none }
+            }
+        }
+        return changed
     }
 }

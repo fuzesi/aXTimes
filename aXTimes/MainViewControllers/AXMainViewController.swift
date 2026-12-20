@@ -83,7 +83,7 @@ final class AXMainViewController: UIViewController, UIScrollViewDelegate,
         dataBarButtonItem.isEnabled = false
 
         func button(_ color: UIColor, _ action: Selector) -> AXRoundButton {
-            let item = AXRoundButton(frame: .zero, andColor: color, andBackgroudColor: .white)!
+            let item = AXRoundButton(frame: .zero, color: color, backgroundColor: .white)
             item.addTarget(self, action: action, for: .touchUpInside)
             view.addSubview(item)
             return item

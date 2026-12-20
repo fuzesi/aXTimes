@@ -125,14 +125,14 @@ final class AXLeftMenuViewController: ProjectHierarchyController {
         item.tintColor = project.isFilterActive ? ColorPalette.signature : .lightGray
         item.customTextLabel.text = project.displayName()
         item.colorView.backgroundColor = project.color
-        item.isExpandable = (project.subProjects?.count ?? 0) > 0
+        item.setExpandable((project.subProjects?.count ?? 0) > 0)
         item.accessoryType = project.isFilterActive || project.isFilterActiveForAtLeastOneSubProject ? .checkmark : .none
-        item.isExpanded = expanded.contains(project)
+        item.setExpanded(expanded.contains(project))
         item.removeIndicatorView()
-        item.expandButton.imageView?.transform = item.isExpanded ? CGAffineTransform(rotationAngle: .pi) : .identity
-        if item.isExpanded { item.addIndicatorView() }
+        item.expandButton.imageView?.transform = item.isExpanded() ? CGAffineTransform(rotationAngle: .pi) : .identity
+        if item.isExpanded() { item.addIndicatorView() }
         item.expandButton.addTarget(self, action: #selector(toggleButton(_:)), for: .touchUpInside)
-        item.expandButton.isEnabled = item.isExpandable
+        item.expandButton.isEnabled = item.isExpandable()
         return cell
     }
 

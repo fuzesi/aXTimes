@@ -1,6 +1,5 @@
 import UIKit
 import CoreData
-import MessageUI
 
 @objc(AXSummaryCalendarViewController)
 final class AXSummaryCalendarViewController: AXSuperCalendarViewController, UITableViewDataSource, UITableViewDelegate {
@@ -141,7 +140,7 @@ final class AXSummaryCalendarViewController: AXSuperCalendarViewController, UITa
         if row.metric < 2 {
             let item = tableView.dequeueReusableCell(withIdentifier: "SummaryAllCell", for: path) as! AXSummaryAllTableViewCell
             let overtime = row.metric == 1
-            item.isExpandable = canExpand
+            item.setExpandable(canExpand)
             item.customTextLabel.text = name
             item.customImageView.image = icon
             item.timeRangeLabel.text = overtime ? info?.overtimeHours : info?.netWorkingTimeHours
@@ -154,7 +153,7 @@ final class AXSummaryCalendarViewController: AXSuperCalendarViewController, UITa
             cell = item
         } else {
             let item = tableView.dequeueReusableCell(withIdentifier: "SummaryRegularCell", for: path) as! AXSummaryRegularTableViewCell
-            item.isExpandable = canExpand
+            item.setExpandable(canExpand)
             item.customTextLabel.text = name
             item.customImageView.image = icon
             item.customDetailTextLabel.text = row.metric == 2 ? info?.averageTimePerDay : info?.income
@@ -312,6 +311,16 @@ final class AXSummaryCalendarViewController: AXSuperCalendarViewController, UITa
     }
 
     @objc private func shareAction() {
+        do {
+            let report = try makeReportShare()
+            let sheet = try report.makeSheet(anchor: navigationItem.rightBarButtonItem)
+            present(sheet, animated: true)
+        } catch {
+            AXUtility.showWarning(error.localizedDescription, from: self)
+        }
+    }
+
+    func makeReportShare() throws -> ReportShare {
         let settings = SettingsManager()
         let visible = Set(projects)
         let filtered = entries.filter { entry in
@@ -319,53 +328,26 @@ final class AXSummaryCalendarViewController: AXSuperCalendarViewController, UITa
             return visible.contains(project.parent ?? project)
         }
         let data: Data
-        let url: URL
+        switch segment {
+        case .projects:
+            data = try ProjectExport(projects: projects, settingsManager: settings).data()
+        case .year:
+            data = try EntriesYearExport(entries: filtered, settingsManager: settings, calculation: AXCalculation()).data()
+        case .week, .month:
+            guard let calculationResult else { throw ExportError.dataConstructionFailed }
+            data = try EntriesExport(entries: filtered, projects: projects, mainResult: calculationResult,
+                                     projectResults: projectResults, settingsManager: settings).data()
+        }
+
         let bundle = Bundle.main
         let app = bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "aXTimes"
         let scope = calendarSegmentedControl.titleForSegment(at: segment.rawValue) ?? ""
-        let filename = "\(app)_\(scope)_\(formatted(date, export: true)).csv"
-        do {
-            switch segment {
-            case .projects:
-                data = try ProjectExport(projects: projects, settingsManager: settings).data()
-            case .year:
-                data = try EntriesYearExport(entries: filtered, settingsManager: settings, calculation: AXCalculation()).data()
-            case .week, .month:
-                guard let calculationResult else { return }
-                data = try EntriesExport(entries: filtered, projects: projects, mainResult: calculationResult,
-                                         projectResults: projectResults, settingsManager: settings).data()
-            }
-            url = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
-            try data.write(to: url, options: .atomic)
-        } catch {
-            AXUtility.showWarning(error.localizedDescription, from: self)
-            return
-        }
-
-        let subject = "\(app) \("Report".localized) \(formatted(date))"
         let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
-        let mail = AXActivityMailItem()
-        mail.mailActivitySelected = { [weak self] composer in
-            composer?.navigationBar.tintColor = .white
-            composer?.setToRecipients([settings.exportEmail])
-            composer?.setSubject(subject)
-            composer?.setMessageBody("\(app) (\(version)_\(build)),\nCopyright © 2018 aXimilate Technology GmbH", isHTML: false)
-            composer?.addAttachmentData(data, mimeType: "text/csv", fileName: filename)
-            return self
-        }
-        let message = AXActivityMessagesItem()
-        message.messageActivitySelected = { [weak self] composer in
-            composer?.addAttachmentData(data, typeIdentifier: "public.data", filename: filename)
-            return self
-        }
-        let items: [Any] = [url, mail, message, data, String(decoding: data, as: UTF8.self)]
-        let sheet = UIActivityViewController(activityItems: items, applicationActivities: [AXActivityMail(), AXActivityMessages()])
-        sheet.excludedActivityTypes = [.mail, .message, .postToFacebook, .postToTwitter, .postToWeibo, .print,
-                                       .saveToCameraRoll, .postToTencentWeibo, .postToFlickr, .assignToContact,
-                                       .addToReadingList, .airDrop]
-        sheet.popoverPresentationController?.barButtonItem = navigationItem.rightBarButtonItem
-        sheet.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: url) }
-        present(sheet, animated: true)
+        return ReportShare(data: data,
+                           filename: "\(app)_\(scope)_\(formatted(date, export: true)).csv",
+                           recipient: settings.exportEmail,
+                           subject: "\(app) \("Report".localized) \(formatted(date))",
+                           body: "\(app) (\(version)_\(build)),\nCopyright © 2018 aXimilate Technology GmbH")
     }
 }
