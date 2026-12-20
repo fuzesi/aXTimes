@@ -70,6 +70,12 @@ final class AXUtility: NSObject {
     static func acceptDraft(_ draft: NSManagedObjectContext?, from presenter: UIViewController,
                             afterSave completion: (() -> Void)?) -> Bool {
         guard let store = AXDataStore.sharedInstance() else { return false }
+        return acceptDraft(draft, store: store, from: presenter, afterSave: completion)
+    }
+
+    @MainActor
+    static func acceptDraft(_ draft: NSManagedObjectContext?, store: AXDataStore, from presenter: UIViewController,
+                            afterSave completion: (() -> Void)?) -> Bool {
         let result = store.commitEdit(draft, afterSave: completion)
         // The global retry alert owns pending writes and their completion callbacks.
         guard result == .rejected else { return true }

@@ -41,7 +41,8 @@ extension DayEntry {
             return nil
         }
 
-        let dayEntry = AXDataStore.sharedInstance().managedObjectContext.newDayEntryEntity(withStart: checkInTime)
+        guard let context = managedObjectContext else { return nil }
+        let dayEntry = context.newDayEntryEntity(withStart: checkInTime)
 
         let finalCheckInTime = checkInTime.updateDayMonthYearComponent(withDate: targetDate)
 

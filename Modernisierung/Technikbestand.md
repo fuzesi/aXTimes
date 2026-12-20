@@ -112,3 +112,81 @@ Die allgemeinen Einstellungen, die Standardpause und ihre Wochentagsausnahmen ve
 Der Pauseneditor verwendet dieselben Zeitfelder für die globale Vorgabe und die sieben Wochentage. Die Auswahl begrenzt den Abstand zwischen Beginn und Ende auf mindestens fünf Minuten. Wie bisher löscht „Zurücksetzen“ auch im Editor eines einzelnen Wochentags alle Pausenausnahmen. Nur das Zurücksetzen der globalen Vorgabe deaktiviert zusätzlich die Standardpause und setzt sie auf 12 bis 13 Uhr.
 
 Die drei Tabelleninhalte wurden im Simulator bei 390 × 1100 Punkten mit der Objective-C-Version verglichen. Die Tests prüfen unter anderem Navigation, Zahlenformat, Schalter und Zeitgrenzen. Anlegen, Speichern, erneutes Laden, Deaktivieren und Zurücksetzen der Wochentagsausnahmen laufen in einer separaten In-Memory-Datenbank.
+
+## Kundenübersicht und Kundenauswahl
+
+Beide Tabellen verwenden Swift 6 und dieselbe bestehende Core-Data-Abfrage für aktive Kunden in alphabetischer Reihenfolge. Die Übersicht zeigt weiterhin die Farbmarkierungen und öffnet die Kundendetails. Die Projektauswahl verwendet den Bearbeitungskontext des Projekts und bietet „Kein Kunde“ in einem eigenen Abschnitt an. Beim Speichern neuer Kunden im übergeordneten Kontext wird die Auswahl aktualisiert.
+
+Die gerenderten Tabelleninhalte im Simulator bei 390 × 550 Punkten waren für die Übersicht und die Auswahl mit und ohne Kundenzuordnung bytegleich mit Build 170. Die automatisierten Tests verwenden separate Datenbanken im Arbeitsspeicher.
+
+## Kundenbearbeitung
+
+Der Swift-6-Editor verwendet weiterhin die bestehenden UIKit-Zellen, den Farbwähler, das Beschreibungsfeld und die Projektliste. Name, Code, E-Mail und Telefon werden beim Bearbeiten an den Rändern getrimmt. Der Name bleibt ein Pflichtfeld. Notizen behalten Zeilenumbrüche und Leerzeichen. Die bisherige Adressinformation bleibt beim Bearbeiten erhalten.
+
+Speichern und Löschen verwenden getrennte Bearbeitungskontexte. Die Farbfolge wird erst nach erfolgreichem Speichern weitergeschaltet. Die Tests verwenden temporäre SQLite-Datenbanken und prüfen auch Abbrechen, einen fehlgeschlagenen Speicherversuch mit Wiederholung sowie das Löschen eines Kunden unter Erhalt seines Projekts.
+
+Im Simulator waren die gerenderten Tabellen für einen neuen und einen bestehenden Kunden bei 390 × 844 Punkten bytegleich mit den bisherigen Objective-C-Ansichten.
+
+## Projektübersicht und Teilprojektanzeige
+
+Die Projektübersicht in Swift 6 gruppiert die alphabetisch sortierten Hauptprojekte nach dem bisherigen Status „isRunning“. Sie verwendet dieselbe Gruppierung für Darstellung und Navigation. Das Basisprojekt bleibt ausgeblendet und zählt weiterhin bei der Prüfung der kostenlosen Projektgrenze mit. Teilprojekte zählen dabei nicht mit.
+
+Die Teilprojektanzeige zeigt Name, Code und Beschreibung sowie bei aktivierter Budgetierung im Hauptprojekt das Budget und das Restbudget in Tagen. Die bisherigen Formatierungs- und Berechnungsfunktionen bleiben erhalten.
+
+Die gerenderten Tabelleninhalte im Simulator bei 390 × 760 Punkten waren in vier Zuständen bytegleich mit den Objective-C-Ansichten. Verglichen wurden die leere und die gefüllte Übersicht sowie die Teilprojektanzeige mit und ohne Budget. Die Tests verwenden eine temporäre SQLite-Datenbank.
+
+## Teilprojektbearbeitung
+
+Der Swift-6-Editor verwendet weiterhin die bestehenden Eingabezellen und den Beschreibungseditor. Der Stundensatz kommt vom Hauptprojekt. Das Budget in Tagen ist nach dem ersten Speichern bei aktivierter Teilprojektbudgetierung bearbeitbar. Beim ersten Teilprojekt werden die vorhandenen Buchungen im Entwurf neu zugeordnet. Der bisherige Stundensatz der einzelnen Buchung bleibt erhalten.
+
+Die Löschzeile öffnet jetzt auch bei ausgeblendeter Budgetzeile den Bestätigungsdialog. Bei vorhandenen Buchungen bleibt das Löschen gesperrt. Vor dem Löschen prüft der Editor die Zuordnung in einem separaten Kontext erneut.
+
+Die Tabellenbilder für Neuanlage und Bearbeitung mit und ohne Budget waren bei 390 × 640 Punkten im Simulator bytegleich mit den bisherigen Objective-C-Ansichten. Die Speichertests verwenden temporäre SQLite-Datenbanken.
+
+## Hauptprojektbearbeitung
+
+Der Swift-6-Editor bearbeitet das Projekt und die Kundenzuordnung im selben Entwurf. Beim Wechsel zur Summe der Teilprojektbudgets bleibt das manuell eingegebene Budget erhalten. Der Editor übernimmt die Vorgaben des Basisprojekts bei der Neuanlage und ändert die Einstellungen für das Standardprojekt erst nach erfolgreichem Speichern.
+
+Der Datumswähler setzt beim Wechsel zwischen Start und Ende beide Grenzen neu. Bei gesetztem Ende liegt der späteste wählbare Start einen Kalendertag davor. Ein offenes Ende bleibt zulässig. Das Öffnen des Editors verändert keine gespeicherten Datumswerte. Vor dem Löschen prüft ein separater Kontext die Buchungen des Projekts und seiner Teilprojekte erneut.
+
+Die gerenderten Tabellen im Simulator bei 390 × 1300 Punkten waren für Neuanlage, eigenes Budget mit Enddatum und Teilprojektbudget ohne Enddatum bytegleich mit den Objective-C-Ansichten. Die Speichertests verwenden temporäre SQLite-Datenbanken.
+
+## Notizen und Pausen
+
+Die beiden Controller laufen in Swift 6. Die Notizansicht verwendet weiterhin das Storyboard und das vorhandene Delegate-Protokoll für die Objective-C-Aufrufer. Sie lädt häufige und alle Kommentare getrennt in Gruppen von 30 und übergibt den getrimmten Text beim Verlassen.
+
+Eine neue Pause wird erst beim Bestätigen in den Kontext des Zeiteintrags eingefügt. Abbrechen oder Wegwischen hinterlässt damit keinen neuen Datensatz. Bestehende Pausen werden im Entwurf des Eintrags geändert oder gelöscht. Die Zeitgrenzen richten sich nach den benachbarten Pausen und dem Zeiteintrag. Das Öffnen eines vorhandenen Zeitwerts lässt dessen Zeitzone unverändert.
+
+Die drei Notizansichten sowie neue und bestehende Pausen bei geschlossenem Zeitwähler wurden im Simulator bei 390 × 640 Punkten gerendert. Alle fünf Aufnahmen waren bytegleich mit den Objective-C-Ansichten. Temporäre SQLite-Datenbanken decken unter anderem das Nachladen, Abbrechen, laufende Pausen und das erneute Laden nach dem Löschen ab.
+
+## Zeiteintragsbearbeitung
+
+Der Swift-6-Editor verwendet weiterhin die gruppierte Tabelle, die bestehenden Zellen und die Zeitwahl mit Rollen. Projektauswahl, Notizen, Stundensatz und Pausen arbeiten mit dem Entwurf des Eintrags. Speichern übernimmt den Entwurf über den bisherigen Core-Data-Speicherablauf. Löschen verwendet einen separaten Kontext.
+
+Die Zeitgrenzen berücksichtigen angrenzende Einträge sowie die erste und letzte Pause. Laufende Pausen sperren Check-out und weitere Pausen. Nur beim jüngsten Eintrag lässt sich der Check-out entfernen. Für die Suche nach Nachbareinträgen bleibt die ursprüngliche Startzeit einschließlich Sekunden verfügbar. Unveränderte Zeiten behalten ihre Zeitzone. Beim Neuanlegen ist der exakte Check-out des vorigen Eintrags als neuer Start zulässig.
+
+Bei 390 × 900 Punkten waren die vier Simulatorbilder mit geschlossenem Zeitwähler bytegleich mit den Objective-C-Ansichten. Verglichen wurden Neuanlage, abgeschlossener Eintrag und offener Eintrag mit abgeschlossener oder laufender Pause. Die Tests verwenden temporäre SQLite-Datenbanken.
+
+## Tagesliste und Zeiteintragsdetails
+
+Beide Ansichten laufen in Swift 6. Die Tagesliste nutzt die vorhandenen Zellen für Tagesart, Projektfarbe, Zeitspanne, Kommentar und Nettozeit. Der Kalender liefert weiterhin die Einträge des gewählten Tages. Die Wischaktion prüft vor dem Löschen die Identität des Eintrags und verwendet den Speicherablauf für Bearbeitungskontexte. Vollständiges Durchwischen löst keine Löschung aus.
+
+Die Detailansicht behält die bisherigen Zeit- und Einkommensberechnungen, die gefilterte Navigation und den Kopierdialog. Die laufende Anzeige wird für den jüngsten offenen Eintrag sekündlich aktualisiert. Beim Wechsel und beim Verlassen der Ansicht wird die Aktualisierung beendet. Die sichtbare Ansicht reagiert auch nach Änderungen im Bearbeitungsdialog auf das Speichern des Hauptkontexts.
+
+Die gerenderten Simulatorbilder der leeren Tagesliste, der Liste mit abgeschlossenem und offenem Eintrag und der Details eines abgeschlossenen Eintrags waren bei 390 × 760 Punkten bytegleich mit den Objective-C-Ansichten.
+
+## Kopieren und Projektauswahl beim Check-in
+
+Die beiden Controller laufen in Swift 6. Für die Projektauswahl bleiben die Objective-C-Protokolle der aufrufenden Ansichten erhalten. Die Auswahl unterscheidet zwischen Standardprojekt, direktem Check-in, Zeiteintragsbearbeitung und Altdatenimport. Die Liste verwendet die vorhandenen Projektfarben, Aufklappschaltflächen und Auswahlhaken. Der direkte Check-in wird erst beim Bestätigen ausgelöst.
+
+Der Kopierdialog schlägt wie bisher beim Aufruf aus den Details den Folgetag vor. Die Prüfung umfasst auch durch Filter ausgeblendete und laufende Einträge. Unvollständige Pausen werden beim Kopieren nicht stillschweigend weggelassen. Die Kopie entsteht im Bearbeitungskontext. Nach erfolgreichem Speichern und Schließen des Dialogs springt der Kalender zum kopierten Eintrag.
+
+Im Simulator waren die Bilder der geöffneten und geschlossenen Projekthierarchie und des Kopierdialogs bei 390 × 760 Punkten bytegleich mit den bisherigen Ansichten. Die Speichertests prüfen unter anderem Dauer, Pausenabstände, Zeitzonen, Stundensatz, Kommentar und Projektzuordnung der Kopie in einer temporären SQLite-Datenbank.
+
+## Letzte sieben iOS-Controller in Swift 6
+
+Die Tab-Navigation, der Projektfilter, die Projektübersicht im Bericht, der Detailkalender, die gemeinsame Wischsteuerung, der Zeitraumbericht und die Live-Ansicht sind auf Swift 6 umgestellt. Das iOS-Target kompiliert damit keine Objective-C-ViewController mehr. Unter anderem die Datenbankzugriffe, die Anwesenheitserfassung und einzelne Tabellenzellen verwenden weiterhin Objective-C.
+
+Der Detailkalender verwendet dieselbe Tagesliste beim Wechsel zwischen Woche und Monat. Die Berichte verwenden die bisherigen Berechnungs- und Exportklassen. Die Live-Ansicht nutzt weiterhin AXAttendanceRecorder für Check-in, Check-out und das Beenden von Pausen. Das Datenmodell bleibt unverändert.
+
+Die Simulatorbilder von Zeitraumbericht, Projektbericht und Filter waren in den drei geprüften Zuständen bytegleich mit den Objective-C-Referenzen. Zusätzliche Tests prüfen die vier Seiten der Live-Ansicht sowie die Berichtsnavigation über den Jahreswechsel und den Wechsel in die Projektansicht und zurück.

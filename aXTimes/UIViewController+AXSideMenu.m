@@ -24,7 +24,7 @@
 //
 
 #import "UIViewController+AXSideMenu.h"
-#import "AXRootViewController.h"
+#import "aXTimes-Swift.h"
 
 @implementation UIViewController (AXSideMenu)
 

@@ -16,7 +16,7 @@ private final class ProjectSelectionSpy: NSObject, AXProjectCheckinSettingsViewC
     var selected: Project
     var changes: [Project] = []
     init(_ project: Project) { selected = project }
-    func relevantProject() -> Project { selected }
+    func relevantProject() -> Project? { selected }
     func projectSelectionChanged(_ project: Project) { selected = project; changes.append(project) }
     func projectStart() -> Date { Date(timeIntervalSince1970: 0) }
     func projectEnd() -> Date { Date(timeIntervalSince1970: 4_000_000_000) }
@@ -1220,7 +1220,7 @@ final class UnitTest: XCTestCase {
         var result: Bool?
         action.handler(action, table) { result = $0 }
         XCTAssertEqual(result, false)
-        XCTAssertTrue(list.entries.firstObject as? DayEntry === replacement)
+        XCTAssertTrue(list.entries?.first === replacement)
     }
 
     func testDayEntriesAndProjectSummaryFillTheirContainer() throws {
@@ -1798,6 +1798,1748 @@ final class UnitTest: XCTestCase {
         XCTAssertFalse(settings.isDefaultPause)
         XCTAssertEqual(settings.defaultPauseStart, settings.initialPauseStart)
         XCTAssertEqual(settings.defaultPauseEnd, settings.initialPauseEnd)
+    }
+
+    @MainActor
+    func testCustomerLists() throws {
+        let context = try makeContext()
+        func customer(_ name: String, _ color: String, active: Bool = true) -> Customer {
+            let item = Customer(context: context)
+            item.displayName = name
+            item.colourAsHex = color
+            item.active = NSNumber(value: active)
+            return item
+        }
+        let beta = customer("Beta", "#165FBA")
+        let alpha = customer("Alpha", "#EA5D23")
+        _ = customer("Archived", "#000000", active: false)
+        let project = Project(context: context)
+        project.customer = beta
+        context.processPendingChanges()
+        let frame = CGRect(x: 0, y: 0, width: 390, height: 550)
+        let list = AXClientSettingsTableViewController(context: context)
+        let navigation = UINavigationController(rootViewController: list)
+        list.view.frame = frame
+        let table = try XCTUnwrap(list.tableView)
+        table.reloadData()
+        table.layoutIfNeeded()
+        XCTAssertEqual(list.title, "Clients".localized)
+        XCTAssertEqual(table.style, .grouped)
+        XCTAssertNotNil(list.navigationItem.rightBarButtonItem)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 2)
+        for (row, item) in [alpha, beta].enumerated() {
+            let path = IndexPath(row: row, section: 0)
+            let cell = try XCTUnwrap(table.cellForRow(at: path) as? ColorLeftSideTableViewCell)
+            XCTAssertEqual(cell.customTextLabel.text, item.displayName)
+            XCTAssertEqual(cell.colorView.backgroundColor, item.color)
+            XCTAssertEqual(cell.accessoryType, .disclosureIndicator)
+        }
+        list.tableView(table, didSelectRowAt: IndexPath(row: 0, section: 0))
+        XCTAssertTrue((navigation.topViewController as? DisplayClientTableViewController)?.customer === alpha)
+        let picker = AXClientSelectionTableViewController(style: .grouped)
+        picker.project = project
+        picker.view.frame = frame
+        let choices = try XCTUnwrap(picker.tableView)
+        choices.reloadData()
+        choices.layoutIfNeeded()
+        XCTAssertEqual(picker.title, list.title)
+        XCTAssertNotNil(picker.navigationItem.rightBarButtonItem)
+        XCTAssertEqual(choices.numberOfRows(inSection: 0), 1)
+        XCTAssertEqual(choices.numberOfRows(inSection: 1), 2)
+        let none = IndexPath(row: 0, section: 0)
+        let first = IndexPath(row: 0, section: 1)
+        let second = IndexPath(row: 1, section: 1)
+        XCTAssertEqual(choices.cellForRow(at: none)?.textLabel?.text, "No Client".localized)
+        XCTAssertEqual(choices.cellForRow(at: second)?.accessoryType, .checkmark)
+        picker.tableView(choices, didSelectRowAt: first)
+        XCTAssertTrue(project.customer === alpha)
+        XCTAssertEqual(choices.cellForRow(at: first)?.accessoryType, .checkmark)
+        XCTAssertEqual(choices.cellForRow(at: second)?.accessoryType, UITableViewCell.AccessoryType.none)
+        picker.tableView(choices, didSelectRowAt: none)
+        XCTAssertNil(project.customer)
+        XCTAssertEqual(choices.cellForRow(at: none)?.accessoryType, .checkmark)
+    }
+
+    @MainActor
+    func testCustomerListUpdatesAndEmptyHint() throws {
+        let context = try makeContext()
+        let list = AXClientSettingsTableViewController(context: context)
+        list.view.frame = CGRect(x: 0, y: 0, width: 390, height: 550)
+        let table = try XCTUnwrap(list.tableView)
+        table.reloadData()
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 0)
+        XCTAssertEqual((table.backgroundView as? UILabel)?.text, "AddClientsHint".localized)
+        let beta = Customer(context: context)
+        beta.displayName = "Beta"
+        beta.active = true
+        let alpha = Customer(context: context)
+        alpha.displayName = "Alpha"
+        alpha.active = true
+        context.processPendingChanges()
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 2)
+        XCTAssertNil(table.backgroundView)
+        let first = IndexPath(row: 0, section: 0)
+        XCTAssertTrue(list.customer(at: first) === alpha)
+        beta.displayName = "Aardvark"
+        context.processPendingChanges()
+        XCTAssertTrue(list.customer(at: first) === beta)
+        beta.colourAsHex = "#123456"
+        context.processPendingChanges()
+        table.layoutIfNeeded()
+        let cell = try XCTUnwrap(table.cellForRow(at: first) as? ColorLeftSideTableViewCell)
+        XCTAssertEqual(cell.colorView.backgroundColor, beta.color)
+        beta.active = false
+        context.delete(alpha)
+        context.processPendingChanges()
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 0)
+        XCTAssertEqual((table.backgroundView as? UILabel)?.text, "AddClientsHint".localized)
+    }
+
+    @MainActor
+    func testNewCustomerAppearsWithoutSavingProjectDraft() async throws {
+        let parent = try makeContext()
+        let draft = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
+        draft.parent = parent
+        let project = Project(context: draft)
+        project.name = "Draft"
+        let picker = AXClientSelectionTableViewController()
+        picker.project = project
+        picker.view.frame = CGRect(x: 0, y: 0, width: 390, height: 550)
+        let table = try XCTUnwrap(picker.tableView)
+        table.reloadData()
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.numberOfRows(inSection: 1), 0)
+        let client = Customer(context: parent)
+        client.displayName = "New customer"
+        client.active = true
+        try parent.save()
+        for _ in 0..<20 where table.numberOfRows(inSection: 1) == 0 {
+            await Task.yield()
+            draft.processPendingChanges()
+        }
+        XCTAssertEqual(table.numberOfRows(inSection: 1), 1)
+        let path = IndexPath(row: 0, section: 1)
+        picker.tableView(table, didSelectRowAt: path)
+        XCTAssertEqual(project.customer?.objectID, client.objectID)
+        XCTAssertTrue(project.customer?.managedObjectContext === draft)
+        XCTAssertTrue(project.isInserted)
+        XCTAssertFalse(parent.hasChanges)
+        table.reloadData()
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.cellForRow(at: path)?.accessoryType, .checkmark)
+        XCTAssertEqual(table.cellForRow(at: IndexPath(row: 0, section: 0))?.accessoryType, UITableViewCell.AccessoryType.none)
+    }
+
+    @MainActor
+    func testCustomerEditor() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let existing = Customer(context: context)
+        existing.active = true
+        existing.displayName = "Beispiel GmbH"
+        existing.code = "K-123"
+        existing.email = "info@example.org"
+        existing.phone = "+49 123 456"
+        existing.notes = "Zeile 1\nZeile 2"
+        existing.colourAsHex = "#6666ff"
+        existing.addressCity = "Berlin"
+        XCTAssertTrue(store.savePendingChanges())
+        for isNew in [true, false] {
+            let editor = AXEditCustomerTableViewController(store: store)
+            editor.newCustomer = isNew
+            editor.customer = isNew ? nil : existing
+            let navigation = UINavigationController(rootViewController: editor)
+            editor.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            editor.beginAppearanceTransition(true, animated: false)
+            editor.endAppearanceTransition()
+            let table = try XCTUnwrap(editor.tableView)
+            table.reloadData()
+            table.layoutIfNeeded()
+            let draft = try XCTUnwrap(editor.customer)
+            XCTAssertTrue(draft.managedObjectContext?.parent === context)
+            XCTAssertEqual(editor.title, (isNew ? "New Client" : "Edit Client").localized)
+            XCTAssertEqual(table.style, .grouped)
+            XCTAssertEqual(table.numberOfSections, isNew ? 3 : 4)
+            let done = try XCTUnwrap(editor.navigationItem.rightBarButtonItem)
+            XCTAssertEqual(done.isEnabled, !isNew)
+            func field(_ section: Int, _ row: Int) throws -> UITextField {
+                let cell = table.cellForRow(at: IndexPath(row: row, section: section))
+                return try XCTUnwrap((cell as? AXTextFieldTableViewCell)?.textField)
+            }
+            let name = try field(0, 0)
+            XCTAssertEqual(name.placeholder, "Required".localized)
+            let gestures = Set(table.gestureRecognizers ?? [])
+            name.delegate?.textFieldDidBeginEditing?(name)
+            let tap = try XCTUnwrap(table.gestureRecognizers?.first { $0 is UITapGestureRecognizer && !gestures.contains($0) })
+            name.text = "   "
+            name.sendActions(for: .editingChanged)
+            XCTAssertFalse(done.isEnabled)
+            XCTAssertEqual(name.delegate?.textFieldShouldReturn?(name), true)
+            name.delegate?.textFieldDidEndEditing?(name)
+            XCTAssertNil(tap.view)
+            for (input, value) in [(name, "Firma"), (try field(0, 1), "K-34"),
+                                   (try field(1, 0), "test@example.org"), (try field(1, 1), "+49 30 1")] {
+                input.text = "  " + value + "  "
+                input.sendActions(for: .editingChanged)
+            }
+            XCTAssertTrue(done.isEnabled)
+            XCTAssertEqual(draft.displayName, "Firma")
+            XCTAssertEqual(draft.code, "K-34")
+            XCTAssertEqual(draft.email, "test@example.org")
+            XCTAssertEqual(draft.phone, "+49 30 1")
+            editor.tableView(table, didSelectRowAt: IndexPath(row: 2, section: 0))
+            let colors = try XCTUnwrap(navigation.topViewController as? ColorPickerViewController)
+            XCTAssertEqual(colors.viewModel.numberOfRowsInSection, SettingsManager().colorPool.count)
+            colors.viewModel.selectedIndexPath(indexPath: IndexPath(row: 2, section: 0))
+            XCTAssertEqual(draft.colourAsHex, SettingsManager().colorPool[2].hex)
+            navigation.popViewController(animated: false)
+            editor.tableView(table, didSelectRowAt: IndexPath(row: 3, section: 0))
+            let notes = try XCTUnwrap(navigation.topViewController as? AXDefaultCommentViewController)
+            XCTAssertEqual(notes.initialString, draft.notes)
+            notes.delegate?.setStringFromTextView("  Notiz\nFortsetzung ")
+            XCTAssertEqual(draft.notes, "  Notiz\nFortsetzung ")
+            navigation.popViewController(animated: false)
+            editor.tableView(table, didSelectRowAt: IndexPath(row: 0, section: 2))
+            XCTAssertTrue((navigation.topViewController as? ClientProjectsTableViewController)?.client === draft)
+            navigation.popViewController(animated: false)
+            let cancel = try XCTUnwrap(editor.navigationItem.leftBarButtonItem)
+            XCTAssertTrue(UIApplication.shared.sendAction(try XCTUnwrap(cancel.action), to: cancel.target, from: cancel, for: nil))
+            XCTAssertEqual(existing.displayName, "Beispiel GmbH")
+            XCTAssertEqual(existing.addressCity, "Berlin")
+            XCTAssertFalse(context.hasChanges)
+            XCTAssertEqual(try context.count(for: Customer.fetchRequest()), 1)
+        }
+    }
+
+    @MainActor
+    func testCustomerSaveEditAndDeletePreserveLinkedProject() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let key = SettingConstants.clientColorRotation
+        let previous = UserDefaults.standard.object(forKey: key)
+        defer { UserDefaults.standard.set(previous, forKey: key) }
+        let settings = SettingsManager()
+        settings.setClientColorRotationIndex(0)
+        func save(_ editor: AXEditCustomerTableViewController) throws {
+            let button = try XCTUnwrap(editor.navigationItem.rightBarButtonItem)
+            XCTAssertTrue(button.isEnabled)
+            XCTAssertTrue(UIApplication.shared.sendAction(try XCTUnwrap(button.action), to: button.target, from: button, for: nil))
+            XCTAssertFalse(store.hasPendingSaveFailure)
+        }
+        let create = AXEditCustomerTableViewController(store: store)
+        create.newCustomer = true
+        create.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        create.tableView.reloadData()
+        create.tableView.layoutIfNeeded()
+        let cell = create.tableView.cellForRow(at: IndexPath(row: 0, section: 0))
+        let name = try XCTUnwrap((cell as? AXTextFieldTableViewCell)?.textField)
+        name.text = "  Example  "
+        name.sendActions(for: .editingChanged)
+        XCTAssertEqual(create.customer?.colourAsHex, settings.colorPool[0].hex)
+        try save(create)
+        XCTAssertEqual(settings.colorForClient(), settings.colorPool[1])
+        context.reset()
+        let customer = try XCTUnwrap(context.fetch(Customer.fetchRequest()).first)
+        XCTAssertEqual(customer.displayName, "Example")
+        XCTAssertEqual(customer.active, true)
+        customer.addressCity = "Frankfurt"
+        let linked = try XCTUnwrap(BackupCodec(context: context).decode(project(), entity: "Project") as? Project)
+        linked.customer = customer
+        XCTAssertTrue(store.savePendingChanges())
+        let projectID = linked.objectID
+        let edit = AXEditCustomerTableViewController(store: store)
+        edit.customer = customer
+        edit.beginAppearanceTransition(true, animated: false)
+        edit.endAppearanceTransition()
+        let draft = try XCTUnwrap(edit.customer)
+        draft.code = "K-22"
+        draft.phone = "+49 123"
+        draft.email = "mail@example.org"
+        draft.selectionChanged(color: settings.colorPool[4])
+        edit.setStringFromTextView("A\nB")
+        try save(edit)
+        context.reset()
+        let rows = try context.fetch(Customer.fetchRequest())
+        XCTAssertEqual(rows.count, 1)
+        let saved = try XCTUnwrap(rows.first)
+        XCTAssertEqual(saved.code, "K-22")
+        XCTAssertEqual(saved.phone, "+49 123")
+        XCTAssertEqual(saved.email, "mail@example.org")
+        XCTAssertEqual(saved.notes, "A\nB")
+        XCTAssertEqual(saved.colourAsHex, settings.colorPool[4].hex)
+        XCTAssertEqual(saved.addressCity, "Frankfurt")
+        XCTAssertEqual(saved.sortedProjects.map(\.objectID), [projectID])
+        XCTAssertEqual(settings.colorForClient(), settings.colorPool[2])
+        let deletion = AXEditCustomerTableViewController(store: store)
+        deletion.customer = saved
+        deletion.loadViewIfNeeded()
+        deletion.deleteCustomer()
+        context.reset()
+        XCTAssertEqual(try context.count(for: Customer.fetchRequest()), 0)
+        let remaining = try XCTUnwrap(context.existingObject(with: projectID) as? Project)
+        XCTAssertNil(remaining.customer)
+        XCTAssertEqual(settings.colorForClient(), settings.colorPool[2])
+    }
+
+    @MainActor
+    func testCustomerColorAdvancesOnlyAfterSuccessfulRetry() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let key = SettingConstants.clientColorRotation
+        let previous = UserDefaults.standard.object(forKey: key)
+        defer { UserDefaults.standard.set(previous, forKey: key) }
+        let settings = SettingsManager()
+        settings.setClientColorRotationIndex(0)
+        let editor = AXEditCustomerTableViewController(store: store)
+        editor.newCustomer = true
+        editor.loadViewIfNeeded()
+        editor.customer?.displayName = "Retry"
+        editor.beginAppearanceTransition(true, animated: false)
+        editor.endAppearanceTransition()
+        let button = try XCTUnwrap(editor.navigationItem.rightBarButtonItem)
+        let action = try XCTUnwrap(button.action)
+        let observer = NotificationCenter.default.addObserver(
+            forName: .NSManagedObjectContextWillSave, object: context, queue: nil
+        ) { notification in
+            let parent = notification.object as? NSManagedObjectContext
+            (parent?.insertedObjects.first as? Customer)?.displayName = nil
+        }
+        let sent = UIApplication.shared.sendAction(action, to: button.target, from: button, for: nil)
+        NotificationCenter.default.removeObserver(observer)
+        XCTAssertTrue(sent)
+        XCTAssertTrue(store.hasPendingSaveFailure)
+        XCTAssertEqual(settings.colorForClient(), settings.colorPool[0])
+        let pending = try XCTUnwrap(context.insertedObjects.first as? Customer)
+        pending.displayName = "Retry"
+        XCTAssertTrue(store.savePendingChanges())
+        XCTAssertTrue(store.savePendingChanges())
+        XCTAssertEqual(settings.colorForClient(), settings.colorPool[1])
+        context.reset()
+        XCTAssertEqual(try context.fetch(Customer.fetchRequest()).map(\.displayName), ["Retry"])
+    }
+
+    @MainActor
+    func testProjectOverviewAndSubproject() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let frame = CGRect(x: 0, y: 0, width: 390, height: 760)
+        func project(_ name: String, _ color: String, start: TimeInterval, end: TimeInterval? = nil) -> Project {
+            let item = Project(context: context)
+            item.name = name
+            item.code = "P-42"
+            item.projectDescription = "Planung\nUmsetzung"
+            item.colourAsHex = color
+            item.basicProject = false
+            item.fromDate = Date(timeIntervalSince1970: start) as NSDate
+            item.fromDateTimeZone = "Europe/Berlin"
+            item.toDate = end.map { Date(timeIntervalSince1970: $0) as NSDate }
+            item.toDateTimeZone = "Europe/Berlin"
+            item.budget = 22.5
+            return item
+        }
+        let basic = project(GlobalConstants.basicGlobalProjectName, "#aaaaaa", start: 0)
+        basic.basicProject = true
+        context.processPendingChanges()
+        let list = AXProjectSettingsTableViewController(store: store)
+        let navigation = UINavigationController(rootViewController: list)
+        list.view.frame = frame
+        list.beginAppearanceTransition(true, animated: false)
+        list.endAppearanceTransition()
+        let table = try XCTUnwrap(list.tableView)
+        table.layoutIfNeeded()
+        XCTAssertEqual(list.title, "Projects".localized)
+        XCTAssertEqual(table.style, .grouped)
+        XCTAssertNotNil(list.navigationItem.rightBarButtonItem)
+        XCTAssertEqual(table.numberOfSections, 1)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 0)
+        XCTAssertEqual((table.backgroundView as? UILabel)?.text, "AddProjectsHint".localized)
+        let active = project("Beta", "#3567ac", start: 1_600_000_000)
+        let closed = project("Alpha", "#ee8811", start: 1_600_000_000, end: 1_700_000_000)
+        let future = project("Gamma", "#25a588", start: 4_000_000_000)
+        let child = project("Teilprojekt", "#887744", start: 1_600_000_000)
+        child.budget = 12.25
+        child.parent = active
+        active.useSubProjectsBudget = true
+        context.processPendingChanges()
+        list.beginAppearanceTransition(true, animated: false)
+        list.endAppearanceTransition()
+        table.layoutIfNeeded()
+        XCTAssertNil(table.backgroundView)
+        XCTAssertEqual(table.numberOfSections, 2)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 2)
+        XCTAssertEqual(table.numberOfRows(inSection: 1), 1)
+        for (section, items) in [[active, future], [closed]].enumerated() {
+            for (row, item) in items.enumerated() {
+                let path = IndexPath(row: row, section: section)
+                let cell = try XCTUnwrap(table.cellForRow(at: path) as? ColorProjectListTableViewCell)
+                XCTAssertEqual(cell.customTextLabel.text, item.name)
+                XCTAssertEqual(cell.customSubtitleTextLabel.text, item.timeRangeDisplayValue)
+                XCTAssertEqual(cell.customDetailTextLabel.text, item.budgetDaysDisplayValue())
+                XCTAssertEqual(cell.customDetailTwoTextLabel.text, item.remainingBudgetDaysLeftTotalDisplayValue())
+                XCTAssertEqual(cell.colorView.backgroundColor, item.color)
+                XCTAssertEqual(cell.accessoryType, .disclosureIndicator)
+                list.tableView(table, didSelectRowAt: path)
+                XCTAssertTrue((navigation.topViewController as? AXDisplayProjectTableViewController)?.project === item)
+                navigation.popViewController(animated: false)
+            }
+        }
+        let detail = AXDisplaySubProjectTableViewController()
+        detail.subProject = child
+        detail.view.frame = frame
+        let info = try XCTUnwrap(detail.tableView)
+        info.reloadData()
+        info.layoutIfNeeded()
+        XCTAssertEqual(detail.title, "Subproject Details".localized)
+        XCTAssertNotNil(detail.navigationItem.rightBarButtonItem)
+        XCTAssertEqual(info.numberOfRows(inSection: 0), 5)
+        func row(_ index: Int) throws -> UITableViewCell {
+            try XCTUnwrap(info.cellForRow(at: IndexPath(row: index, section: 0)))
+        }
+        XCTAssertEqual(try row(0).detailTextLabel?.text, child.name)
+        XCTAssertEqual(try row(1).detailTextLabel?.text, child.code)
+        XCTAssertEqual((try row(2) as? AXStandardTableViewCell)?.customDetailTextLabel.text, child.projectDescription)
+        XCTAssertEqual(try row(3).detailTextLabel?.text, child.budget?.stringValueNumberFormatted().append(withWhiteSpace: "days".localized))
+        XCTAssertEqual(try row(4).detailTextLabel?.text, child.remainingBudgetDaysTotalDisplayValue())
+        let editor = try XCTUnwrap(detail.editingPage()?.topViewController as? AXEditSubProjectTableViewController)
+        XCTAssertTrue(editor.subProject === child)
+        XCTAssertTrue(editor.parentProject === active)
+        XCTAssertEqual(editor.controllerTitle, "Edit Subproject".localized)
+        XCTAssertFalse(editor.newSubProject)
+        active.useSubProjectsBudget = false
+        detail.beginAppearanceTransition(true, animated: false)
+        detail.endAppearanceTransition()
+        info.layoutIfNeeded()
+        XCTAssertEqual(info.numberOfRows(inSection: 0), 3)
+    }
+
+    @MainActor
+    func testProjectLimitAndSectionChanges() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let basic = Project(context: context)
+        basic.basicProject = true
+        basic.name = GlobalConstants.basicGlobalProjectName
+        let first = Project(context: context)
+        first.name = "Beta"
+        first.basicProject = false
+        first.fromDate = NSDate(timeIntervalSince1970: 1_600_000_000)
+        let child = Project(context: context)
+        child.name = "Child"
+        child.basicProject = false
+        child.parent = first
+        context.processPendingChanges()
+        let list = AXProjectSettingsTableViewController(store: store)
+        let table = try XCTUnwrap(list.tableView)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 1)
+        XCTAssertFalse(list.tableView(table, canEditRowAt: IndexPath(row: 0, section: 0)))
+        XCTAssertEqual(list.tableView(table, titleForHeaderInSection: 0), "Active".localized)
+        XCTAssertEqual(list.tableView(table, titleForFooterInSection: 1), "Inactive_projects_description".localized)
+        func verifyEditor(unlocked: Bool) throws {
+            let navigation = try XCTUnwrap(list.creationPage(unlocked: unlocked) as? UINavigationController)
+            let editor = try XCTUnwrap(navigation.topViewController as? AXEditProjectTableViewController)
+            XCTAssertTrue(editor.newProject)
+            XCTAssertNil(editor.project)
+            XCTAssertEqual(editor.controllerTitle, "New Project".localized)
+        }
+        try verifyEditor(unlocked: false)
+        let second = Project(context: context)
+        second.name = "Alpha"
+        second.basicProject = false
+        second.fromDate = first.fromDate
+        context.processPendingChanges()
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 2)
+        let premium = try XCTUnwrap(list.creationPage(unlocked: false) as? UIAlertController)
+        XCTAssertEqual(premium.message, "premiumFeatureInfo".localized)
+        XCTAssertEqual(premium.actions.map(\.title), ["buy".localized, "OK".localized])
+        try verifyEditor(unlocked: true)
+        first.toDate = NSDate(timeIntervalSince1970: 1_700_000_000)
+        context.processPendingChanges()
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 1)
+        XCTAssertEqual(table.numberOfRows(inSection: 1), 1)
+        context.delete(child)
+        context.delete(first)
+        context.delete(second)
+        context.processPendingChanges()
+        XCTAssertEqual(table.numberOfSections, 1)
+        XCTAssertEqual((table.backgroundView as? UILabel)?.text, "AddProjectsHint".localized)
+    }
+
+    @MainActor
+    func testSubprojectEditor() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let parent = try XCTUnwrap(BackupCodec(context: context).decode(project(), entity: "Project") as? Project)
+        parent.hourlyWage = 125.75
+        let child = Project(context: context)
+        child.name = "Teilprojekt"
+        child.code = "T-1"
+        child.projectDescription = "Planung"
+        child.budget = 12.25
+        child.parent = parent
+        XCTAssertTrue(store.savePendingChanges())
+        for index in 0...2 {
+            let isNew = index == 0
+            let hasBudget = index == 1
+            parent.useSubProjectsBudget = NSNumber(value: index != 2)
+            XCTAssertTrue(store.savePendingChanges())
+            let editor = AXEditSubProjectTableViewController(store: store)
+            editor.newSubProject = isNew
+            editor.parentProject = parent
+            editor.subProject = isNew ? nil : child
+            editor.controllerTitle = isNew ? LocalizationConstants.addSubproject : "Edit Subproject".localized
+            let navigation = UINavigationController(rootViewController: editor)
+            editor.view.frame = CGRect(x: 0, y: 0, width: 390, height: 640)
+            editor.beginAppearanceTransition(true, animated: false)
+            editor.endAppearanceTransition()
+            let table = try XCTUnwrap(editor.tableView)
+            table.reloadData()
+            table.layoutIfNeeded()
+            let draft = try XCTUnwrap(editor.subProject)
+            XCTAssertTrue(draft.managedObjectContext?.parent === context)
+            XCTAssertEqual(editor.title, editor.controllerTitle)
+            XCTAssertEqual(table.style, .grouped)
+            XCTAssertEqual(table.numberOfSections, isNew ? 1 : (hasBudget ? 3 : 2))
+            XCTAssertEqual(table.numberOfRows(inSection: 0), 3)
+            let done = try XCTUnwrap(editor.navigationItem.rightBarButtonItem)
+            XCTAssertEqual(done.isEnabled, !isNew)
+            func cell(_ section: Int, _ row: Int) throws -> UITableViewCell {
+                try XCTUnwrap(table.cellForRow(at: IndexPath(row: row, section: section)))
+            }
+            let name = try XCTUnwrap((try cell(0, 0) as? AXTextFieldTableViewCell)?.textField)
+            let code = try XCTUnwrap((try cell(0, 1) as? AXTextFieldTableViewCell)?.textField)
+            XCTAssertEqual(name.placeholder, "Required".localized)
+            name.text = "   "
+            name.sendActions(for: .editingChanged)
+            XCTAssertFalse(done.isEnabled)
+            name.text = "  Neu "
+            name.sendActions(for: .editingChanged)
+            code.text = "  X  "
+            code.sendActions(for: .editingChanged)
+            XCTAssertTrue(done.isEnabled)
+            XCTAssertEqual(draft.name, "Neu")
+            XCTAssertEqual(draft.code, "X")
+            if !isNew {
+                XCTAssertEqual(draft.actualHourlyWage, 125.75)
+                XCTAssertEqual(try cell(hasBudget ? 2 : 1, 0).textLabel?.text, "Delete Subproject".localized)
+            }
+            if hasBudget {
+                let field = try XCTUnwrap((try cell(1, 0) as? AXNumbersTextFieldTableViewCell)?.textField)
+                XCTAssertEqual(field.text, child.budget?.stringValueNumberFormatted())
+                let separator = try XCTUnwrap(NumberFormatter.reportFormatter(cached: true).decimalSeparator)
+                field.text = "  "
+                field.sendActions(for: .editingChanged)
+                XCTAssertEqual(draft.budget, 0)
+                field.text = "15" + separator + "75"
+                field.sendActions(for: .editingChanged)
+                XCTAssertEqual(draft.budget, 15.75)
+            }
+            editor.tableView(table, didSelectRowAt: IndexPath(row: 2, section: 0))
+            let notes = try XCTUnwrap(navigation.topViewController as? AXDefaultCommentViewController)
+            XCTAssertEqual(notes.initialString, draft.projectDescription)
+            notes.delegate?.setStringFromTextView("A\nB")
+            XCTAssertEqual(draft.projectDescription, "A\nB")
+            navigation.popViewController(animated: false)
+            let cancel = try XCTUnwrap(editor.navigationItem.leftBarButtonItem)
+            XCTAssertTrue(UIApplication.shared.sendAction(try XCTUnwrap(cancel.action), to: cancel.target, from: cancel, for: nil))
+            XCTAssertFalse(context.hasChanges)
+            XCTAssertEqual(child.name, "Teilprojekt")
+            XCTAssertEqual(child.budget, 12.25)
+            XCTAssertEqual(parent.hourlyWage, 125.75)
+        }
+    }
+
+    @MainActor
+    func testSubprojectSaveTransfersEntriesOnceAndPreservesRates() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let day = try XCTUnwrap(BackupCodec(context: context).decode(entry(), entity: "DayEntry") as? DayEntry)
+        let parent = try XCTUnwrap(day.project)
+        parent.useSubProjectsBudget = true
+        parent.hourlyWage = 110
+        parent.defaultProject = true
+        XCTAssertTrue(store.savePendingChanges())
+        let dayID = day.objectID
+        let parentID = parent.objectID
+        let checkIn = day.checkInTime
+        let checkOut = day.checkOutTime
+        let pauseIDs = try XCTUnwrap(day.pauses?.allObjects as? [NSManagedObject]).map(\.objectID)
+        XCTAssertEqual(pauseIDs.count, 1)
+        func save(_ editor: AXEditSubProjectTableViewController) throws {
+            editor.beginAppearanceTransition(true, animated: false)
+            editor.endAppearanceTransition()
+            let button = try XCTUnwrap(editor.navigationItem.rightBarButtonItem)
+            XCTAssertTrue(button.isEnabled)
+            XCTAssertTrue(UIApplication.shared.sendAction(try XCTUnwrap(button.action), to: button.target, from: button, for: nil))
+            XCTAssertFalse(store.hasPendingSaveFailure)
+        }
+        for name in ["First", "Second"] {
+            let editor = AXEditSubProjectTableViewController(store: store)
+            editor.newSubProject = true
+            editor.parentProject = parent
+            editor.loadViewIfNeeded()
+            editor.subProject?.name = name
+            try save(editor)
+            XCTAssertEqual(day.project?.name, "First")
+        }
+        XCTAssertEqual(parent.subProjects?.count, 2)
+        XCTAssertEqual(parent.defaultProject, false)
+        let first = try XCTUnwrap(day.project)
+        XCTAssertEqual(first.defaultProject, true)
+        let edit = AXEditSubProjectTableViewController(store: store)
+        edit.subProject = first
+        edit.parentProject = parent
+        edit.view.frame = CGRect(x: 0, y: 0, width: 390, height: 640)
+        edit.tableView.reloadData()
+        edit.tableView.layoutIfNeeded()
+        let cell = edit.tableView.cellForRow(at: IndexPath(row: 0, section: 1))
+        let field = try XCTUnwrap((cell as? AXNumbersTextFieldTableViewCell)?.textField)
+        let separator = try XCTUnwrap(NumberFormatter.reportFormatter(cached: true).decimalSeparator)
+        field.text = "23" + separator + "25"
+        field.sendActions(for: .editingChanged)
+        edit.setStringFromTextView("Teil A\nTeil B")
+        XCTAssertEqual(edit.deletionPrompt().message, "projectDeletionForbidden".localized)
+        edit.deleteSubproject()
+        XCTAssertFalse(first.isDeleted)
+        try save(edit)
+        context.reset()
+        let saved = try XCTUnwrap(context.existingObject(with: dayID) as? DayEntry)
+        let child = try XCTUnwrap(saved.project)
+        XCTAssertEqual(child.parent?.objectID, parentID)
+        XCTAssertEqual(child.name, "First")
+        XCTAssertEqual(child.budget, 23.25)
+        XCTAssertEqual(child.projectDescription, "Teil A\nTeil B")
+        XCTAssertEqual(child.actualHourlyWage, 110)
+        XCTAssertEqual(saved.hourlyWage, 125.75)
+        XCTAssertEqual(saved.checkInTime, checkIn)
+        XCTAssertEqual(saved.checkOutTime, checkOut)
+        XCTAssertEqual((saved.pauses?.allObjects as? [NSManagedObject])?.map(\.objectID), pauseIDs)
+        XCTAssertEqual(try context.count(for: DayEntry.fetchRequest()), 1)
+    }
+
+    @MainActor
+    func testDeletingDefaultSubprojectWithoutBudgetKeepsParent() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let keys = [SettingConstants.projectsNoProject, SettingConstants.projectsLastProject]
+        let previous = keys.map { UserDefaults.standard.object(forKey: $0) }
+        defer {
+            for (key, value) in zip(keys, previous) { UserDefaults.standard.set(value, forKey: key) }
+        }
+        let basic = Project(context: context)
+        basic.name = GlobalConstants.basicGlobalProjectName
+        basic.basicProject = true
+        basic.code = ""
+        basic.projectDescription = ""
+        basic.defaultProject = false
+        let parent = try XCTUnwrap(BackupCodec(context: context).decode(project(), entity: "Project") as? Project)
+        parent.useSubProjectsBudget = false
+        let child = Project(context: context)
+        child.name = "Delete"
+        child.code = ""
+        child.projectDescription = ""
+        child.parent = parent
+        child.defaultProject = true
+        XCTAssertTrue(store.savePendingChanges())
+        let parentID = parent.objectID
+        let editor = AXEditSubProjectTableViewController(store: store)
+        editor.subProject = child
+        editor.parentProject = parent
+        editor.loadViewIfNeeded()
+        XCTAssertEqual(editor.tableView.numberOfSections, 2)
+        let close = try showTestController(editor)
+        defer { close() }
+        editor.tableView(editor.tableView, didSelectRowAt: IndexPath(row: 0, section: 1))
+        let prompt = try XCTUnwrap(editor.presentedViewController as? UIAlertController)
+        XCTAssertEqual(prompt.preferredStyle, .actionSheet)
+        XCTAssertEqual(prompt.actions.map(\.style), [.destructive, .cancel])
+        prompt.dismiss(animated: false)
+        editor.deleteSubproject()
+        XCTAssertTrue(SettingsManager().isCheckinSettingNoProject)
+        XCTAssertFalse(SettingsManager().isCheckinSettingLastProject)
+        context.reset()
+        let saved = try XCTUnwrap(context.existingObject(with: parentID) as? Project)
+        XCTAssertEqual(saved.subProjects?.count, 0)
+        XCTAssertEqual(store.getBasicProject(with: context)?.defaultProject, true)
+        XCTAssertEqual(try context.count(for: Project.fetchRequest()), 2)
+    }
+
+    @MainActor
+    func testMainProjectEditor() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let parent = try XCTUnwrap(BackupCodec(context: context).decode(project(), entity: "Project") as? Project)
+        let basic = Project(context: context)
+        basic.basicProject = true
+        basic.name = GlobalConstants.basicGlobalProjectName
+        basic.code = ""
+        basic.projectDescription = ""
+        basic.hourlyWage = 110
+        basic.timeUnit = 15
+        basic.roundingBehaviour = 0
+        basic.defaultComment = "ABC"
+        parent.basicProject = false
+        parent.budget = 30
+        parent.fromDate = NSDate(timeIntervalSince1970: 1700000000)
+        parent.hourlyWage = 125.75
+        let child = Project(context: context)
+        child.name = "Teilprojekt"
+        child.code = "T-1"
+        child.projectDescription = "Planung"
+        child.budget = 12.25
+        child.parent = parent
+        XCTAssertTrue(store.savePendingChanges())
+        for index in 0...2 {
+            let isNew = index == 0
+            parent.toDate = index == 1 ? NSDate(timeIntervalSince1970: 1750000000) : nil
+            parent.useSubProjectsBudget = NSNumber(value: index == 2)
+            XCTAssertTrue(store.savePendingChanges())
+            let editor = AXEditProjectTableViewController(store: store)
+            editor.newProject = isNew
+            editor.project = isNew ? nil : parent
+            editor.controllerTitle = "Projekt"
+            let navigation = UINavigationController(rootViewController: editor)
+            editor.view.frame = CGRect(x: 0, y: 0, width: 390, height: 1300)
+            editor.beginAppearanceTransition(true, animated: false)
+            editor.endAppearanceTransition()
+            let table = try XCTUnwrap(editor.tableView)
+            table.reloadData()
+            table.layoutIfNeeded()
+            let draft = try XCTUnwrap(editor.project)
+            XCTAssertTrue(draft.managedObjectContext?.parent === context)
+            XCTAssertEqual(editor.title, editor.controllerTitle)
+            XCTAssertEqual(table.style, .grouped)
+            XCTAssertEqual(table.numberOfSections, isNew ? 3 : 4)
+            XCTAssertEqual(table.numberOfRows(inSection: 0), 6)
+            let done = try XCTUnwrap(editor.navigationItem.rightBarButtonItem)
+            XCTAssertEqual(done.isEnabled, !isNew)
+            func cell(_ section: Int, _ row: Int) throws -> UITableViewCell {
+                try XCTUnwrap(table.cellForRow(at: IndexPath(row: row, section: section)))
+            }
+            let name = try XCTUnwrap((try cell(0, 0) as? AXTextFieldTableViewCell)?.textField)
+            let code = try XCTUnwrap((try cell(0, 1) as? AXTextFieldTableViewCell)?.textField)
+            XCTAssertEqual(name.placeholder, "Required".localized)
+            name.text = "   "
+            name.sendActions(for: .editingChanged)
+            XCTAssertFalse(done.isEnabled)
+            name.text = "  Neu "
+            name.sendActions(for: .editingChanged)
+            code.text = "  X  "
+            code.sendActions(for: .editingChanged)
+            XCTAssertTrue(done.isEnabled)
+            XCTAssertEqual(draft.name, "Neu")
+            XCTAssertEqual(draft.code, "X")
+            let budget = try XCTUnwrap(try cell(2, 2) as? AXNumbersTextFieldTableViewCell)
+            XCTAssertEqual(budget.isUserInteractionEnabled, index != 2)
+            XCTAssertEqual(budget.textField.text, (index == 2 ? child.budget : draft.budget)?.stringValueNumberFormatted())
+            editor.tableView(table, didSelectRowAt: IndexPath(row: 3, section: 0))
+            let notes = try XCTUnwrap(navigation.topViewController as? AXDefaultCommentViewController)
+            XCTAssertEqual(notes.initialString, draft.projectDescription)
+            notes.delegate?.setStringFromTextView("A\nB")
+            XCTAssertEqual(draft.projectDescription, "A\nB")
+            navigation.popViewController(animated: false)
+            let cancel = try XCTUnwrap(editor.navigationItem.leftBarButtonItem)
+            XCTAssertTrue(UIApplication.shared.sendAction(try XCTUnwrap(cancel.action), to: cancel.target, from: cancel, for: nil))
+            XCTAssertFalse(context.hasChanges)
+            XCTAssertEqual(child.name, "Teilprojekt")
+            XCTAssertEqual(child.budget, 12.25)
+            XCTAssertEqual(parent.hourlyWage, 125.75)
+        }
+    }
+
+    @MainActor
+    func testMainProjectSaveAndDelete() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let keys = [SettingConstants.projectsNoProject, SettingConstants.projectsLastProject, SettingConstants.projectColorRotation]
+        let previous = keys.map { UserDefaults.standard.object(forKey: $0) }
+        defer {
+            for (key, value) in zip(keys, previous) { UserDefaults.standard.set(value, forKey: key) }
+        }
+        let basic = Project(context: context)
+        basic.basicProject = true
+        basic.defaultProject = true
+        basic.name = GlobalConstants.basicGlobalProjectName
+        basic.code = ""
+        basic.projectDescription = ""
+        basic.hourlyWage = 110
+        basic.timeUnit = 15
+        basic.roundingBehaviour = 0
+        basic.defaultComment = "ABC"
+        let client = Customer(context: context)
+        client.displayName = "Alpha"
+        client.active = true
+        XCTAssertTrue(store.savePendingChanges())
+        let basicID = basic.objectID
+        let clientID = client.objectID
+        let editor = AXEditProjectTableViewController(store: store)
+        editor.newProject = true
+        let navigation = UINavigationController(rootViewController: editor)
+        editor.view.frame = CGRect(x: 0, y: 0, width: 390, height: 1300)
+        editor.beginAppearanceTransition(true, animated: false)
+        editor.endAppearanceTransition()
+        let table = try XCTUnwrap(editor.tableView)
+        table.layoutIfNeeded()
+        let draft = try XCTUnwrap(editor.project)
+        XCTAssertEqual(draft.hourlyWage, 110)
+        XCTAssertEqual(draft.timeUnit, 15)
+        XCTAssertEqual(draft.defaultComment, "ABC")
+        XCTAssertEqual(draft.toDate as Date?, draft.fromDate?.addingMonths(2))
+        func cell(_ section: Int, _ row: Int) throws -> UITableViewCell {
+            table.layoutIfNeeded()
+            return try XCTUnwrap(table.cellForRow(at: IndexPath(row: row, section: section)))
+        }
+        func tap(_ section: Int, _ row: Int) {
+            editor.tableView(table, didSelectRowAt: IndexPath(row: row, section: section))
+            table.layoutIfNeeded()
+        }
+        let name = try XCTUnwrap((try cell(0, 0) as? AXTextFieldTableViewCell)?.textField)
+        name.text = "Alpha Project"
+        name.sendActions(for: .editingChanged)
+        let wage = try XCTUnwrap((try cell(2, 0) as? AXNumbersTextFieldTableViewCell)?.textField)
+        let separator = try XCTUnwrap(NumberFormatter.reportFormatter(cached: true).decimalSeparator)
+        wage.text = "125" + separator + "75"
+        wage.sendActions(for: .editingChanged)
+        let budget = try XCTUnwrap((try cell(2, 2) as? AXNumbersTextFieldTableViewCell)?.textField)
+        budget.text = "12" + separator + "25"
+        budget.sendActions(for: .editingChanged)
+        let basis = try XCTUnwrap((try cell(2, 1) as? SegmentedControlCell)?.segmentedControl)
+        for index in [1, 0] {
+            basis.selectedSegmentIndex = index
+            basis.sendActions(for: .valueChanged)
+            XCTAssertEqual(try cell(2, 2).isUserInteractionEnabled, index == 0)
+            XCTAssertEqual(draft.budget, 12.25)
+        }
+        tap(1, 0)
+        let start = try XCTUnwrap((try cell(1, 1) as? AXDatePickerTableViewCell)?.datePicker)
+        XCTAssertEqual(start.maximumDate, draft.toDate?.addingDays(-1))
+        start.date = try XCTUnwrap(draft.fromDate?.addingDays(2))
+        start.sendActions(for: .valueChanged)
+        let expectedStart = start.date.truncateHours()
+        tap(1, 2)
+        let end = try XCTUnwrap((try cell(1, 2) as? AXDatePickerTableViewCell)?.datePicker)
+        XCTAssertEqual(end.minimumDate, draft.fromDate?.addingDays(1))
+        XCTAssertNil(end.maximumDate)
+        let clear = try XCTUnwrap((try cell(1, 1) as? DeletionCell)?.deletionButton)
+        clear.sendActions(for: .touchUpInside)
+        XCTAssertNil(draft.toDate)
+        XCTAssertEqual(table.numberOfRows(inSection: 1), 2)
+        tap(1, 1)
+        XCTAssertEqual(draft.toDate as Date?, draft.fromDate?.addingDays(30))
+        tap(1, 1)
+        tap(0, 4)
+        let clients = try XCTUnwrap(navigation.topViewController as? AXClientSelectionTableViewController)
+        clients.loadViewIfNeeded()
+        clients.tableView(clients.tableView, didSelectRowAt: IndexPath(row: 0, section: 1))
+        XCTAssertEqual(draft.customer?.objectID, clientID)
+        navigation.popViewController(animated: false)
+        tap(2, 3)
+        let units = try XCTUnwrap(navigation.topViewController as? AXTimeUnitSettingsTableViewController)
+        units.delegate?.setSelectedTimeUnit(30)
+        navigation.popViewController(animated: false)
+        tap(2, 4)
+        let rules = try XCTUnwrap(navigation.topViewController as? AXRoundingSettingsTableViewController)
+        rules.delegate?.setSelectedRoundingBehaviour(.roundUp)
+        navigation.popViewController(animated: false)
+        XCTAssertFalse(context.hasChanges)
+        let button = try XCTUnwrap(editor.navigationItem.rightBarButtonItem)
+        XCTAssertTrue(UIApplication.shared.sendAction(try XCTUnwrap(button.action), to: button.target, from: button, for: nil))
+        XCTAssertFalse(context.hasChanges)
+        context.reset()
+        let request = NSFetchRequest<Project>(entityName: "Project")
+        request.predicate = NSPredicate(format: "name == %@", "Alpha Project")
+        let saved = try XCTUnwrap(context.fetch(request).first)
+        XCTAssertEqual(saved.customer?.objectID, clientID)
+        XCTAssertEqual(saved.hourlyWage, 125.75)
+        XCTAssertEqual(saved.budget, 12.25)
+        XCTAssertEqual(saved.timeUnit, 30)
+        XCTAssertEqual(saved.actualRoundingBehaviour, .roundUp)
+        XCTAssertEqual(saved.fromDate as Date?, expectedStart)
+        XCTAssertEqual(saved.toDate as Date?, saved.fromDate?.addingDays(30))
+        XCTAssertEqual(saved.fromDateTimeZone, NSTimeZone.system.identifier)
+        XCTAssertEqual(saved.toDateTimeZone, NSTimeZone.system.identifier)
+        XCTAssertEqual(saved.defaultProject, true)
+        let restored = try XCTUnwrap(try context.existingObject(with: basicID) as? Project)
+        XCTAssertEqual(restored.defaultProject, false)
+        let edit = AXEditProjectTableViewController(store: store)
+        edit.project = saved
+        edit.loadViewIfNeeded()
+        edit.beginAppearanceTransition(true, animated: false)
+        edit.endAppearanceTransition()
+        let existing = try XCTUnwrap(edit.project)
+        existing.customer = nil
+        existing.toDate = nil
+        edit.setSelectedRoundingBehaviour(.roundDown)
+        let save = try XCTUnwrap(edit.navigationItem.rightBarButtonItem)
+        XCTAssertTrue(UIApplication.shared.sendAction(try XCTUnwrap(save.action), to: save.target, from: save, for: nil))
+        XCTAssertFalse(context.hasChanges)
+        context.refresh(saved, mergeChanges: false)
+        XCTAssertNil(saved.customer)
+        XCTAssertNil(saved.toDate)
+        XCTAssertEqual(saved.actualRoundingBehaviour, .roundDown)
+        XCTAssertEqual(saved.budget, 12.25)
+        XCTAssertEqual(saved.hourlyWage, 125.75)
+        let deletion = AXEditProjectTableViewController(store: store)
+        deletion.project = saved
+        deletion.loadViewIfNeeded()
+        XCTAssertEqual(deletion.deletionPrompt().preferredStyle, .actionSheet)
+        deletion.deleteProject()
+        XCTAssertEqual(try context.count(for: request), 0)
+        XCTAssertEqual(restored.defaultProject, true)
+        XCTAssertNoThrow(try context.existingObject(with: clientID))
+    }
+
+    @MainActor
+    func testMainProjectProtectsEntries() throws {
+        for onChild in [false, true] {
+            let store = try editingStore()
+            let context = try XCTUnwrap(store.managedObjectContext)
+            let day = try XCTUnwrap(BackupCodec(context: context).decode(entry(), entity: "DayEntry") as? DayEntry)
+            let parent = try XCTUnwrap(day.project)
+            let child = Project(context: context)
+            child.name = "Child"
+            child.code = ""
+            child.projectDescription = ""
+            child.parent = parent
+            if onChild { day.project = child }
+            context.processPendingChanges()
+            XCTAssertTrue(store.savePendingChanges())
+            let owner = onChild ? child : parent
+            let ownerID = owner.objectID
+            let dayID = day.objectID
+            XCTAssertFalse(context.hasChanges, "Fixture must be clean")
+            let editor = AXEditProjectTableViewController(store: store)
+            editor.project = parent
+            editor.loadViewIfNeeded()
+            XCTAssertEqual(editor.deletionPrompt().preferredStyle, .alert)
+            editor.deleteProject()
+            XCTAssertFalse(parent.isDeleted)
+            XCTAssertTrue(day.project === owner)
+            XCTAssertFalse(context.hasChanges, "Unexpected edits: \(context.updatedObjects.map { $0.changedValues().keys.sorted() })")
+            context.reset()
+            let persisted = try XCTUnwrap(try context.existingObject(with: dayID) as? DayEntry)
+            XCTAssertEqual(persisted.project?.objectID, ownerID)
+        }
+    }
+
+    @MainActor
+    func testNoteAndPauseEditors() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        for index in 0..<33 {
+            let item = Comment(context: context)
+            item.commentText = "Text \(index)"
+            item.lastUsedDate = NSDate(timeIntervalSinceNow: -Double(index * 60))
+            item.usage = NSNumber(value: index + 1)
+        }
+        XCTAssertTrue(store.savePendingChanges())
+        let frame = CGRect(x: 0, y: 0, width: 390, height: 640)
+        let scene = UIStoryboard(name: "MainStoryboard", bundle: nil).instantiateViewController(withIdentifier: "AXNoteViewController")
+        let note = try XCTUnwrap(scene as? AXNoteViewController)
+        note.store = store
+        note.textToDisplay = "Text\nKommentar"
+        note.view.frame = frame
+        note.beginAppearanceTransition(true, animated: false)
+        note.endAppearanceTransition()
+        let segments = try XCTUnwrap(note.value(forKey: "noteSegmentedControl") as? UISegmentedControl)
+        let text = try XCTUnwrap(note.value(forKey: "textView") as? UITextView)
+        let list = try XCTUnwrap(note.value(forKey: "tableView") as? UITableView)
+        XCTAssertEqual(text.text, note.textToDisplay)
+        for index in [1, 2] {
+            segments.selectedSegmentIndex = index
+            segments.sendActions(for: .valueChanged)
+            note.view.layoutIfNeeded()
+            XCTAssertTrue(text.isHidden)
+            XCTAssertFalse(list.isHidden)
+            XCTAssertNil(note.navigationItem.rightBarButtonItem)
+            XCTAssertEqual(list.numberOfRows(inSection: 0), 30)
+            let first = IndexPath(row: 0, section: 0)
+            let cell = try XCTUnwrap(list.cellForRow(at: first) as? AXStandardTableViewCell)
+            XCTAssertEqual(cell.customTextLabel.text, index == 1 ? "Text 32" : "Text 0")
+            list.delegate?.tableView?(list, willDisplay: cell, forRowAt: IndexPath(row: 29, section: 0))
+            XCTAssertEqual(list.numberOfRows(inSection: 0), 33)
+            list.delegate?.tableView?(list, didSelectRowAt: IndexPath(row: 32, section: 0))
+            XCTAssertEqual(text.text, index == 1 ? "Text 0" : "Text 32")
+            XCTAssertEqual(segments.selectedSegmentIndex, 0)
+        }
+        let clear = try XCTUnwrap(note.navigationItem.rightBarButtonItem)
+        XCTAssertTrue(UIApplication.shared.sendAction(try XCTUnwrap(clear.action), to: clear.target, from: clear, for: nil))
+        XCTAssertEqual(text.text, "")
+        final class Recipient: NSObject, AXNoteViewControllerProtocol {
+            var received: String?
+            func doneChangingComment(_ comment: String!) { received = comment }
+        }
+        let recipient = Recipient()
+        note.delegate = recipient
+        text.text = "  Eins\nZwei  "
+        note.beginAppearanceTransition(false, animated: false)
+        note.endAppearanceTransition()
+        XCTAssertEqual(recipient.received, "Eins\nZwei")
+        let day = try XCTUnwrap(BackupCodec(context: context).decode(entry(), entity: "DayEntry") as? DayEntry)
+        let pause = try XCTUnwrap(day.sortedPauses.first)
+        for isNew in [false, true] {
+            let editor = AXPauseViewController(style: .grouped)
+            editor.currentDayEntry = day
+            editor.newPause = isNew
+            editor.currentPause = isNew ? nil : pause
+            editor.view.frame = frame
+            editor.beginAppearanceTransition(true, animated: false)
+            editor.endAppearanceTransition()
+            let table = try XCTUnwrap(editor.tableView)
+            table.layoutIfNeeded()
+            XCTAssertEqual(table.numberOfSections, isNew ? 1 : 2)
+            XCTAssertEqual(table.numberOfRows(inSection: 0), 2)
+            XCTAssertEqual(table.cellForRow(at: IndexPath(row: 1, section: 0))?.isUserInteractionEnabled, !isNew)
+        }
+    }
+
+    @MainActor
+    func testPauseDraftLimitsAndPersistence() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let day = try XCTUnwrap(BackupCodec(context: context).decode(entry(), entity: "DayEntry") as? DayEntry)
+        let original = try XCTUnwrap(day.sortedPauses.first)
+        context.processPendingChanges()
+        let lastEnd = try XCTUnwrap(original.endTime as Date?)
+        let checkout = try XCTUnwrap(day.checkOutTime as Date?)
+        XCTAssertTrue(store.savePendingChanges())
+        XCTAssertFalse(context.hasChanges, "Uncommitted fixture")
+        let id = day.objectID
+        func open(_ item: Pause? = nil) -> AXPauseViewController {
+            let editor = AXPauseViewController(style: .grouped)
+            editor.currentDayEntry = day
+            editor.currentPause = item
+            editor.newPause = item == nil
+            editor.view.frame = CGRect(x: 0, y: 0, width: 390, height: 640)
+            editor.beginAppearanceTransition(true, animated: false)
+            editor.endAppearanceTransition()
+            editor.tableView.layoutIfNeeded()
+            return editor
+        }
+        func tap(_ editor: AXPauseViewController, _ row: Int) throws -> UIDatePicker {
+            let table = try XCTUnwrap(editor.tableView)
+            editor.tableView(table, didSelectRowAt: IndexPath(row: row, section: 0))
+            table.layoutIfNeeded()
+            let path = IndexPath(row: row == 0 ? 1 : 2, section: 0)
+            return try XCTUnwrap((table.cellForRow(at: path) as? AXDatePickerTableViewCell)?.datePicker)
+        }
+        func press(_ item: UIBarButtonItem?) throws {
+            let button = try XCTUnwrap(item)
+            XCTAssertTrue(button.isEnabled)
+            XCTAssertTrue(UIApplication.shared.sendAction(try XCTUnwrap(button.action), to: button.target, from: button, for: nil))
+        }
+        let cancelled = open()
+        XCTAssertEqual(cancelled.navigationItem.rightBarButtonItem?.isEnabled, false)
+        _ = try tap(cancelled, 0)
+        XCTAssertFalse(context.hasChanges)
+        try press(cancelled.navigationItem.leftBarButtonItem)
+        XCTAssertFalse(context.hasChanges)
+        XCTAssertEqual(day.sortedPauses.count, 1)
+
+        let editor = open()
+        let start = try tap(editor, 0)
+        XCTAssertEqual(start.minimumDate, lastEnd)
+        XCTAssertEqual(start.maximumDate, checkout.addingTimeInterval(-60))
+        start.date = lastEnd.addingTimeInterval(600)
+        start.sendActions(for: .valueChanged)
+        let end = try tap(editor, 2)
+        XCTAssertEqual(end.minimumDate, lastEnd.addingTimeInterval(660))
+        XCTAssertEqual(end.maximumDate, checkout)
+        end.date = lastEnd.addingTimeInterval(1200)
+        end.sendActions(for: .valueChanged)
+        XCTAssertEqual(day.sortedPauses.count, 1)
+        try press(editor.navigationItem.rightBarButtonItem)
+        XCTAssertEqual(day.sortedPauses.count, 2)
+        let added = try XCTUnwrap(day.sortedPauses.last)
+        XCTAssertEqual(added.minutesPaused(), 10)
+        XCTAssertEqual(added.startTimeZone, NSTimeZone.system.identifier)
+        XCTAssertEqual(added.endTimeZone, NSTimeZone.system.identifier)
+        XCTAssertTrue(store.savePendingChanges())
+        let running = open()
+        let thirdStart = try tap(running, 0)
+        XCTAssertEqual(thirdStart.minimumDate, added.endTime as Date?)
+        let thirdEnd = try tap(running, 2)
+        XCTAssertEqual(thirdEnd.maximumDate, checkout)
+        try press(running.navigationItem.leftBarButtonItem)
+        XCTAssertFalse(context.hasChanges)
+        let edit = open(original)
+        let first = try tap(edit, 0)
+        XCTAssertEqual(first.minimumDate, day.checkInTime as Date?)
+        XCTAssertEqual(first.maximumDate, lastEnd.addingTimeInterval(-60))
+        let second = try tap(edit, 2)
+        XCTAssertEqual(second.maximumDate, added.startTime as Date?)
+        XCTAssertEqual(original.endTimeZone, "Europe/Berlin")
+        second.date = lastEnd.addingTimeInterval(60)
+        second.sendActions(for: .valueChanged)
+        XCTAssertEqual(original.endTime as Date?, lastEnd.addingTimeInterval(60))
+        let deletion = open(added)
+        deletion.tableView(deletion.tableView, didSelectRowAt: IndexPath(row: 0, section: 1))
+        XCTAssertTrue(store.savePendingChanges())
+        context.reset()
+        let saved = try XCTUnwrap(try context.existingObject(with: id) as? DayEntry)
+        XCTAssertEqual(saved.sortedPauses.count, 1)
+        XCTAssertEqual(saved.sortedPauses.first?.endTime as Date?, lastEnd.addingTimeInterval(60))
+        XCTAssertEqual(try context.count(for: NSFetchRequest<Pause>(entityName: "Pause")), 1)
+    }
+
+    @MainActor
+    func testRunningPauseCanBeSavedWithoutEnd() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let day = try XCTUnwrap(BackupCodec(context: context).decode(entry(), entity: "DayEntry") as? DayEntry)
+        day.checkOutTime = nil
+        let editor = AXPauseViewController(style: .grouped)
+        editor.store = store
+        editor.currentDayEntry = day
+        editor.newPause = true
+        editor.loadViewIfNeeded()
+        editor.tableView(editor.tableView, didSelectRowAt: IndexPath(row: 0, section: 0))
+        let done = try XCTUnwrap(editor.navigationItem.rightBarButtonItem)
+        XCTAssertTrue(done.isEnabled)
+        XCTAssertTrue(UIApplication.shared.sendAction(try XCTUnwrap(done.action), to: done.target, from: done, for: nil))
+        XCTAssertTrue(store.savePendingChanges())
+        let id = day.objectID
+        context.reset()
+        let saved = try XCTUnwrap(try context.existingObject(with: id) as? DayEntry)
+        XCTAssertEqual(saved.sortedPauses.count, 2)
+        XCTAssertEqual(saved.sortedPauses.last?.isCurrentlyRunning, true)
+    }
+
+    @MainActor
+    func testDayEntryEditor() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let entry = try XCTUnwrap(BackupCodec(context: context).decode(entry(), entity: "DayEntry") as? DayEntry)
+        let basic = Project(context: context)
+        basic.name = GlobalConstants.basicGlobalProjectName
+        basic.basicProject = true
+        basic.defaultProject = true
+        basic.active = true
+        basic.code = ""
+        basic.projectDescription = ""
+        context.processPendingChanges()
+        XCTAssertTrue(store.savePendingChanges())
+        for index in 0...3 {
+            let isNew = index == 0
+            let editor = AXDayEntryEditViewController()
+            editor.store = store
+            editor.newDayEntry = isNew
+            editor.dayEntry = isNew ? nil : entry
+            editor.date = Date(timeIntervalSince1970: 1700000000)
+            editor.view.frame = CGRect(x: 0, y: 0, width: 390, height: 900)
+            let draft = try XCTUnwrap(editor.dayEntry)
+            XCTAssertTrue(draft.managedObjectContext?.parent === context)
+            if index >= 2 {
+                draft.checkOutTime = nil
+                draft.checkOutTimeZone = nil
+            }
+            if index == 3 { draft.sortedPauses.first?.endTime = nil }
+            editor.beginAppearanceTransition(true, animated: false)
+            editor.endAppearanceTransition()
+            let table = try XCTUnwrap(editor.view.subviews.compactMap { $0 as? UITableView }.first)
+            editor.view.layoutIfNeeded()
+            table.layoutIfNeeded()
+            XCTAssertEqual(table.style, .grouped)
+            XCTAssertEqual(table.numberOfSections, isNew ? 3 : 4)
+            XCTAssertEqual(table.numberOfRows(inSection: 0), 3)
+            XCTAssertEqual(table.numberOfRows(inSection: 1), isNew ? 1 : 2)
+            XCTAssertEqual(editor.navigationItem.rightBarButtonItem?.isEnabled, !isNew)
+            let checkout = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 2, section: 0)) as? DeletionCell)
+            XCTAssertEqual(checkout.isUserInteractionEnabled, index == 1 || index == 2)
+            XCTAssertEqual(checkout.deletionButton.isHidden, index != 1)
+            let add = try XCTUnwrap(table.cellForRow(at: IndexPath(row: isNew ? 0 : 1, section: 1)))
+            XCTAssertEqual(add.isUserInteractionEnabled, index == 1 || index == 2)
+            let cancel = try XCTUnwrap(editor.navigationItem.leftBarButtonItem)
+            XCTAssertTrue(UIApplication.shared.sendAction(try XCTUnwrap(cancel.action), to: cancel.target, from: cancel, for: nil))
+            XCTAssertNotNil(entry.checkOutTime)
+            XCTAssertNotNil(entry.sortedPauses.first?.endTime)
+        }
+    }
+
+    @MainActor
+    func testDayEntryEditorNavigationAndSave() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let entry = try XCTUnwrap(BackupCodec(context: context).decode(entry(), entity: "DayEntry") as? DayEntry)
+        entry.checkInTime = entry.checkInTime?.addingTimeInterval(17)
+        entry.checkInTimeZone = "Europe/London"
+        entry.checkOutTimeZone = "Europe/Berlin"
+        let pause = try XCTUnwrap(entry.sortedPauses.first)
+        let pauseEnd = try XCTUnwrap(pause.endTime as Date?)
+        context.processPendingChanges()
+        XCTAssertTrue(store.savePendingChanges())
+        let id = entry.objectID
+        let editor = AXDayEntryEditViewController()
+        editor.store = store
+        editor.dayEntry = entry
+        let navigation = UINavigationController(rootViewController: editor)
+        editor.view.frame = CGRect(x: 0, y: 0, width: 390, height: 900)
+        editor.beginAppearanceTransition(true, animated: false)
+        editor.endAppearanceTransition()
+        editor.view.layoutIfNeeded()
+        let table = try XCTUnwrap(editor.view.subviews.compactMap { $0 as? UITableView }.first)
+        let draft = try XCTUnwrap(editor.dayEntry)
+        func tap(_ section: Int, _ row: Int) {
+            editor.tableView(table, didSelectRowAt: IndexPath(row: row, section: section))
+            table.layoutIfNeeded()
+        }
+        tap(0, 1)
+        let start = try XCTUnwrap((table.cellForRow(at: IndexPath(row: 2, section: 0)) as? AXDatePickerTableViewCell)?.datePicker)
+        XCTAssertEqual(start.datePickerMode, .time)
+        XCTAssertEqual(start.preferredDatePickerStyle, .wheels)
+        XCTAssertEqual(start.maximumDate, pause.startTime as Date?)
+        tap(0, 3)
+        let end = try XCTUnwrap((table.cellForRow(at: IndexPath(row: 3, section: 0)) as? AXDatePickerTableViewCell)?.datePicker)
+        XCTAssertEqual(end.datePickerMode, .dateAndTime)
+        XCTAssertEqual(end.minimumDate, pauseEnd)
+        tap(0, 2)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 3)
+        tap(1, 0)
+        let pauseEditor = try XCTUnwrap(navigation.topViewController as? AXPauseViewController)
+        XCTAssertTrue(pauseEditor.currentDayEntry === draft)
+        XCTAssertTrue(pauseEditor.currentPause === draft.sortedPauses.first)
+        pauseEditor.currentPause?.configure(withEnd: pauseEnd.addingTimeInterval(60))
+        XCTAssertEqual(pause.endTime as Date?, pauseEnd)
+        navigation.popViewController(animated: false)
+        tap(2, 0)
+        let note = try XCTUnwrap(navigation.topViewController as? AXNoteViewController)
+        XCTAssertEqual(note.textToDisplay, entry.comment)
+        note.delegate?.doneChangingComment("New comment")
+        navigation.popViewController(animated: false)
+        tap(0, 0)
+        let projects = try XCTUnwrap(navigation.topViewController as? AXProjectCheckinSettingsViewController)
+        XCTAssertTrue(projects.childContext === draft.managedObjectContext)
+        XCTAssertTrue(editor.relevantProject() === draft.project)
+        navigation.popViewController(animated: false)
+        let button = try XCTUnwrap(editor.navigationItem.rightBarButtonItem)
+        XCTAssertTrue(button.isEnabled)
+        XCTAssertTrue(UIApplication.shared.sendAction(try XCTUnwrap(button.action), to: button.target, from: button, for: nil))
+        context.reset()
+        let saved = try XCTUnwrap(try context.existingObject(with: id) as? DayEntry)
+        XCTAssertEqual(saved.comment, "New comment")
+        XCTAssertEqual(saved.checkInTimeZone, "Europe/London")
+        XCTAssertEqual(saved.checkOutTimeZone, "Europe/Berlin")
+        XCTAssertEqual(saved.sortedPauses.first?.endTime as Date?, pauseEnd.addingTimeInterval(60))
+        XCTAssertEqual(saved.hourlyWage, 125.75)
+        let deletion = AXDayEntryEditViewController()
+        deletion.store = store
+        deletion.dayEntry = saved
+        deletion.loadViewIfNeeded()
+        XCTAssertEqual(deletion.deletionPrompt().preferredStyle, .actionSheet)
+        deletion.deleteEntry()
+        XCTAssertEqual(try context.count(for: NSFetchRequest<DayEntry>(entityName: "DayEntry")), 0)
+        XCTAssertEqual(try context.count(for: NSFetchRequest<Pause>(entityName: "Pause")), 0)
+    }
+
+    @MainActor
+    func testDayEntryEditorNewTimesAndReopen() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let settings = SettingsManager()
+        let keys = [SettingConstants.projectsNoProject, SettingConstants.projectsLastProject, SettingConstants.defaultPause]
+        let previous = keys.map { UserDefaults.standard.object(forKey: $0) }
+        defer {
+            for (key, value) in zip(keys, previous) { UserDefaults.standard.set(value, forKey: key) }
+        }
+        settings.isCheckinSettingNoProject = true
+        settings.isCheckinSettingLastProject = false
+        settings.isDefaultPause = false
+        let basic = Project(context: context)
+        basic.name = GlobalConstants.basicGlobalProjectName
+        basic.basicProject = true
+        basic.active = true
+        basic.code = ""
+        basic.projectDescription = ""
+        let previousEntry = try XCTUnwrap(BackupCodec(context: context).decode(entry(), entity: "DayEntry") as? DayEntry)
+        let boundary = try XCTUnwrap(previousEntry.checkOutTime as Date?)
+        context.processPendingChanges()
+        XCTAssertTrue(store.savePendingChanges())
+        let editor = AXDayEntryEditViewController()
+        editor.store = store
+        editor.newDayEntry = true
+        editor.date = boundary.addingTimeInterval(-600)
+        let navigation = UINavigationController(rootViewController: editor)
+        editor.view.frame = CGRect(x: 0, y: 0, width: 390, height: 900)
+        editor.beginAppearanceTransition(true, animated: false)
+        editor.endAppearanceTransition()
+        editor.view.layoutIfNeeded()
+        let table = try XCTUnwrap(editor.view.subviews.compactMap { $0 as? UITableView }.first)
+        let draft = try XCTUnwrap(editor.dayEntry)
+        func tap(_ section: Int, _ row: Int) {
+            editor.tableView(table, didSelectRowAt: IndexPath(row: row, section: section))
+            table.layoutIfNeeded()
+        }
+        tap(0, 1)
+        XCTAssertEqual(draft.checkInTime as Date?, boundary)
+        let start = try XCTUnwrap((table.cellForRow(at: IndexPath(row: 2, section: 0)) as? AXDatePickerTableViewCell)?.datePicker)
+        start.date = boundary.addingTimeInterval(600)
+        start.sendActions(for: .valueChanged)
+        tap(0, 3)
+        let end = try XCTUnwrap((table.cellForRow(at: IndexPath(row: 3, section: 0)) as? AXDatePickerTableViewCell)?.datePicker)
+        XCTAssertEqual(end.minimumDate, boundary.addingTimeInterval(660))
+        end.date = boundary.addingTimeInterval(3600)
+        end.sendActions(for: .valueChanged)
+        tap(0, 2)
+        tap(2, 1)
+        let wage = try XCTUnwrap(navigation.topViewController as? AXHourlyWageViewController)
+        XCTAssertTrue(wage.currentDayEntry === draft)
+        navigation.popViewController(animated: false)
+        func save(_ editor: AXDayEntryEditViewController) throws {
+            let button = try XCTUnwrap(editor.navigationItem.rightBarButtonItem)
+            XCTAssertTrue(button.isEnabled)
+            XCTAssertTrue(UIApplication.shared.sendAction(try XCTUnwrap(button.action), to: button.target, from: button, for: nil))
+        }
+        try save(editor)
+        context.reset()
+        let saved = try XCTUnwrap(store.previousDayEntry(withCheckinLesser: Date()))
+        let id = saved.objectID
+        XCTAssertEqual(saved.checkInTime as Date?, boundary.addingTimeInterval(600))
+        XCTAssertEqual(saved.checkOutTime as Date?, boundary.addingTimeInterval(3600))
+        XCTAssertEqual(saved.project?.isBasic, true)
+        let reopen = AXDayEntryEditViewController()
+        reopen.store = store
+        reopen.dayEntry = saved
+        reopen.view.frame = editor.view.frame
+        reopen.beginAppearanceTransition(true, animated: false)
+        reopen.endAppearanceTransition()
+        reopen.view.layoutIfNeeded()
+        let list = try XCTUnwrap(reopen.view.subviews.compactMap { $0 as? UITableView }.first)
+        let checkout = try XCTUnwrap(list.cellForRow(at: IndexPath(row: 2, section: 0)) as? DeletionCell)
+        XCTAssertFalse(checkout.deletionButton.isHidden)
+        checkout.deletionButton.sendActions(for: .touchUpInside)
+        XCTAssertNotNil(saved.checkOutTime)
+        try save(reopen)
+        context.reset()
+        let open = try XCTUnwrap(try context.existingObject(with: id) as? DayEntry)
+        XCTAssertNil(open.checkOutTime)
+        XCTAssertNil(open.checkOutTimeZone)
+    }
+
+    @MainActor
+    func testDayEntryEditorDefaultPauseOnCheckout() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let settings = SettingsManager()
+        let keys = [SettingConstants.defaultPause, SettingConstants.defaultPauseStart, SettingConstants.defaultPauseEnd]
+        let previous = keys.map { UserDefaults.standard.object(forKey: $0) }
+        defer {
+            for (key, value) in zip(keys, previous) { UserDefaults.standard.set(value, forKey: key) }
+        }
+        let calendar = Calendar.current
+        let date = try XCTUnwrap(calendar.date(from: DateComponents(year: 2025, month: 5, day: 14, hour: 8)))
+        settings.isDefaultPause = true
+        settings.defaultPauseStart = date.addingTimeInterval(4 * 3600)
+        settings.defaultPauseEnd = date.addingTimeInterval(4 * 3600 + 1800)
+        let project = try XCTUnwrap(BackupCodec(context: context).decode(project(), entity: "Project") as? Project)
+        let item = DayEntry(context: context)
+        item.configure(withStart: date)
+        item.project = project
+        item.hourlyWage = 80
+        item.comment = ""
+        context.processPendingChanges()
+        XCTAssertTrue(store.savePendingChanges())
+        let id = item.objectID
+        for _ in 0..<2 {
+            let editor = AXDayEntryEditViewController()
+            editor.store = store
+            editor.dayEntry = try XCTUnwrap(try context.existingObject(with: id) as? DayEntry)
+            editor.beginAppearanceTransition(true, animated: false)
+            editor.endAppearanceTransition()
+            let draft = try XCTUnwrap(editor.dayEntry)
+            if draft.checkOutTime == nil { draft.configure(withEnd: date.addingTimeInterval(9 * 3600)) }
+            let done = try XCTUnwrap(editor.navigationItem.rightBarButtonItem)
+            XCTAssertTrue(UIApplication.shared.sendAction(try XCTUnwrap(done.action), to: done.target, from: done, for: nil))
+            context.reset()
+            let saved = try XCTUnwrap(try context.existingObject(with: id) as? DayEntry)
+            XCTAssertEqual(saved.sortedPauses.count, 1)
+            XCTAssertEqual(saved.sortedPauses.first?.minutesPaused(), 30)
+        }
+    }
+
+    @MainActor
+    func testEntryListAndDetails() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let item = try XCTUnwrap(BackupCodec(context: context).decode(entry(), entity: "DayEntry") as? DayEntry)
+        let date = try XCTUnwrap(item.checkInTime as Date?)
+        let open = DayEntry(context: context)
+        open.configure(withStart: date.addingTimeInterval(14400))
+        open.project = item.project
+        open.comment = "Test\nKommentar"
+        open.hourlyWage = 110
+        context.processPendingChanges()
+        XCTAssertTrue(store.savePendingChanges())
+        let frame = CGRect(x: 0, y: 0, width: 390, height: 760)
+        let list = AXDayEntriesListViewController()
+        list.store = store
+        list.date = date
+        list.working = true
+        list.view.frame = frame
+        list.view.layoutIfNeeded()
+        let table = try XCTUnwrap(list.view.subviews.compactMap { $0 as? UITableView }.first)
+        list.refresh()
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.numberOfSections, 1)
+        let first = IndexPath(row: 0, section: 0)
+        let work = try XCTUnwrap(table.cellForRow(at: first) as? AXSummaryRegularTableViewCell)
+        XCTAssertEqual(work.customTextLabel.text, "Work day".localized)
+        list.working = false
+        list.entries = [item, open]
+        list.refresh()
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.numberOfSections, 2)
+        XCTAssertEqual(table.numberOfRows(inSection: 1), 2)
+        let off = try XCTUnwrap(table.cellForRow(at: first) as? AXSummaryRegularTableViewCell)
+        XCTAssertEqual(off.customTextLabel.text, "Day off".localized)
+        let path = IndexPath(row: 0, section: 1)
+        let cell = try XCTUnwrap(table.cellForRow(at: path) as? DayEntryTableViewCell)
+        XCTAssertEqual(cell.customDetailTextLabel.text, item.netHoursDisplayValue)
+        XCTAssertEqual(cell.projectTextLabel.text, item.project?.displayName())
+        XCTAssertEqual(cell.colorView.backgroundColor, item.project?.color)
+        let running = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 1, section: 1)) as? DayEntryTableViewCell)
+        XCTAssertEqual(running.customDetailTextLabel.text, "")
+        XCTAssertNil(table.delegate?.tableView?(table, trailingSwipeActionsConfigurationForRowAt: first) ?? nil)
+        let swipe = table.delegate?.tableView?(table, trailingSwipeActionsConfigurationForRowAt: path) ?? nil
+        XCTAssertEqual(swipe?.performsFirstActionWithFullSwipe, false)
+
+        let details = AXDayEntryDetailsTableViewController(style: .grouped)
+        details.store = store
+        details.dayEntry = item
+        details.view.frame = frame
+        details.beginAppearanceTransition(true, animated: false)
+        details.endAppearanceTransition()
+        let values = try XCTUnwrap(details.tableView)
+        values.layoutIfNeeded()
+        XCTAssertEqual(values.numberOfSections, 3)
+        XCTAssertEqual((0...2).map { values.numberOfRows(inSection: $0) }, [4, 2, 1])
+        XCTAssertEqual(details.toolbarItems?.count, 4)
+        XCTAssertEqual(details.toolbarItems?[2].isEnabled, false)
+        XCTAssertEqual(details.toolbarItems?[3].isEnabled, true)
+        let summary = try XCTUnwrap(values.cellForRow(at: IndexPath(row: 0, section: 2)) as? AXDayEntrySummaryTableViewCell)
+        XCTAssertEqual(summary.grossTimeLabel.text, item.hoursDisplayValue)
+        XCTAssertEqual(summary.netTimeLabel.text, item.netHoursDisplayValue)
+        XCTAssertEqual(summary.salaryLabel.text, item.incomeWithCurrencyDisplayValue)
+    }
+
+    @MainActor
+    func testDayListNavigationAndLiveSummary() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let first = try XCTUnwrap(BackupCodec(context: context).decode(entry(), entity: "DayEntry") as? DayEntry)
+        let start = try XCTUnwrap(first.checkInTime as Date?)
+        let excluded = Project(context: context)
+        excluded.name = "Excluded"
+        excluded.code = ""
+        excluded.projectDescription = ""
+        excluded.filterActive = false
+        let hidden = DayEntry(context: context)
+        hidden.project = excluded
+        hidden.configure(withStart: start.addingTimeInterval(12000))
+        hidden.configure(withEnd: start.addingTimeInterval(12600))
+        let open = DayEntry(context: context)
+        open.configure(withStart: start.addingTimeInterval(14400))
+        open.hourlyWage = 110
+        open.project = first.project
+        context.processPendingChanges()
+        XCTAssertTrue(store.savePendingChanges())
+        let list = AXDayEntriesListViewController()
+        list.store = store
+        list.entries = [first, open]
+        list.date = start
+        let navigation = UINavigationController(rootViewController: list)
+        list.view.frame = CGRect(x: 0, y: 0, width: 390, height: 760)
+        list.view.layoutIfNeeded()
+        let table = try XCTUnwrap(list.view.subviews.compactMap { $0 as? UITableView }.first)
+        let path = IndexPath(row: 0, section: 1)
+        list.tableView(table, didSelectRowAt: path)
+        let details = try XCTUnwrap(navigation.topViewController as? AXDayEntryDetailsTableViewController)
+        XCTAssertTrue(details.dayEntry === first)
+        XCTAssertTrue(details.hidesBottomBarWhenPushed)
+        details.view.frame = list.view.frame
+        details.beginAppearanceTransition(true, animated: false)
+        details.endAppearanceTransition()
+        func press(_ index: Int) throws {
+            let item = try XCTUnwrap(details.toolbarItems?[index])
+            XCTAssertTrue(item.isEnabled)
+            XCTAssertTrue(UIApplication.shared.sendAction(try XCTUnwrap(item.action), to: item.target, from: item, for: nil))
+            details.tableView.layoutIfNeeded()
+        }
+        try press(3)
+        XCTAssertTrue(details.dayEntry === open)
+        XCTAssertEqual(details.toolbarItems?[3].isEnabled, false)
+        let summaryPath = IndexPath(row: 0, section: 2)
+        let summary = try XCTUnwrap(details.tableView.cellForRow(at: summaryPath) as? AXDayEntrySummaryTableViewCell)
+        XCTAssertNotEqual(summary.grossTimeLabel.text, "-")
+        let now = try XCTUnwrap(open.checkInTime as Date?).addingTimeInterval(3600)
+        details.updateClock(summary, entry: open, now: now)
+        XCTAssertEqual(summary.grossTimeLabel.text, NSNumber(value: 1).displayTime)
+        XCTAssertEqual(summary.netTimeLabel.text, NSNumber(value: 1).displayTime)
+        let income = try XCTUnwrap(NumberFormatter.reportFormatter(cached: true).string(from: open.income(withMinutesWorked: 60)))
+        XCTAssertEqual(summary.salaryLabel.text, income + " " + SettingsManager().currencyIso)
+        try press(2)
+        XCTAssertTrue(details.dayEntry === first)
+        XCTAssertEqual(details.toolbarItems?[2].isEnabled, false)
+        let closed = try XCTUnwrap(details.tableView.cellForRow(at: summaryPath) as? AXDayEntrySummaryTableViewCell)
+        XCTAssertEqual(closed.netTimeLabel.text, first.netHoursDisplayValue)
+        first.comment = "Changed in editor"
+        XCTAssertTrue(store.savePendingChanges())
+        details.tableView.layoutIfNeeded()
+        let notes = try XCTUnwrap(details.tableView.cellForRow(at: IndexPath(row: 1, section: 0)) as? AXStandardTableViewCell)
+        XCTAssertEqual(notes.customDetailTextLabel.text, first.comment)
+        details.beginAppearanceTransition(false, animated: false)
+        details.endAppearanceTransition()
+        XCTAssertTrue(navigation.isToolbarHidden)
+    }
+
+    @MainActor
+    func testDayListSwipeDeletesOnlySelectedEntry() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let first = try XCTUnwrap(BackupCodec(context: context).decode(entry(), entity: "DayEntry") as? DayEntry)
+        let other = DayEntry(context: context)
+        other.configure(withStart: Date().addingTimeInterval(-3600))
+        other.project = first.project
+        other.hourlyWage = 100
+        context.processPendingChanges()
+        XCTAssertTrue(store.savePendingChanges())
+        let otherID = other.objectID
+        let list = AXDayEntriesListViewController()
+        list.store = store
+        list.date = try XCTUnwrap(first.checkInTime as Date?)
+        list.entries = [first, other]
+        list.view.frame = CGRect(x: 0, y: 0, width: 390, height: 760)
+        list.view.layoutIfNeeded()
+        let table = try XCTUnwrap(list.view.subviews.compactMap { $0 as? UITableView }.first)
+        let path = IndexPath(row: 0, section: 1)
+        let configuration = try XCTUnwrap(list.tableView(table, trailingSwipeActionsConfigurationForRowAt: path))
+        let action = try XCTUnwrap(configuration.actions.first)
+        var deleted = false
+        action.handler(action, table) { deleted = $0 }
+        XCTAssertTrue(deleted)
+        XCTAssertEqual(table.numberOfRows(inSection: 1), 1)
+        XCTAssertEqual(list.entries?.first?.objectID, otherID)
+        XCTAssertEqual(try context.count(for: NSFetchRequest<Pause>(entityName: "Pause")), 0)
+        XCTAssertEqual(try context.count(for: NSFetchRequest<DayEntry>(entityName: "DayEntry")), 1)
+        list.tableView(table, commit: .delete, forRowAt: path)
+        XCTAssertEqual(table.numberOfSections, 1)
+        XCTAssertEqual(try context.count(for: NSFetchRequest<DayEntry>(entityName: "DayEntry")), 0)
+        XCTAssertFalse(context.hasChanges)
+        let vacation = DayType(context: context)
+        vacation.vacation = true
+        list.dayType = vacation
+        list.refresh()
+        table.layoutIfNeeded()
+        let header = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 0, section: 0)) as? AXSummaryRegularTableViewCell)
+        XCTAssertEqual(header.customTextLabel.text, vacation.title)
+        XCTAssertEqual(header.customImageView.image, vacation.image)
+    }
+
+    @MainActor
+    func testEntryDetailsCopyPresentation() throws {
+        final class Presenter: UIViewController {
+            var destination: UIViewController?
+            override func present(_ viewControllerToPresent: UIViewController, animated: Bool,
+                                  completion: (() -> Void)? = nil) {
+                destination = viewControllerToPresent
+                viewControllerToPresent.loadViewIfNeeded()
+                (viewControllerToPresent as? UINavigationController)?.topViewController?.loadViewIfNeeded()
+                completion?()
+            }
+        }
+        let context = try makeContext()
+        let item = try XCTUnwrap(BackupCodec(context: context).decode(entry(), entity: "DayEntry") as? DayEntry)
+        let presenter = Presenter()
+        AXDayEntryDetailsTableViewController.presentCopy(for: item, from: presenter)
+        let navigation = try XCTUnwrap(presenter.destination as? UINavigationController)
+        XCTAssertEqual(navigation.modalPresentationStyle, .formSheet)
+        let copy = try XCTUnwrap(navigation.topViewController as? AXCpyViewController)
+        XCTAssertTrue(copy.currentDayEntry === item)
+        XCTAssertEqual(copy.datePicker.date, item.checkInTime?.addingDays(1))
+        item.checkOutTime = nil
+        AXDayEntryDetailsTableViewController.presentCopy(for: item, from: presenter)
+        let warning = try XCTUnwrap(presenter.destination as? UIAlertController)
+        XCTAssertEqual(warning.message, "You cannot copy an incomplete entry.".localized)
+    }
+
+    @MainActor
+    func testCopyAndProjectViews() throws {
+        let context = try makeContext()
+        let item = try XCTUnwrap(BackupCodec(context: context).decode(entry(), entity: "DayEntry") as? DayEntry)
+        let parent = try XCTUnwrap(item.project)
+        let child = Project(context: context)
+        child.name = "Alpha"
+        child.parent = parent
+        let request = NSFetchRequest<Project>(entityName: "Project")
+        request.predicate = NSPredicate(format: "parent == nil")
+        request.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
+        let results = NSFetchedResultsController(fetchRequest: request, managedObjectContext: context,
+                                                 sectionNameKeyPath: nil, cacheName: nil)
+        try results.performFetch()
+        let spy = ProjectSelectionSpy(child)
+        let controller = AXProjectCheckinSettingsViewController()
+        controller.projectSelectionDelegate = spy
+        controller.childContext = context
+        controller.setValue(results, forKey: "fetchedResultsController")
+        let frame = CGRect(x: 0, y: 0, width: 390, height: 760)
+        controller.view.frame = frame
+        controller.view.layoutIfNeeded()
+        let table = try XCTUnwrap(controller.value(forKey: "tableView") as? UITableView)
+        table.reloadData()
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.numberOfRows(inSection: 1), 2)
+        let path = IndexPath(row: 0, section: 1)
+        table.delegate?.tableView?(table, didSelectRowAt: path)
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.numberOfRows(inSection: 1), 1)
+        let row = try XCTUnwrap(table.cellForRow(at: path) as? ColorSimpleProjectListTableViewCell)
+        let button = try XCTUnwrap(row.getExpandButton())
+        button.sendActions(for: .touchUpInside)
+        XCTAssertEqual(table.numberOfRows(inSection: 1), 2)
+        XCTAssertTrue(controller.getSelectedProject() === child)
+        let scene = UIStoryboard(name: "MainStoryboard", bundle: nil).instantiateViewController(withIdentifier: "CopyNavigationController")
+        let copy = try XCTUnwrap((scene as? UINavigationController)?.topViewController as? AXCpyViewController)
+        copy.currentDayEntry = item
+        copy.view.frame = frame
+        copy.datePicker.date = try XCTUnwrap(item.checkInTime?.addingDays(1))
+        copy.view.layoutIfNeeded()
+        XCTAssertEqual(copy.datePicker.datePickerMode, .date)
+        XCTAssertNotNil(copy.datePicker.maximumDate)
+    }
+
+    @MainActor
+    func testCopyPreservesDurationAndPausesAcrossDaylightSaving() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let source = try XCTUnwrap(BackupCodec(context: context).decode(entry(), entity: "DayEntry") as? DayEntry)
+        context.processPendingChanges()
+        XCTAssertTrue(store.savePendingChanges())
+        let sourceID = source.objectID
+        let projectID = source.project?.objectID
+        let originalStart = try XCTUnwrap(source.checkInTime as Date?)
+        let target = try XCTUnwrap(source.checkInTime?.addingDays(2))
+        let controller = AXCpyViewController()
+        controller.store = store
+        controller.currentDayEntry = source
+        let (draft, copy) = try controller.prepareCopy(on: target)
+        XCTAssertTrue(copy.managedObjectContext === draft)
+        XCTAssertTrue(draft.parent === context)
+        XCTAssertFalse(context.hasChanges)
+        XCTAssertEqual(copy.project?.objectID, projectID)
+        XCTAssertEqual(copy.comment, source.comment)
+        XCTAssertEqual(copy.hourlyWage, source.hourlyWage)
+        XCTAssertEqual(copy.checkInTimeZone, source.checkInTimeZone)
+        XCTAssertEqual(copy.checkOutTimeZone, source.checkOutTimeZone)
+        let start = try XCTUnwrap(copy.checkInTime as Date?)
+        XCTAssertEqual(start, originalStart.updateDayMonthYearComponent(withDate: target))
+        XCTAssertEqual(copy.checkOutTime?.timeIntervalSince(start), source.checkOutTime?.timeIntervalSince(originalStart))
+        let originalPause = try XCTUnwrap(source.sortedPauses.first)
+        let newPause = try XCTUnwrap(copy.sortedPauses.first)
+        XCTAssertNotEqual(newPause.objectID, originalPause.objectID)
+        XCTAssertEqual(newPause.startTime?.timeIntervalSince(start), originalPause.startTime?.timeIntervalSince(originalStart))
+        XCTAssertEqual(newPause.minutesPaused(), originalPause.minutesPaused())
+        XCTAssertEqual(newPause.startTimeZone, originalPause.startTimeZone)
+        XCTAssertEqual(newPause.endTimeZone, originalPause.endTimeZone)
+        XCTAssertTrue(AXUtility.acceptDraft(draft, store: store, from: controller, afterSave: nil))
+        context.reset()
+        let saved = try XCTUnwrap(store.nextDayEntry(withCheckinEqualGreater: start))
+        XCTAssertNotEqual(saved.objectID, sourceID)
+        XCTAssertEqual(saved.checkInTime as Date?, start)
+        XCTAssertEqual(saved.sortedPauses.count, 1)
+        XCTAssertEqual(saved.project?.objectID, projectID)
+        let original = try XCTUnwrap(try context.existingObject(with: sourceID) as? DayEntry)
+        XCTAssertEqual(original.checkInTime as Date?, originalStart)
+        XCTAssertEqual(original.sortedPauses.count, 1)
+        controller.currentDayEntry = original
+        XCTAssertThrowsError(try controller.prepareCopy(on: target)) { error in
+            XCTAssertEqual(error as? AXCpyViewController.CopyFailure, .overlap)
+        }
+        XCTAssertEqual(try context.count(for: NSFetchRequest<DayEntry>(entityName: "DayEntry")), 2)
+    }
+
+    @MainActor
+    func testCopyRejectsOpenHiddenAndFutureConflicts() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let source = try XCTUnwrap(BackupCodec(context: context).decode(entry(), entity: "DayEntry") as? DayEntry)
+        let target = try XCTUnwrap(source.checkInTime?.addingDays(3))
+        let blocked = DayEntry(context: context)
+        blocked.project = source.project
+        blocked.project?.filterActive = false
+        blocked.hourlyWage = 80
+        blocked.configure(withStart: target.addingTimeInterval(-3600))
+        context.processPendingChanges()
+        XCTAssertTrue(store.savePendingChanges())
+        let controller = AXCpyViewController()
+        controller.store = store
+        controller.currentDayEntry = source
+        XCTAssertThrowsError(try controller.prepareCopy(on: target)) { error in
+            XCTAssertEqual(error as? AXCpyViewController.CopyFailure, .overlap)
+        }
+        XCTAssertThrowsError(try controller.prepareCopy(on: target, now: target)) { error in
+            XCTAssertEqual(error as? AXCpyViewController.CopyFailure, .future)
+        }
+        controller.currentDayEntry = blocked
+        XCTAssertThrowsError(try controller.prepareCopy(on: target)) { error in
+            XCTAssertEqual(error as? AXCpyViewController.CopyFailure, .incomplete)
+        }
+        XCTAssertFalse(context.hasChanges)
+        XCTAssertEqual(try context.count(for: NSFetchRequest<DayEntry>(entityName: "DayEntry")), 2)
+        XCTAssertEqual(try context.count(for: NSFetchRequest<Pause>(entityName: "Pause")), 1)
+    }
+
+    @MainActor
+    func testLiveCounterPagesAndProjectButton() throws {
+        let board = UIStoryboard(name: "MainStoryboard", bundle: nil)
+        let live = try XCTUnwrap(board.instantiateViewController(withIdentifier: "AXMainViewController") as? AXMainViewController)
+        let dismiss = try showTestController(live)
+        defer { dismiss() }
+        live.view.layoutIfNeeded()
+        let pages = try XCTUnwrap(live.value(forKey: "pageControl") as? UIPageControl)
+        let scroll = try XCTUnwrap(live.value(forKey: "scrollView") as? UIScrollView)
+        XCTAssertEqual(pages.numberOfPages, 4)
+        XCTAssertGreaterThan(scroll.bounds.width, 0)
+        XCTAssertEqual(scroll.contentSize.width, scroll.bounds.width * 4, accuracy: 0.1)
+        scroll.contentOffset.x = scroll.bounds.width * 2
+        live.scrollViewDidScroll(scroll)
+        XCTAssertEqual(pages.currentPage, 2)
+        XCTAssertEqual(live.view.subviews.filter { $0 is AXRoundButton }.count, 4)
+        XCTAssertTrue(live.canBecomeFirstResponder)
+    }
+
+    @MainActor
+    func testReportSegmentsAndPeriodNavigation() throws {
+        let board = UIStoryboard(name: "MainStoryboard", bundle: nil)
+        let report = try XCTUnwrap(board.instantiateViewController(withIdentifier: "AXSummaryCalendarViewController") as? AXSummaryCalendarViewController)
+        let calendar = Calendar.defaultCalendar(isStatic: true)
+        let date = try XCTUnwrap(calendar.date(from: DateComponents(year: 2024, month: 12, day: 30)))
+        report.selectedDateViewModel = SelectedDateViewModel(date: date)
+        let dismiss = try showTestController(report)
+        defer { dismiss() }
+        let control = try XCTUnwrap(report.value(forKey: "calendarSegmentedControl") as? UISegmentedControl)
+        func select(_ index: Int) {
+            control.selectedSegmentIndex = index
+            control.sendActions(for: .valueChanged)
+        }
+        let enabled = UIView.areAnimationsEnabled
+        UIView.setAnimationsEnabled(false)
+        defer { UIView.setAnimationsEnabled(enabled) }
+        select(0)
+        report.navigateForward(true)
+        XCTAssertEqual(report.selectedDateViewModel.currentlySelectedDate, calendar.date(byAdding: .day, value: 7, to: date))
+        report.navigateForward(false)
+        select(1)
+        report.navigateForward(true)
+        let january = report.selectedDateViewModel.currentlySelectedDate
+        XCTAssertEqual(calendar.component(.month, from: january), 1)
+        XCTAssertEqual(calendar.component(.day, from: january), 1)
+        select(2)
+        report.navigateForward(false)
+        XCTAssertEqual(calendar.component(.year, from: report.selectedDateViewModel.currentlySelectedDate), 2024)
+        select(3)
+        XCTAssertTrue(report.children.contains { $0 is AXProjectsSummaryViewController })
+        select(0)
+        XCTAssertFalse(report.children.contains { $0 is AXProjectsSummaryViewController })
+        XCTAssertNotNil(report.calculationResult)
     }
 
     @MainActor
