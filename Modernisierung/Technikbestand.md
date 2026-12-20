@@ -214,3 +214,19 @@ Jeder Export verwendet einen eigenen temporären Ordner. Der Teilen-Dialog räum
 Mail verwendet die Empfängeradresse aus den Einstellungen, Betreff, Signatur und den CSV-Anhang. Nachrichten wird nur bei verfügbarer Text- und Anhangsfunktion angeboten. Die Farbe der Navigationsleiste wird direkt am Nachrichtenfenster gesetzt. Abbruch und Fehler gelten als nicht abgeschlossen, das Speichern eines Mailentwurfs als abgeschlossene Aktion.
 
 Die Vergleichsläufe im Simulator ergaben für Woche, Monat, Jahr und Projekte dieselben CSV-Daten und Betreffzeilen. Beim Wochenbericht wurden die ursprünglichen Bytes vor dem gescheiterten Schreibvorgang verglichen. Die Aktivitätstitel und die beiden PNG-Symbole blieben gleich. Die Systemdialoge und der tatsächliche Versand müssen noch auf einem konfigurierten iPhone geprüft werden.
+
+## Zeiterfassung in Swift 6
+
+AXAttendanceRecorder läuft auf dem MainActor. Die vier Objective-C-Selektoren bleiben für die Watch-Aufrufe im AppDelegate verfügbar. Kurze Einträge werden im zugehörigen Bearbeitungskontext gelöscht. Das Datenmodell bleibt unverändert.
+
+Der Simulatorvergleich mit dem Objective-C-Code aus Build 172 ergab bei 37 Fällen identische Ausgaben. Geprüft wurden Projekt und Kommentar, Minutenwechsel, Pausengrenzen und Überschneidungen sowie Wochentage mit einer Pausenausnahme und beiden Berliner Zeitumstellungstagen. Zwei dauerhafte Tests sichern die Minutengrenze, den geerbten Kommentar und die bisherige Pausenregel ab.
+
+Beginnt eine manuelle Pause vor der Standardpause und endet innerhalb der Standardpause, können beide zählen. Beginnt sie innerhalb der Standardpause oder genau an deren Ende, entfällt die automatische Pause. Eine Änderung dieser Regel würde die berechnete Arbeitszeit verändern und sollte separat entschieden werden.
+
+## App-Start und Watch-Kommunikation in Swift 6
+
+Der Swift-Einstieg über @main ersetzt main.m. AXAppDelegate startet Core Data, Einstellungen, StoreKit und die Watch-Anbindung. AXTimesSceneDelegate öffnet das Hauptfenster oder bei fehlendem Datenzugriff die Fehleransicht. Die Szene übernimmt Dateiaufrufe beim Start und im laufenden Betrieb. Beim Verlassen speichert die App ausstehende Änderungen und beim Aktivieren wiederholt sie fehlgeschlagene Speicherversuche.
+
+Watch-Befehle werden auf dem MainActor verarbeitet. Bei Änderungen stößt die App das Speichern direkt an. Der gemeinsame App-Container und die Watch nutzen dieselben elf Statusfelder. Unbeteiligte Einstellungen werden nicht an die Watch übertragen. Für fünf Beispielzustände stimmten die sortierten Antwortfelder mit der bisherigen Objective-C-Implementierung überein.
+
+Die Simulatorprüfung umfasste Kaltstart, Rückkehr aus den Einstellungen, Neustart, Initialisierung des Basisprojekts, Fehleransicht, Hintergrundanfragen sowie Check-in, Pausen und Check-out mit erneuter Datenbankabfrage. Alle 140 Tests und beide iOS-Release-Builds waren erfolgreich. Die Prüfung mit einer gekoppelten Apple Watch steht aus.

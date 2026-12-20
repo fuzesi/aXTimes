@@ -7,12 +7,10 @@
 @class Project;
 #import "AXDataStore.h"
 #import "AXCalculation.h"
-#import "AXAppDelegate.h"
 #import "AXProjectCheckinSettingsViewController.h"
 
 #import "AXDefaultCommentViewController.h"
 
-#import "AXAttendanceRecorder.h"
 
 #import "AXWorkingWeekTableViewController.h"
 

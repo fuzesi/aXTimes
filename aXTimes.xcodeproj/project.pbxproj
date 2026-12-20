@@ -78,8 +78,7 @@
 		DA3EF5AA172C291E0063861E /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DA3EF5A9172C291E0063861E /* UIKit.framework */; };
 		DA3EF5AC172C291E0063861E /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DA3EF5AB172C291E0063861E /* Foundation.framework */; };
 		DA3EF5AE172C291E0063861E /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DA3EF5AD172C291E0063861E /* CoreGraphics.framework */; };
-		DA3EF5B6172C291E0063861E /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = DA3EF5B5172C291E0063861E /* main.m */; };
-		DA3EF5BA172C291E0063861E /* AXAppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = DA3EF5B9172C291E0063861E /* AXAppDelegate.m */; };
+		DA3EF5BA172C291E0063861E /* AXAppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA3EF5B9172C291E0063861E /* AXAppDelegate.swift */; };
 		DA3EF603172C48A90063861E /* CoreData.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DA3EF602172C48A90063861E /* CoreData.framework */; };
 		DA4C8A2A174BD528006F6A11 /* AXUtility.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA4C8A29174BD528006F6A11 /* AXUtility.swift */; };
 		DA4D7EE71D797C0300D687EE /* DayTypesSummaryTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA4D7EE51D797C0300D687EE /* DayTypesSummaryTableViewCell.swift */; };
@@ -96,7 +95,7 @@
 		DA5204651B9E2A6E00E41586 /* AXStandardTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5204641B9E2A6E00E41586 /* AXStandardTableViewCell.xib */; };
 		DA5204671B9E330300E41586 /* AXPauseTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5204661B9E330300E41586 /* AXPauseTableViewCell.xib */; };
 		DA5204681B9F0A4700E41586 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = DA226807175A20B40019FBA2 /* Localizable.strings */; };
-		DA527F7E1BC5979C002BB1F6 /* AXAttendanceRecorder.m in Sources */ = {isa = PBXBuildFile; fileRef = DA527F7D1BC5979C002BB1F6 /* AXAttendanceRecorder.m */; };
+		DA527F7E1BC5979C002BB1F6 /* AXAttendanceRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA527F7D1BC5979C002BB1F6 /* AXAttendanceRecorder.swift */; };
 		DA5398821EA19CFC00FA435C /* UnitTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA5398811EA19CFC00FA435C /* UnitTest.swift */; };
 		DA53988A1EA20FEC00FA435C /* Constants.swift in Sources */ = {isa = PBXBuildFile; fileRef = DABAF9531DCA4AD20093E999 /* Constants.swift */; };
 		DA53988B1EA251A400FA435C /* NumberFormatter+Helper.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA802C001E3912F3007FC5A7 /* NumberFormatter+Helper.swift */; };
@@ -445,10 +444,8 @@
 		DA3EF5AB172C291E0063861E /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 		DA3EF5AD172C291E0063861E /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
 		DA3EF5B1172C291E0063861E /* aXTimes-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "aXTimes-Info.plist"; sourceTree = "<group>"; };
-		DA3EF5B5172C291E0063861E /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
 		DA3EF5B7172C291E0063861E /* aXTimes-Prefix.pch */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "aXTimes-Prefix.pch"; sourceTree = "<group>"; };
-		DA3EF5B8172C291E0063861E /* AXAppDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AXAppDelegate.h; sourceTree = "<group>"; };
-		DA3EF5B9172C291E0063861E /* AXAppDelegate.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AXAppDelegate.m; sourceTree = "<group>"; };
+		DA3EF5B9172C291E0063861E /* AXAppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AXAppDelegate.swift; sourceTree = "<group>"; };
 		DA3EF5D8172C291E0063861E /* SenTestingKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SenTestingKit.framework; path = Library/Frameworks/SenTestingKit.framework; sourceTree = DEVELOPER_DIR; };
 		DA3EF602172C48A90063861E /* CoreData.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreData.framework; path = System/Library/Frameworks/CoreData.framework; sourceTree = SDKROOT; };
 		DA3FC3C119D242040090CD25 /* AXTodayWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = AXTodayWidget.entitlements; sourceTree = "<group>"; };
@@ -471,8 +468,7 @@
 		DA50CF7E1BC56B2700CFE7D9 /* AXEditSubProjectTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AXEditSubProjectTableViewController.swift; path = ../ViewControllers/AXEditSubProjectTableViewController.swift; sourceTree = "<group>"; };
 		DA5204641B9E2A6E00E41586 /* AXStandardTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; name = AXStandardTableViewCell.xib; path = ../Cells/AXStandardTableViewCell.xib; sourceTree = "<group>"; };
 		DA5204661B9E330300E41586 /* AXPauseTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; name = AXPauseTableViewCell.xib; path = ../Cells/AXPauseTableViewCell.xib; sourceTree = "<group>"; };
-		DA527F7C1BC5979C002BB1F6 /* AXAttendanceRecorder.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AXAttendanceRecorder.h; sourceTree = "<group>"; };
-		DA527F7D1BC5979C002BB1F6 /* AXAttendanceRecorder.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = AXAttendanceRecorder.m; sourceTree = "<group>"; };
+		DA527F7D1BC5979C002BB1F6 /* AXAttendanceRecorder.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXAttendanceRecorder.swift; sourceTree = "<group>"; };
 		DA53987F1EA19CFC00FA435C /* Unit Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Unit Tests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		DA5398811EA19CFC00FA435C /* UnitTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnitTest.swift; sourceTree = "<group>"; };
 		DA5398831EA19CFC00FA435C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -960,8 +956,7 @@
 				DA6326401CFD90A6006A66CD /* JTCalendar */,
 				DA7B5B7A1809839D003B4CC7 /* AXLocalizedStrings.h */,
 				DA3B962A174FEF6500A1CAD9 /* AXConstants.h */,
-				DA3EF5B8172C291E0063861E /* AXAppDelegate.h */,
-				DA3EF5B9172C291E0063861E /* AXAppDelegate.m */,
+				DA3EF5B9172C291E0063861E /* AXAppDelegate.swift */,
 				DAD2CC071F361D5B00C4A3BC /* AXAppDelegate+Extension.swift */,
 				DAF7E8D01E5B70C20025DB6C /* DataSharingController.swift */,
 				DA9A60931F89F8FA00B10EE8 /* DataSharingProcess.swift */,
@@ -973,8 +968,7 @@
 				DA0643B91842DD0700AA476B /* Activities */,
 				DA8D34531D772CCF00D4D6B0 /* Calculation Results */,
 				DAFA8FB01E37AF0D0001168F /* Export */,
-				DA527F7C1BC5979C002BB1F6 /* AXAttendanceRecorder.h */,
-				DA527F7D1BC5979C002BB1F6 /* AXAttendanceRecorder.m */,
+				DA527F7D1BC5979C002BB1F6 /* AXAttendanceRecorder.swift */,
 				DA4C8A29174BD528006F6A11 /* AXUtility.swift */,
 				DA70E54D1752BDAC006AD2E5 /* AXCalculation.h */,
 				DA20F4781DD2B5E100E9E1C8 /* AXCalculation+Swift.swift */,
@@ -994,7 +988,6 @@
 			children = (
 				DA3B95F8174E8A8700A1CAD9 /* InfoPlist.strings */,
 				DA3EF5B1172C291E0063861E /* aXTimes-Info.plist */,
-				DA3EF5B5172C291E0063861E /* main.m */,
 				DA8D34541D7969E600D4D6B0 /* aXTimes-Bridging-Header.h */,
 				DA3EF5B7172C291E0063861E /* aXTimes-Prefix.pch */,
 			);
@@ -1879,7 +1872,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				DA5B11EB1B52AE8E00F1949C /* AXSummaryAllTableViewCell.swift in Sources */,
-				DA3EF5B6172C291E0063861E /* main.m in Sources */,
 				DA9DB0FA1E9FB0290042E831 /* DayEntry+CoreDataClass.swift in Sources */,
 				DA20F46F1DD277AB00E9E1C8 /* Project+Helper.swift in Sources */,
 				DA6F83311CDA0A37005CC2C7 /* AXSwitchTableViewCell.swift in Sources */,
@@ -1889,7 +1881,7 @@
 				DADA629F1DD39BE600454721 /* NSDecimalNumber+Helper.swift in Sources */,
 				DA9B70E81EA009DC0079EB89 /* Pause+CoreDataClass.swift in Sources */,
 				DA4F57BE1E81E93E00DD7B92 /* Dictionary+Helper.swift in Sources */,
-				DA3EF5BA172C291E0063861E /* AXAppDelegate.m in Sources */,
+				DA3EF5BA172C291E0063861E /* AXAppDelegate.swift in Sources */,
 				DA20F46D1DD2713400E9E1C8 /* Calendar+Helper.swift in Sources */,
 				DADFC2F117495DF700242F90 /* AXPauseViewController.swift in Sources */,
 				DA1EA61B1EB27F1700BFC3C9 /* DataManagementTableViewController.swift in Sources */,
@@ -2008,7 +2000,7 @@
 				DA7FE1C31A7E644D00171110 /* AXDefaultPauseTableViewController.swift in Sources */,
 				DA9B70ED1EA00B440079EB89 /* Pause+DisplayeValues.swift in Sources */,
 				DAD2CC191F470C0000C4A3BC /* LanguageTableViewController.swift in Sources */,
-				DA527F7E1BC5979C002BB1F6 /* AXAttendanceRecorder.m in Sources */,
+				DA527F7E1BC5979C002BB1F6 /* AXAttendanceRecorder.swift in Sources */,
 				DA63260F1CFC4FC7006A66CD /* AXProjectCheckinSettingsViewController.swift in Sources */,
 				DA25138F1800E666008A0DF2 /* AXSuperCalendarViewController.swift in Sources */,
 				DA984D041DCB8DD500600A6D /* Project+DisplayValues.swift in Sources */,

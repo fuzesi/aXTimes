@@ -1452,6 +1452,8 @@ final class UnitTest: XCTestCase {
         note.initialString = "Projektplanung\nNächste Schritte"
         note.delegate = recorder
         note.view.frame = frame
+        note.beginAppearanceTransition(true, animated: false)
+        note.endAppearanceTransition()
         let text = try XCTUnwrap(note.view.subviews.compactMap { $0 as? UITextView }.first)
         XCTAssertEqual(note.title, note.controllerTitle)
         XCTAssertEqual(text.text, note.initialString)
@@ -1461,12 +1463,15 @@ final class UnitTest: XCTestCase {
         XCTAssertEqual(text.text, "")
         XCTAssertEqual(recorder.comments, [""])
         text.text = "  Neu 👋\nZeile 2 "
-        note.viewWillDisappear(false)
+        note.beginAppearanceTransition(false, animated: false)
+        note.endAppearanceTransition()
         XCTAssertEqual(recorder.comments, ["", text.text])
 
         let week = AXWorkingWeekTableViewController()
         week.delegate = recorder
         week.view.frame = frame
+        week.beginAppearanceTransition(true, animated: false)
+        week.endAppearanceTransition()
         let table = try XCTUnwrap(week.tableView)
         table.reloadData()
         table.layoutIfNeeded()
@@ -1489,7 +1494,8 @@ final class UnitTest: XCTestCase {
             XCTAssertEqual(table.cellForRow(at: path)?.accessoryType, expected[row].boolValue ? .checkmark : UITableViewCell.AccessoryType.none)
         }
         XCTAssertTrue(recorder.weeks.isEmpty)
-        week.viewWillDisappear(false)
+        week.beginAppearanceTransition(false, animated: false)
+        week.endAppearanceTransition()
         XCTAssertEqual(recorder.weeks, [expected])
         XCTAssertEqual(SettingsManager().workingWeek, original)
     }
@@ -1603,7 +1609,8 @@ final class UnitTest: XCTestCase {
         }
         XCTAssertFalse(settings.isExportWage)
         XCTAssertTrue(settings.isExportTimeZone)
-        export.viewWillAppear(false)
+        export.beginAppearanceTransition(true, animated: false)
+        export.endAppearanceTransition()
         table.layoutIfNeeded()
         XCTAssertEqual((try cell(3) as? AXSwitchTableViewCell)?.switchControl.isOn, false)
         XCTAssertEqual((try cell(4) as? AXSwitchTableViewCell)?.switchControl.isOn, true)
@@ -3846,6 +3853,131 @@ final class UnitTest: XCTestCase {
     }
 
     @MainActor
+    func testAppLaunchAndSceneLifecycle() throws {
+        let delegate = try XCTUnwrap(UIApplication.shared.delegate as? AXAppDelegate)
+        XCTAssertTrue(delegate.dataReady)
+        XCTAssertTrue(WatchCommunication.shared.appDelegate === delegate)
+        let window = try XCTUnwrap(delegate.window)
+        let scene = try XCTUnwrap(window.windowScene)
+        let owner = try XCTUnwrap(scene.delegate as? AXTimesSceneDelegate)
+        XCTAssertTrue(owner.window === window)
+        let root = try XCTUnwrap(window.rootViewController as? AXRootViewController)
+        owner.sceneWillResignActive(scene)
+        owner.sceneDidBecomeActive(scene)
+        XCTAssertTrue(window.rootViewController === root)
+        XCTAssertFalse(delegate.open(URL(fileURLWithPath: "/unused"), source: "com.aximilate.other"))
+    }
+
+    @MainActor
+    func testUnavailableStoreShowsRecoveryAndRejectsImport() throws {
+        let delegate = AXAppDelegate()
+        XCTAssertFalse(delegate.open(URL(fileURLWithPath: "/unused.json"), source: nil))
+        let recovery = AXTimesSceneDelegate.recoveryController()
+        let label = try XCTUnwrap(recovery.view.subviews.compactMap { $0 as? UILabel }.first)
+        XCTAssertEqual(label.text, "database_open_failed".localized)
+        XCTAssertTrue(label.adjustsFontForContentSizeCategory)
+    }
+
+    @MainActor
+    func testBasicProjectIsCreatedOnlyOnce() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        XCTAssertTrue(AXAppDelegate.setupBasicProject(in: store))
+        let first = try XCTUnwrap(store.getBasicProject())
+        let id = first.objectID
+        XCTAssertFalse(id.isTemporaryID)
+        XCTAssertEqual(first.timeUnit, 1)
+        XCTAssertEqual(first.roundingBehaviour, 0)
+        XCTAssertEqual(first.colourAsHex, "#359BA5")
+        XCTAssertEqual(first.defaultProject, true)
+        first.defaultComment = "Preserve"
+        XCTAssertTrue(store.savePendingChanges())
+        context.reset()
+        XCTAssertTrue(AXAppDelegate.setupBasicProject(in: store))
+        let projects = try context.fetch(Project.fetchRequest())
+        XCTAssertEqual(projects.map(\.objectID), [id])
+        XCTAssertEqual(projects.first?.defaultComment, "Preserve")
+    }
+
+    @MainActor
+    func testWatchCommandsPreserveStateAndPersist() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        XCTAssertTrue(AXAppDelegate.setupBasicProject(in: store))
+        let delegate = AXAppDelegate()
+        let keys = [SettingConstants.projectsNoProject, SettingConstants.defaultPause]
+        let previous = keys.map { UserDefaults.standard.object(forKey: $0) }
+        defer {
+            for (key, value) in zip(keys, previous) { UserDefaults.standard.set(value, forKey: key) }
+        }
+        let settings = SettingsManager()
+        settings.isCheckinSettingNoProject = true
+        settings.isDefaultPause = false
+        let start = Date(timeIntervalSince1970: 1_700_000_040)
+        func send(_ action: String, _ minute: Int, changed: Bool) -> [String: Any] {
+            let time = start.addingTimeInterval(Double(minute * 60))
+            let result = delegate.processWatchAction(action, at: time, in: store)
+            XCTAssertEqual(result.changed, changed, action)
+            if result.changed { XCTAssertTrue(store.savePendingChanges()) }
+            return result.payload
+        }
+        XCTAssertTrue(send("load", 0, changed: false).isEmpty)
+        XCTAssertTrue(send("pauseIn", 0, changed: false).isEmpty)
+        XCTAssertEqual(send("checkIn", 0, changed: true)["checkInTime"] as? Date, start)
+        _ = send("checkIn", 1, changed: false)
+        _ = send("pauseOut", 2, changed: false)
+        let paused = send("pauseIn", 60, changed: true)
+        XCTAssertEqual(paused["startTime"] as? Date, start.addingTimeInterval(3600))
+        XCTAssertNil(paused["secondsPaused"])
+        _ = send("pauseIn", 61, changed: false)
+        _ = send("checkOut", 62, changed: false)
+        let resumed = send("pauseOut", 90, changed: true)
+        XCTAssertNil(resumed["startTime"])
+        XCTAssertEqual(resumed["secondsPaused"] as? NSNumber, 1800)
+        let finished = send("checkOut", 480, changed: true)
+        XCTAssertEqual(finished["checkoutTimeString"] as? String, "07:30:00")
+        _ = send("checkOut", 481, changed: false)
+        context.reset()
+        let loaded = send("load", 482, changed: false)
+        XCTAssertEqual(loaded as NSDictionary, finished as NSDictionary)
+        XCTAssertEqual(send("unknown", 483, changed: false) as NSDictionary, loaded as NSDictionary)
+        XCTAssertEqual(try context.count(for: DayEntry.fetchRequest()), 1)
+        XCTAssertEqual(try context.count(for: Pause.fetchRequest()), 1)
+    }
+
+    @MainActor
+    func testSharedStateClearsStaleFieldsOnly() throws {
+        let suite = "test.watch." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set("keep", forKey: "unrelated")
+        AXAppDelegate.write(["startTime": Date(), "comment": "draft"], to: defaults)
+        XCTAssertEqual(defaults.string(forKey: "comment"), "draft")
+        AXAppDelegate.write(["secondsPaused": 60], to: defaults)
+        XCTAssertNil(defaults.object(forKey: "startTime"))
+        XCTAssertNil(defaults.object(forKey: "comment"))
+        XCTAssertEqual(defaults.integer(forKey: "secondsPaused"), 60)
+        AXAppDelegate.write([:], to: defaults)
+        XCTAssertNil(defaults.object(forKey: "secondsPaused"))
+        XCTAssertEqual(defaults.string(forKey: "unrelated"), "keep")
+    }
+
+    @MainActor
+    func testWatchLoadFromBackgroundRepliesOnMainThread() async throws {
+        let delegate = try XCTUnwrap(UIApplication.shared.delegate as? AXAppDelegate)
+        let reply = expectation(description: "Watch reply")
+        reply.assertForOverFulfill = true
+        DispatchQueue.global().async {
+            delegate.didReceiveMessage(["action": "load"]) { payload in
+                XCTAssertTrue(Thread.isMainThread)
+                XCTAssertTrue(PropertyListSerialization.propertyList(payload, isValidFor: .binary))
+                reply.fulfill()
+            }
+        }
+        await fulfillment(of: [reply], timeout: 3)
+    }
+
+    @MainActor
     func testSettingsSelectors() throws {
         final class Selection: NSObject, AXTimeUnitSettingsTableViewControllerDelegate,
                                AXRoundingSettingsTableViewControllerDelegate {
@@ -4465,6 +4597,74 @@ final class UnitTest: XCTestCase {
         XCTAssertEqual(day.netMinutes(fromGrossMinutes: 61).doubleValue, 75, accuracy: 0.001)
     }
 
+    @MainActor
+    func testAttendanceUsesMinuteBoundariesAndParentComment() throws {
+        let context = try makeContext()
+        let parent = Project(context: context)
+        parent.defaultComment = "Parent"
+        let child = Project(context: context)
+        child.parent = parent
+        child.defaultComment = "Child"
+        let minute = Date(timeIntervalSince1970: 1_700_000_040)
+        let start = minute.addingTimeInterval(31)
+        for seconds in [28, 29, 30, 60] {
+            let item = DayEntry(context: context)
+            AXAttendanceRecorder.performCheckIn(for: item, withTime: start, with: child)
+            XCTAssertTrue(item.project === child)
+            XCTAssertEqual(item.comment, "Parent")
+            XCTAssertEqual(item.checkInTimeZone, NSTimeZone.system.identifier)
+            let pause = context.newPauseEntity(withStart: start)
+            let end = start.addingTimeInterval(Double(seconds))
+            AXAttendanceRecorder.finish(pause, atTime: end)
+            AXAttendanceRecorder.performCheckOut(for: item, withTime: end)
+            XCTAssertEqual(item.isDeleted, seconds < 29)
+            XCTAssertEqual(pause.isDeleted, seconds < 29)
+            if seconds >= 29 {
+                XCTAssertEqual(item.checkInTime as Date?, minute)
+                XCTAssertEqual(item.checkOutTime as Date?, minute.addingTimeInterval(60))
+                XCTAssertEqual(item.minutesWorked.doubleValue, 1)
+                XCTAssertEqual(pause.endTime as Date?, end)
+            }
+        }
+    }
+
+    @MainActor
+    func testAttendancePreservesDefaultPauseOverlapRules() throws {
+        let context = try makeContext()
+        let settings = SettingsManager()
+        let keys = [SettingConstants.defaultPause, SettingConstants.defaultPauseStart, SettingConstants.defaultPauseEnd]
+        let previous = keys.map { UserDefaults.standard.object(forKey: $0) }
+        defer {
+            for (key, value) in zip(keys, previous) { UserDefaults.standard.set(value, forKey: key) }
+        }
+        let calendar = Calendar(identifier: .gregorian)
+        let noon = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 3, day: 23, hour: 12)))
+        func at(_ minutes: Int) -> Date { noon.addingTimeInterval(Double(minutes * 60)) }
+        settings.isDefaultPause = true
+        settings.defaultPauseStart = noon
+        settings.defaultPauseEnd = at(30)
+        // Reference behaviour from build 172, including both touching endpoints.
+        for (start, end, expectedCount) in [(-30, 0, 2), (-10, 10, 2), (-5, 35, 1),
+                                            (0, 30, 1), (10, 20, 1), (30, 45, 1), (31, 45, 2)] {
+            let entry = context.newDayEntryEntity(withStart: at(-240))
+            let pause = context.newPauseEntity(withStart: at(start))
+            pause.configure(withEnd: at(end))
+            entry.addToPauses(pause)
+            AXAttendanceRecorder.applyDefaultPauseSettings(to: entry)
+            XCTAssertEqual(entry.sortedPauses.count, 1)
+            entry.configure(withEnd: at(240))
+            AXAttendanceRecorder.applyDefaultPauseSettings(to: entry)
+            AXAttendanceRecorder.applyDefaultPauseSettings(to: entry)
+            XCTAssertEqual(entry.sortedPauses.count, expectedCount, "Pause: \(start)...\(end)")
+            if expectedCount == 2 {
+                let added = try XCTUnwrap(entry.sortedPauses.first { $0 !== pause })
+                XCTAssertEqual(added.startTime as Date?, noon)
+                XCTAssertEqual(added.endTime as Date?, at(30))
+            }
+        }
+    }
+
+    @MainActor
     func testCheckInAndCheckOutPersist() throws {
         let context = try makeContext()
         let codec = BackupCodec(context: context)
@@ -4492,6 +4692,7 @@ final class UnitTest: XCTestCase {
         XCTAssertNotNil(restored.checkOutTime)
     }
 
+    @MainActor
     func testFinishingPausePreservesCompletedPauseAndDiscardsShortPause() throws {
         let context = try makeContext()
         let codec = BackupCodec(context: context)
