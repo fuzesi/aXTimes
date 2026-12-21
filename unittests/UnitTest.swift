@@ -825,6 +825,48 @@ final class UnitTest: XCTestCase {
         XCTAssertEqual(store.getCountCommentsFrequent(), 1)
     }
 
+    func testCoreDataResolvesAllEntityNamesToSwiftClasses() throws {
+        let context = try makeContext()
+        let model = try XCTUnwrap(context.persistentStoreCoordinator?.managedObjectModel)
+        let classes: [String: NSManagedObject.Type] = [
+            "Comment": Comment.self, "Customer": Customer.self, "DayEntry": DayEntry.self,
+            "DayType": DayType.self, "DefaultPauseSetting": DefaultPauseSetting.self,
+            "Pause": Pause.self, "Project": Project.self, "WorkingWeekSetting": WorkingWeekSetting.self
+        ]
+        XCTAssertEqual(Set(model.entitiesByName.keys), Set(classes.keys))
+        for (name, expected) in classes {
+            let entity = try XCTUnwrap(model.entitiesByName[name])
+            XCTAssertEqual(entity.managedObjectClassName, name)
+            XCTAssertTrue(NSClassFromString(name) === expected, name)
+            let object = NSEntityDescription.insertNewObject(forEntityName: name, into: context)
+            XCTAssertTrue(object.isKind(of: expected), name)
+        }
+    }
+
+    func testSQLiteReloadKeepsCustomerProjectEntryAndPauseLinks() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let customer = Customer(context: context)
+        customer.displayName = "Testkunde"
+        let day = try XCTUnwrap(BackupCodec(context: context).decode(entry(), entity: "DayEntry") as? DayEntry)
+        let project = try XCTUnwrap(day.project)
+        project.customer = customer
+        let pause = try XCTUnwrap(day.sortedPauses.first)
+        XCTAssertTrue(store.savePendingChanges())
+        let ids = [customer.objectID, project.objectID, day.objectID, pause.objectID]
+        XCTAssertFalse(ids.contains { $0.isTemporaryID })
+        context.reset()
+
+        let saved = try XCTUnwrap(context.existingObject(with: ids[2]) as? DayEntry)
+        let savedProject = try XCTUnwrap(saved.project)
+        let savedCustomer = try XCTUnwrap(savedProject.customer)
+        let savedPause = try XCTUnwrap(saved.sortedPauses.first)
+        XCTAssertEqual([savedCustomer.objectID, savedProject.objectID, saved.objectID, savedPause.objectID], ids)
+        XCTAssertTrue(savedCustomer.projects?.contains(savedProject) == true)
+        XCTAssertTrue(savedPause.dayentry === saved)
+        XCTAssertFalse(context.hasChanges)
+    }
+
     func testContainerReopensLegacySQLiteWithoutChangingBackup() throws {
         let url = try temporaryStoreURL()
         let model = try XCTUnwrap(AXDataStore.sharedInstance()?.managedObjectContext.persistentStoreCoordinator?.managedObjectModel)

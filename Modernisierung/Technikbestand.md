@@ -238,3 +238,11 @@ AXDataStore verwaltet den Hauptkontext auf dem MainActor. Die App verwendet weit
 Im Simulator erzeugte der Objective-C-Stand aus Commit 5175b21 zwei isolierte Testdatenbanken. Die Swift-Version öffnete sie mit deaktivierter Neuanlage. Für den größeren Bestand mit 1.000 Zeiteinträgen, 1.000 Pausen und elf Projekten waren der sortierte Backup-Export (1.120.744 Bytes) und alle 1.000 Zeiteintrags-URIs identisch. Der Vergleich verwendete synthetische Daten und prüfte keine produktive iPhone-Datenbank.
 
 143 Tests bestanden einschließlich Wiederherstellung, gescheiterter Speichervorgänge mit erneutem Versuch, abgewiesener Bearbeitungskontexte, importierter Zeitstempel und beschädigter oder fehlender Dateien. Beide iOS-Varianten wurden lokal in der Release-Konfiguration gebaut. Im iPhone-Target verbleiben 15 Objective-C-Implementierungsdateien für die Core-Data-Entitäten.
+
+## Core-Data-Entitäten nach Build 174
+
+Alle acht Entitäten verwendeten bereits Swift-Klassen mit den im Datenmodell hinterlegten Laufzeitnamen. Die letzten 15 Objective-C-Implementierungsdateien und ihre 15 Header enthielten ausschließlich Kommentare. Sie und die zugehörigen Projektverweise wurden entfernt. Beide Release-Builds kompilieren im iPhone-Target keine Objective-C-Implementierungen mehr. Der aktive Bridging-Header bleibt für andere Typen und Protokolle erhalten.
+
+Im Simulator erzeugte der Quellstand von Build 174 eine isolierte SQLite-Datei mit 2.025 synthetischen Objekten aus allen acht Entitäten. Nach der Bereinigung öffnete die App diese Datei mit deaktivierter Neuanlage. Objekt-URIs, Attribute, Beziehungen, Versionshashes und sortierter JSON-Export stimmten überein. Alle kompilierten Modellversionen waren in beiden Varianten bytegleich mit den Modellversionen der Archive von Build 174. Die Versionsinformationen waren inhaltlich identisch.
+
+Zwei zusätzliche Tests prüfen die Zuordnung aller acht Entitäten zu Swift-Klassen und das erneute Laden der Beziehungen zwischen Kunde, Projekt, Zeiteintrag und Pause. Alle 145 Tests bestanden. Die Prüfung verwendete keine produktive iPhone-Datenbank.

@@ -87,10 +87,6 @@
 		DA4E9A761BC056B800EF93F9 /* AXRootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA4E9A711BC056B800EF93F9 /* AXRootViewController.swift */; };
 		DA4E9A811BC0570400EF93F9 /* UIViewController+AXSideMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA4E9A7E1BC0570400EF93F9 /* UIViewController+AXSideMenu.swift */; };
 		DA4F57BE1E81E93E00DD7B92 /* Dictionary+Helper.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA4F57BD1E81E93E00DD7B92 /* Dictionary+Helper.swift */; };
-		DA4FE5711BB194E40048FEB9 /* Project+CoreDataProperties.m in Sources */ = {isa = PBXBuildFile; fileRef = DA4FE5641BB194E40048FEB9 /* Project+CoreDataProperties.m */; };
-		DA4FE5721BB194E40048FEB9 /* Project.m in Sources */ = {isa = PBXBuildFile; fileRef = DA4FE5661BB194E40048FEB9 /* Project.m */; };
-		DA4FE5731BB194E40048FEB9 /* Customer+CoreDataProperties.m in Sources */ = {isa = PBXBuildFile; fileRef = DA4FE5681BB194E40048FEB9 /* Customer+CoreDataProperties.m */; };
-		DA4FE5741BB194E40048FEB9 /* Customer.m in Sources */ = {isa = PBXBuildFile; fileRef = DA4FE56A1BB194E40048FEB9 /* Customer.m */; };
 		DA50CF7F1BC56B2700CFE7D9 /* AXEditSubProjectTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA50CF7E1BC56B2700CFE7D9 /* AXEditSubProjectTableViewController.swift */; };
 		DA5204651B9E2A6E00E41586 /* AXStandardTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5204641B9E2A6E00E41586 /* AXStandardTableViewCell.xib */; };
 		DA5204671B9E330300E41586 /* AXPauseTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5204661B9E330300E41586 /* AXPauseTableViewCell.xib */; };
@@ -107,8 +103,6 @@
 		DA5B11EB1B52AE8E00F1949C /* AXSummaryAllTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA5B11E91B52AE8E00F1949C /* AXSummaryAllTableViewCell.swift */; };
 		DA5B11EC1B52AE8E00F1949C /* AXSummaryAllTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5B11EA1B52AE8E00F1949C /* AXSummaryAllTableViewCell.xib */; };
 		DA5B3C001A1C057700BB0143 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = DA226807175A20B40019FBA2 /* Localizable.strings */; };
-		DA5DA4BC1D8AE944005CE0FB /* Pause+CoreDataClass.m in Sources */ = {isa = PBXBuildFile; fileRef = DA5DA4B91D8AE944005CE0FB /* Pause+CoreDataClass.m */; };
-		DA5DA4BD1D8AE944005CE0FB /* Pause+CoreDataProperties.m in Sources */ = {isa = PBXBuildFile; fileRef = DA5DA4BB1D8AE944005CE0FB /* Pause+CoreDataProperties.m */; };
 		DA5F811B1B43F07C00714A16 /* AXDatePickerTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5F811A1B43F07C00714A16 /* AXDatePickerTableViewCell.xib */; };
 		DA63260F1CFC4FC7006A66CD /* AXProjectCheckinSettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA63260E1CFC4FC7006A66CD /* AXProjectCheckinSettingsViewController.swift */; };
 		DA63263D1CFD8A50006A66CD /* AXOverviewViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA63263C1CFD8A50006A66CD /* AXOverviewViewController.swift */; };
@@ -117,8 +111,6 @@
 		DA6374AD1B40132600DF8D54 /* AXDatePickerTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA6374AC1B40132600DF8D54 /* AXDatePickerTableViewCell.swift */; };
 		DA657B871B49C984002AE5A9 /* AXCpyViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA657B861B49C984002AE5A9 /* AXCpyViewController.swift */; };
 		DA674BE9177F914E00705F8E /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DA674BE8177F914E00705F8E /* QuartzCore.framework */; };
-		DA6B77B11BBFE86400EB579C /* DefaultPauseSetting+CoreDataProperties.m in Sources */ = {isa = PBXBuildFile; fileRef = DA6B77AE1BBFE86400EB579C /* DefaultPauseSetting+CoreDataProperties.m */; };
-		DA6B77B21BBFE86400EB579C /* DefaultPauseSetting.m in Sources */ = {isa = PBXBuildFile; fileRef = DA6B77B01BBFE86400EB579C /* DefaultPauseSetting.m */; };
 		DA6F83021CD8BD23005CC2C7 /* AXGeneralSettingsTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA6F83011CD8BD23005CC2C7 /* AXGeneralSettingsTableViewController.swift */; };
 		DA6F83061CD8BFFB005CC2C7 /* AXNumbersTextFieldTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA6F83041CD8BFFB005CC2C7 /* AXNumbersTextFieldTableViewCell.swift */; };
 		DA6F83071CD8BFFB005CC2C7 /* AXNumbersTextFieldTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA6F83051CD8BFFB005CC2C7 /* AXNumbersTextFieldTableViewCell.xib */; };
@@ -147,10 +139,6 @@
 		DA8651792044A27900453D95 /* IAPHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA8651782044A27900453D95 /* IAPHelper.swift */; };
 		DA86517C2044A2DD00453D95 /* IAPProducts.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA86517B2044A2DD00453D95 /* IAPProducts.swift */; };
 		DA86517E2044A72000453D95 /* ProductsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA86517D2044A72000453D95 /* ProductsViewController.swift */; };
-		DA8990221CFF4F840018E279 /* DayType+CoreDataProperties.m in Sources */ = {isa = PBXBuildFile; fileRef = DA8990211CFF4F840018E279 /* DayType+CoreDataProperties.m */; };
-		DA8990251CFF4FB10018E279 /* DayType.m in Sources */ = {isa = PBXBuildFile; fileRef = DA8990241CFF4FB10018E279 /* DayType.m */; };
-		DA89902A1CFF52DE0018E279 /* WorkingWeekSetting+CoreDataProperties.m in Sources */ = {isa = PBXBuildFile; fileRef = DA8990271CFF52DE0018E279 /* WorkingWeekSetting+CoreDataProperties.m */; };
-		DA89902B1CFF52DE0018E279 /* WorkingWeekSetting.m in Sources */ = {isa = PBXBuildFile; fileRef = DA8990291CFF52DE0018E279 /* WorkingWeekSetting.m */; };
 		DA8C03B61D95688700879851 /* ColorLeftSideTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA8C03B41D95688700879851 /* ColorLeftSideTableViewCell.swift */; };
 		DA8C03B71D95688700879851 /* ColorLeftSideTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA8C03B51D95688700879851 /* ColorLeftSideTableViewCell.xib */; };
 		DA8C03BA1D956D4800879851 /* ColorProjectListTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA8C03B81D956D4800879851 /* ColorProjectListTableViewCell.swift */; };
@@ -177,7 +165,6 @@
 		DA984D061DCB936200600A6D /* Project+DisplayValuesWrapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA984D051DCB936200600A6D /* Project+DisplayValuesWrapper.swift */; };
 		DA984D081DCB95C900600A6D /* Project+CalculationsWrapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA984D071DCB95C900600A6D /* Project+CalculationsWrapper.swift */; };
 		DA984D0A1DCBB92500600A6D /* DayEntry+Helper.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA984D091DCBB92500600A6D /* DayEntry+Helper.swift */; };
-		DA9A48FD19A7A3B700C19251 /* Comment.m in Sources */ = {isa = PBXBuildFile; fileRef = DA9A48FC19A7A3B700C19251 /* Comment.m */; };
 		DA9A4D931E5BBA660062CEF3 /* WorkingWeekSetting+Sharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA9A4D921E5BBA660062CEF3 /* WorkingWeekSetting+Sharing.swift */; };
 		DA9A4D951E5BBABA0062CEF3 /* JSONRepresentable.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA9A4D941E5BBABA0062CEF3 /* JSONRepresentable.swift */; };
 		DA9A60911F8932BE00B10EE8 /* String+Helper.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAFED80A1E3969A200A2E685 /* String+Helper.swift */; };
@@ -240,8 +227,6 @@
 		DAD5165D1AE56BC400A48DB4 /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DAD5165C1AE56BC400A48DB4 /* Images.xcassets */; };
 		DAD962641EA02B7100DA89E0 /* Array+Helper.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAD962631EA02B7100DA89E0 /* Array+Helper.swift */; };
 		DAD962661EA173C200DA89E0 /* DayEntry+Income.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAD962651EA173C200DA89E0 /* DayEntry+Income.swift */; };
-		DADA629C1DD38F2000454721 /* DayEntry+CoreDataClass.m in Sources */ = {isa = PBXBuildFile; fileRef = DADA62991DD38F2000454721 /* DayEntry+CoreDataClass.m */; };
-		DADA629D1DD38F2000454721 /* DayEntry+CoreDataProperties.m in Sources */ = {isa = PBXBuildFile; fileRef = DADA629B1DD38F2000454721 /* DayEntry+CoreDataProperties.m */; };
 		DADA629F1DD39BE600454721 /* NSDecimalNumber+Helper.swift in Sources */ = {isa = PBXBuildFile; fileRef = DADA629E1DD39BE600454721 /* NSDecimalNumber+Helper.swift */; };
 		DADA8FB81DBDF63D006D5B05 /* AXDisplayProjectTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DADA8FB71DBDF63D006D5B05 /* AXDisplayProjectTableViewController.swift */; };
 		DADBEAA01DC7BB0A003854CA /* AXProjectsSummaryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DADBEA9F1DC7BB0A003854CA /* AXProjectsSummaryViewController.swift */; };
@@ -456,14 +441,6 @@
 		DA4E9A711BC056B800EF93F9 /* AXRootViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AXRootViewController.swift; path = ../AXRootViewController.swift; sourceTree = "<group>"; };
 		DA4E9A7E1BC0570400EF93F9 /* UIViewController+AXSideMenu.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "UIViewController+AXSideMenu.swift"; sourceTree = "<group>"; };
 		DA4F57BD1E81E93E00DD7B92 /* Dictionary+Helper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Dictionary+Helper.swift"; sourceTree = "<group>"; };
-		DA4FE5631BB194E40048FEB9 /* Project+CoreDataProperties.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "Project+CoreDataProperties.h"; sourceTree = "<group>"; };
-		DA4FE5641BB194E40048FEB9 /* Project+CoreDataProperties.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "Project+CoreDataProperties.m"; sourceTree = "<group>"; };
-		DA4FE5651BB194E40048FEB9 /* Project.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Project.h; sourceTree = "<group>"; };
-		DA4FE5661BB194E40048FEB9 /* Project.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Project.m; sourceTree = "<group>"; };
-		DA4FE5671BB194E40048FEB9 /* Customer+CoreDataProperties.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "Customer+CoreDataProperties.h"; sourceTree = "<group>"; };
-		DA4FE5681BB194E40048FEB9 /* Customer+CoreDataProperties.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "Customer+CoreDataProperties.m"; sourceTree = "<group>"; };
-		DA4FE5691BB194E40048FEB9 /* Customer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Customer.h; sourceTree = "<group>"; };
-		DA4FE56A1BB194E40048FEB9 /* Customer.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Customer.m; sourceTree = "<group>"; };
 		DA50CF7E1BC56B2700CFE7D9 /* AXEditSubProjectTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AXEditSubProjectTableViewController.swift; path = ../ViewControllers/AXEditSubProjectTableViewController.swift; sourceTree = "<group>"; };
 		DA5204641B9E2A6E00E41586 /* AXStandardTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; name = AXStandardTableViewCell.xib; path = ../Cells/AXStandardTableViewCell.xib; sourceTree = "<group>"; };
 		DA5204661B9E330300E41586 /* AXPauseTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; name = AXPauseTableViewCell.xib; path = ../Cells/AXPauseTableViewCell.xib; sourceTree = "<group>"; };
@@ -477,10 +454,6 @@
 		DA5B11E91B52AE8E00F1949C /* AXSummaryAllTableViewCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AXSummaryAllTableViewCell.swift; path = ../Cells/AXSummaryAllTableViewCell.swift; sourceTree = "<group>"; };
 		DA5B11EA1B52AE8E00F1949C /* AXSummaryAllTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; name = AXSummaryAllTableViewCell.xib; path = ../Cells/AXSummaryAllTableViewCell.xib; sourceTree = "<group>"; };
 		DA5D74781B15F6EB007A936A /* aXTimes WatchKit Extension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "aXTimes WatchKit Extension.entitlements"; sourceTree = "<group>"; };
-		DA5DA4B81D8AE944005CE0FB /* Pause+CoreDataClass.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "Pause+CoreDataClass.h"; sourceTree = "<group>"; };
-		DA5DA4B91D8AE944005CE0FB /* Pause+CoreDataClass.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "Pause+CoreDataClass.m"; sourceTree = "<group>"; };
-		DA5DA4BA1D8AE944005CE0FB /* Pause+CoreDataProperties.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "Pause+CoreDataProperties.h"; sourceTree = "<group>"; };
-		DA5DA4BB1D8AE944005CE0FB /* Pause+CoreDataProperties.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "Pause+CoreDataProperties.m"; sourceTree = "<group>"; };
 		DA5F811A1B43F07C00714A16 /* AXDatePickerTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; name = AXDatePickerTableViewCell.xib; path = ../Cells/AXDatePickerTableViewCell.xib; sourceTree = "<group>"; };
 		DA63260D1CFC4FC7006A66CD /* AXProjectCheckinSettingsViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AXProjectCheckinSettingsViewController.h; sourceTree = "<group>"; };
 		DA63260E1CFC4FC7006A66CD /* AXProjectCheckinSettingsViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXProjectCheckinSettingsViewController.swift; sourceTree = "<group>"; };
@@ -522,10 +495,6 @@
 		DA6374AC1B40132600DF8D54 /* AXDatePickerTableViewCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AXDatePickerTableViewCell.swift; path = ../Cells/AXDatePickerTableViewCell.swift; sourceTree = "<group>"; };
 		DA657B861B49C984002AE5A9 /* AXCpyViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AXCpyViewController.swift; path = ../ViewControllers/AXCpyViewController.swift; sourceTree = "<group>"; };
 		DA674BE8177F914E00705F8E /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
-		DA6B77AD1BBFE86400EB579C /* DefaultPauseSetting+CoreDataProperties.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "DefaultPauseSetting+CoreDataProperties.h"; sourceTree = "<group>"; };
-		DA6B77AE1BBFE86400EB579C /* DefaultPauseSetting+CoreDataProperties.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "DefaultPauseSetting+CoreDataProperties.m"; sourceTree = "<group>"; };
-		DA6B77AF1BBFE86400EB579C /* DefaultPauseSetting.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = DefaultPauseSetting.h; sourceTree = "<group>"; };
-		DA6B77B01BBFE86400EB579C /* DefaultPauseSetting.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = DefaultPauseSetting.m; sourceTree = "<group>"; };
 		DA6F83011CD8BD23005CC2C7 /* AXGeneralSettingsTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXGeneralSettingsTableViewController.swift; sourceTree = "<group>"; };
 		DA6F83041CD8BFFB005CC2C7 /* AXNumbersTextFieldTableViewCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXNumbersTextFieldTableViewCell.swift; sourceTree = "<group>"; };
 		DA6F83051CD8BFFB005CC2C7 /* AXNumbersTextFieldTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = AXNumbersTextFieldTableViewCell.xib; sourceTree = "<group>"; };
@@ -559,14 +528,6 @@
 		DA8651782044A27900453D95 /* IAPHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = IAPHelper.swift; sourceTree = "<group>"; };
 		DA86517B2044A2DD00453D95 /* IAPProducts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IAPProducts.swift; sourceTree = "<group>"; };
 		DA86517D2044A72000453D95 /* ProductsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductsViewController.swift; sourceTree = "<group>"; };
-		DA8990201CFF4F840018E279 /* DayType+CoreDataProperties.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "DayType+CoreDataProperties.h"; sourceTree = "<group>"; };
-		DA8990211CFF4F840018E279 /* DayType+CoreDataProperties.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "DayType+CoreDataProperties.m"; sourceTree = "<group>"; };
-		DA8990231CFF4FB10018E279 /* DayType.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = DayType.h; sourceTree = "<group>"; };
-		DA8990241CFF4FB10018E279 /* DayType.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = DayType.m; sourceTree = "<group>"; };
-		DA8990261CFF52DE0018E279 /* WorkingWeekSetting+CoreDataProperties.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "WorkingWeekSetting+CoreDataProperties.h"; sourceTree = "<group>"; };
-		DA8990271CFF52DE0018E279 /* WorkingWeekSetting+CoreDataProperties.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "WorkingWeekSetting+CoreDataProperties.m"; sourceTree = "<group>"; };
-		DA8990281CFF52DE0018E279 /* WorkingWeekSetting.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = WorkingWeekSetting.h; sourceTree = "<group>"; };
-		DA8990291CFF52DE0018E279 /* WorkingWeekSetting.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = WorkingWeekSetting.m; sourceTree = "<group>"; };
 		DA8C03B41D95688700879851 /* ColorLeftSideTableViewCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ColorLeftSideTableViewCell.swift; sourceTree = "<group>"; };
 		DA8C03B51D95688700879851 /* ColorLeftSideTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = ColorLeftSideTableViewCell.xib; sourceTree = "<group>"; };
 		DA8C03B81D956D4800879851 /* ColorProjectListTableViewCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ColorProjectListTableViewCell.swift; sourceTree = "<group>"; };
@@ -589,8 +550,6 @@
 		DA984D051DCB936200600A6D /* Project+DisplayValuesWrapper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Project+DisplayValuesWrapper.swift"; sourceTree = "<group>"; };
 		DA984D071DCB95C900600A6D /* Project+CalculationsWrapper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Project+CalculationsWrapper.swift"; sourceTree = "<group>"; };
 		DA984D091DCBB92500600A6D /* DayEntry+Helper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "DayEntry+Helper.swift"; sourceTree = "<group>"; };
-		DA9A48FB19A7A3B700C19251 /* Comment.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Comment.h; sourceTree = "<group>"; };
-		DA9A48FC19A7A3B700C19251 /* Comment.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Comment.m; sourceTree = "<group>"; };
 		DA9A4D921E5BBA660062CEF3 /* WorkingWeekSetting+Sharing.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "WorkingWeekSetting+Sharing.swift"; sourceTree = "<group>"; };
 		DA9A4D941E5BBABA0062CEF3 /* JSONRepresentable.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = JSONRepresentable.swift; sourceTree = "<group>"; };
 		DA9A60931F89F8FA00B10EE8 /* DataSharingProcess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataSharingProcess.swift; sourceTree = "<group>"; };
@@ -653,10 +612,6 @@
 		DAD5165C1AE56BC400A48DB4 /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = ../Images.xcassets; sourceTree = "<group>"; };
 		DAD962631EA02B7100DA89E0 /* Array+Helper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Array+Helper.swift"; sourceTree = "<group>"; };
 		DAD962651EA173C200DA89E0 /* DayEntry+Income.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "DayEntry+Income.swift"; sourceTree = "<group>"; };
-		DADA62981DD38F2000454721 /* DayEntry+CoreDataClass.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = "DayEntry+CoreDataClass.h"; path = "../DayEntry+CoreDataClass.h"; sourceTree = "<group>"; };
-		DADA62991DD38F2000454721 /* DayEntry+CoreDataClass.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = "DayEntry+CoreDataClass.m"; path = "../DayEntry+CoreDataClass.m"; sourceTree = "<group>"; };
-		DADA629A1DD38F2000454721 /* DayEntry+CoreDataProperties.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = "DayEntry+CoreDataProperties.h"; path = "../DayEntry+CoreDataProperties.h"; sourceTree = "<group>"; };
-		DADA629B1DD38F2000454721 /* DayEntry+CoreDataProperties.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = "DayEntry+CoreDataProperties.m"; path = "../DayEntry+CoreDataProperties.m"; sourceTree = "<group>"; };
 		DADA629E1DD39BE600454721 /* NSDecimalNumber+Helper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "NSDecimalNumber+Helper.swift"; sourceTree = "<group>"; };
 		DADA8FB71DBDF63D006D5B05 /* AXDisplayProjectTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXDisplayProjectTableViewController.swift; sourceTree = "<group>"; };
 		DADBEA9F1DC7BB0A003854CA /* AXProjectsSummaryViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXProjectsSummaryViewController.swift; sourceTree = "<group>"; };
@@ -1389,36 +1344,6 @@
 		DA9B70E51EA006D80079EB89 /* unused */ = {
 			isa = PBXGroup;
 			children = (
-				DA4FE5631BB194E40048FEB9 /* Project+CoreDataProperties.h */,
-				DA4FE5641BB194E40048FEB9 /* Project+CoreDataProperties.m */,
-				DA4FE5651BB194E40048FEB9 /* Project.h */,
-				DA4FE5661BB194E40048FEB9 /* Project.m */,
-				DA8990281CFF52DE0018E279 /* WorkingWeekSetting.h */,
-				DA8990291CFF52DE0018E279 /* WorkingWeekSetting.m */,
-				DA8990261CFF52DE0018E279 /* WorkingWeekSetting+CoreDataProperties.h */,
-				DA8990271CFF52DE0018E279 /* WorkingWeekSetting+CoreDataProperties.m */,
-				DA6B77AD1BBFE86400EB579C /* DefaultPauseSetting+CoreDataProperties.h */,
-				DA6B77AE1BBFE86400EB579C /* DefaultPauseSetting+CoreDataProperties.m */,
-				DA6B77AF1BBFE86400EB579C /* DefaultPauseSetting.h */,
-				DA6B77B01BBFE86400EB579C /* DefaultPauseSetting.m */,
-				DA4FE5671BB194E40048FEB9 /* Customer+CoreDataProperties.h */,
-				DA4FE5681BB194E40048FEB9 /* Customer+CoreDataProperties.m */,
-				DA4FE5691BB194E40048FEB9 /* Customer.h */,
-				DA4FE56A1BB194E40048FEB9 /* Customer.m */,
-				DADA62981DD38F2000454721 /* DayEntry+CoreDataClass.h */,
-				DADA62991DD38F2000454721 /* DayEntry+CoreDataClass.m */,
-				DADA629A1DD38F2000454721 /* DayEntry+CoreDataProperties.h */,
-				DADA629B1DD38F2000454721 /* DayEntry+CoreDataProperties.m */,
-				DA9A48FB19A7A3B700C19251 /* Comment.h */,
-				DA9A48FC19A7A3B700C19251 /* Comment.m */,
-				DA8990201CFF4F840018E279 /* DayType+CoreDataProperties.h */,
-				DA8990211CFF4F840018E279 /* DayType+CoreDataProperties.m */,
-				DA8990231CFF4FB10018E279 /* DayType.h */,
-				DA8990241CFF4FB10018E279 /* DayType.m */,
-				DA5DA4B81D8AE944005CE0FB /* Pause+CoreDataClass.h */,
-				DA5DA4B91D8AE944005CE0FB /* Pause+CoreDataClass.m */,
-				DA5DA4BA1D8AE944005CE0FB /* Pause+CoreDataProperties.h */,
-				DA5DA4BB1D8AE944005CE0FB /* Pause+CoreDataProperties.m */,
 			);
 			name = unused;
 			sourceTree = "<group>";
@@ -1889,7 +1814,6 @@
 				DA0A5D351EA7CF6300AE2487 /* UIApplication+Helper.swift in Sources */,
 				DA9A4D951E5BBABA0062CEF3 /* JSONRepresentable.swift in Sources */,
 				DA21ECAB1817C05400EBC17C /* AXActivityMail.swift in Sources */,
-				DA4FE5731BB194E40048FEB9 /* Customer+CoreDataProperties.m in Sources */,
 				DA82432E1D19492500F98AED /* AXClientSelectionTableViewController.swift in Sources */,
 				DA9DB0EB1E9F8BA20042E831 /* DayType+Sharing.swift in Sources */,
 				DA829C4F18BCF6B6007D64CB /* AXStandardTableViewCell.swift in Sources */,
@@ -1908,7 +1832,6 @@
 				DA7E04791D5DC8A300AA2ADE /* AXDisplaySubProjectTableViewController.swift in Sources */,
 				DA8C03BA1D956D4800879851 /* ColorProjectListTableViewCell.swift in Sources */,
 				DA9DB0E91E9397E10042E831 /* Customer+Helper.swift in Sources */,
-				DA4FE5721BB194E40048FEB9 /* Project.m in Sources */,
 				DA70E53E17519A8C006AD2E5 /* AXHourlyWageViewController.swift in Sources */,
 				DA0470501E81D4FE00CAF74E /* WorkingWeekSetting+Helper.swift in Sources */,
 				DA9A60941F89F8FA00B10EE8 /* DataSharingProcess.swift in Sources */,
@@ -1917,7 +1840,6 @@
 				DA70E54B1752502C006AD2E5 /* String+Formatting.swift in Sources */,
 				DA20F4691DD23D0900E9E1C8 /* Date+Comparison.swift in Sources */,
 				DA9EF1FD201E2A2200609CC0 /* EntriesExport.swift in Sources */,
-				DA9A48FD19A7A3B700C19251 /* Comment.m in Sources */,
 				1FF64FD22019E1220058DC71 /* Customer+CurrentColorProviderProtocol.swift in Sources */,
 				DA20F47B1DD2B8CD00E9E1C8 /* NSNumber+Helper.swift in Sources */,
 				DA984D061DCB936200600A6D /* Project+DisplayValuesWrapper.swift in Sources */,
@@ -1931,7 +1853,6 @@
 				DA9DB0EE1E9F8DEA0042E831 /* DefaultPauseSetting+CoreDataClass.swift in Sources */,
 				DA9E342518F3F53A0018191E /* AXSummaryDisplayInformation.swift in Sources */,
 				DAFED80B1E3969A200A2E685 /* String+Helper.swift in Sources */,
-				DA6B77B21BBFE86400EB579C /* DefaultPauseSetting.m in Sources */,
 				DA20F4761DD28E8F00E9E1C8 /* SegmentedControlCell.swift in Sources */,
 				DA9DB0F31E9F8FB00042E831 /* DayType+CoreDataProperties.swift in Sources */,
 				DACF3D141DC3ADEF00B67B9E /* ClientProjectsTableViewController.swift in Sources */,
@@ -1948,7 +1869,6 @@
 				DA066AA018F40A2500F19B82 /* AXDayTypesCalculationResult.swift in Sources */,
 				DA5AFAD21B531BB4000504EE /* AXSummaryRegularTableViewCell.swift in Sources */,
 				DA8D34561D7969E600D4D6B0 /* DisplayClientTableViewController.swift in Sources */,
-				DA89902A1CFF52DE0018E279 /* WorkingWeekSetting+CoreDataProperties.m in Sources */,
 				DA4E9A761BC056B800EF93F9 /* AXRootViewController.swift in Sources */,
 				DA2FB3BF1D2F15F30058B40F /* AXProjectFilterCell.swift in Sources */,
 				DA6F83131CD8E9E3005CC2C7 /* AXOverviewSettingsTableViewController.swift in Sources */,
@@ -1957,14 +1877,11 @@
 				DA9628601CE237600065CD98 /* AXExpansionIndicatorView.swift in Sources */,
 				DA50CF7F1BC56B2700CFE7D9 /* AXEditSubProjectTableViewController.swift in Sources */,
 				DA9DB0E61E93978D0042E831 /* Customer+CoreDataClass.swift in Sources */,
-				DA4FE5711BB194E40048FEB9 /* Project+CoreDataProperties.m in Sources */,
 				DA9EF1F1201E03AE00609CC0 /* ExportNumberFormatter.swift in Sources */,
 				DA9B70F01EA017190079EB89 /* Project+CoreDataClass.swift in Sources */,
 				DA9DB0E31E9395900042E831 /* Pause+Sharing.swift in Sources */,
 				DA33AB521D1A95AE00264983 /* AXDayEntryDetailsTableViewController.swift in Sources */,
-				DA6B77B11BBFE86400EB579C /* DefaultPauseSetting+CoreDataProperties.m in Sources */,
 				DA3D77A71D7C8136005C267F /* ProjectSummaryTableViewCell.swift in Sources */,
-				DA8990221CFF4F840018E279 /* DayType+CoreDataProperties.m in Sources */,
 				DA9B70E91EA009DC0079EB89 /* Pause+CoreDataProperties.swift in Sources */,
 				1F6EFD112019E33D007AE51D /* Project+CurrentColorProviderProtocol.swift in Sources */,
 				1F7ECF2F20190BE7006AC445 /* ColorPickerViewModel.swift in Sources */,
@@ -1985,16 +1902,13 @@
 				DA9A4D931E5BBA660062CEF3 /* WorkingWeekSetting+Sharing.swift in Sources */,
 				DA4D7EE71D797C0300D687EE /* DayTypesSummaryTableViewCell.swift in Sources */,
 				DA6F83021CD8BD23005CC2C7 /* AXGeneralSettingsTableViewController.swift in Sources */,
-				DA4FE5741BB194E40048FEB9 /* Customer.m in Sources */,
 				DAD962661EA173C200DA89E0 /* DayEntry+Income.swift in Sources */,
 				DA802C011E3912F3007FC5A7 /* NumberFormatter+Helper.swift in Sources */,
-				DA5DA4BC1D8AE944005CE0FB /* Pause+CoreDataClass.m in Sources */,
 				DA9EF1F3201E04EE00609CC0 /* ExportConstants.swift in Sources */,
 				DA8C03B61D95688700879851 /* ColorLeftSideTableViewCell.swift in Sources */,
 				DA20F4711DD2859B00E9E1C8 /* SettingsManager.swift in Sources */,
 				DA97F7D11EAC13FA00E11DB1 /* ValueTransformer+Helper.swift in Sources */,
 				DA1198BC176CD356008FFF10 /* AXPauseTableViewCell.swift in Sources */,
-				DA89902B1CFF52DE0018E279 /* WorkingWeekSetting.m in Sources */,
 				DA7FE1C31A7E644D00171110 /* AXDefaultPauseTableViewController.swift in Sources */,
 				DA9B70ED1EA00B440079EB89 /* Pause+DisplayeValues.swift in Sources */,
 				DAD2CC191F470C0000C4A3BC /* LanguageTableViewController.swift in Sources */,
@@ -2006,7 +1920,6 @@
 				DAFED80D1E3D16B900A2E685 /* SettingsManager+Project.swift in Sources */,
 				DA9DB0F51E9F8FE30042E831 /* DayType+Helper.swift in Sources */,
 				DA86517E2044A72000453D95 /* ProductsViewController.swift in Sources */,
-				DA5DA4BD1D8AE944005CE0FB /* Pause+CoreDataProperties.m in Sources */,
 				DA25138E1800E666008A0DF2 /* AXSummaryCalendarViewController.swift in Sources */,
 				DA20F47D1DD373FE00E9E1C8 /* DayEntry+DisplayValues.swift in Sources */,
 				DA0A5D291EA4FDDB00AE2487 /* SettingsManager+DefaultPause.swift in Sources */,
@@ -2021,12 +1934,10 @@
 				DA6374AD1B40132600DF8D54 /* AXDatePickerTableViewCell.swift in Sources */,
 				DA9EF1F7201E067500609CC0 /* Export.swift in Sources */,
 				DA6F83421CDA4E16005CC2C7 /* AXEditCustomerTableViewController.swift in Sources */,
-				DADA629C1DD38F2000454721 /* DayEntry+CoreDataClass.m in Sources */,
 				DACCC853205ED800007A0C9E /* WatchCommunication.swift in Sources */,
 				DAD2CC081F361D5B00C4A3BC /* AXAppDelegate+Extension.swift in Sources */,
 				DA9EF1EF201DF47A00609CC0 /* ExportRow.swift in Sources */,
 				DA6F831C1CD9FA98005CC2C7 /* AXTextViewTableViewCell.swift in Sources */,
-				DADA629D1DD38F2000454721 /* DayEntry+CoreDataProperties.m in Sources */,
 				DAE1E50E1802E32B00C1E380 /* AXEditProjectTableViewController.swift in Sources */,
 				DA6F83221CD9FEA9005CC2C7 /* AXExportSettingsTableViewController.swift in Sources */,
 				DA1EA61D1EB322AD00BFC3C9 /* UITableView+Helper.swift in Sources */,
@@ -2040,7 +1951,6 @@
 				DA04704A1E80804A00CAF74E /* Comment+Sharing.swift in Sources */,
 				DA9DB0FD1E9FB3440042E831 /* Date+Helper.swift in Sources */,
 				DA6F833F1CDA323B005CC2C7 /* AXClientSettingsTableViewController.swift in Sources */,
-				DA8990251CFF4FB10018E279 /* DayType.m in Sources */,
 				DA657B871B49C984002AE5A9 /* AXCpyViewController.swift in Sources */,
 				DACF3D161DC3B27F00B67B9E /* ColorProjectListTableViewCell+Project.swift in Sources */,
 				DA06680F1DCE3BB200E886A1 /* DeletionCell.swift in Sources */,
