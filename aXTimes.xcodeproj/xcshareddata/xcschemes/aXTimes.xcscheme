@@ -32,16 +32,6 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "DA1214E519D2393B00B3EF2C"
-               BuildableName = "TestsA.xctest"
-               BlueprintName = "TestsA"
-               ReferencedContainer = "container:aXTimes.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
-         <TestableReference
-            skipped = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
                BlueprintIdentifier = "DA53987E1EA19CFC00FA435C"
                BuildableName = "Unit Tests.xctest"
                BlueprintName = "Unit Tests"

@@ -385,6 +385,17 @@ class DataSharingController: NSObject {
         return fullURL as NSURL
     }
 
+    // The side-by-side tester may restore a production backup. Never allow
+    // test data into the production app through this exception.
+    static func acceptsBackup(sourceName: String, sourceID: String,
+                              destinationName: String, destinationID: String) -> Bool {
+        if sourceName == destinationName && sourceID == destinationID { return true }
+        return destinationID == "com.aximilate.axtimespro.beta"
+            && destinationName == "aXTimes Pro Test"
+            && sourceID == "com.aximilate.axtimespro"
+            && sourceName == "aXTimes Pro"
+    }
+
     // swiftlint:disable cyclomatic_complexity
     @objc func restoreFromBackup(withBackupFileURL backupFileURL: URL) throws {
         guard let data = FileManager.default.contents(atPath: backupFileURL.path) else {
@@ -408,7 +419,8 @@ class DataSharingController: NSObject {
         guard let identifierKey = parsedData[DataSharingController.kAXSourceApplicationIdentifierKey] as? String else {
             throw BackupRestoreError.missingKey
         }
-        guard name == currentApplicationName && identifierKey == currentApplicationIdentifier else {
+        guard Self.acceptsBackup(sourceName: name, sourceID: identifierKey,
+                                 destinationName: currentApplicationName, destinationID: currentApplicationIdentifier) else {
             throw BackupRestoreError.invalidState
         }
         guard let payload = parsedData[DataSharingController.kAXPayloadKey] as? [String: Any] else {

@@ -268,3 +268,13 @@ Entfernt wurden die 1.263 versionierten Dateien unter `Pods` einschließlich des
 Die Build-Phasen aller sechs Targets blieben unverändert. Im Xcode-Projekt entfielen veraltete Dateiverweise, Gruppen und die Prefix-Header-Einstellungen der iPhone-App. Das separate Objective-C-Testtarget `TestsA`, die Watch- und Widget-Quellen sowie alle Datenmodellversionen blieben erhalten.
 
 Beide unsignierten Release-Builds gelangen ohne Pods. Die Swift-Dateilisten und die Dateinamen im App-Paket stimmten je Variante mit dem Archiv von Build 176 überein, abgesehen von Signatur und Provisionierungsprofil. Die kompilierten Datenmodelle waren bytegleich, die Versionsinformationen inhaltlich identisch. Im isolierten iOS-Simulator bestanden alle 147 Unit- und StoreKit-Tests.
+
+## Build 177 · Datenschutz und Wartung
+
+Die iPhone-App enthält in beiden Varianten `PrivacyInfo.xcprivacy`. Das Manifest deklariert lokale Einstellungen (CA92.1), App-Gruppen (1C8F.1) und Dateimetadaten im eigenen Container (C617.1). Für den geprüften App-Code sind kein Tracking und keine vom Entwickler erhobenen Daten angegeben. Vor Änderungen an den Datenflüssen die Angaben anhand der [Apple-Dokumentation](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitypereasons) erneut prüfen.
+
+18 manuelle Aufrufe von `UserDefaults.synchronize()` entfielen. Der aktive Rundungsfall aus TestsA ist in der Swift-Testsuite enthalten. Das Objective-C-Testtarget und seine Schemaeinträge, die veralteten Skriptphasen und der Objective-C-Formatierer wurden entfernt. Die drei synchronen Main-Actor-Prüfungen beim Laden von Zellen, beim Einrichten der Tabs und beim Teilen von Berichten bleiben erhalten.
+
+Die App registriert JSON-Dateien. Die Dateiauswahl unterstützt auch einfachen Text. Nur aXTimes Pro Test akzeptiert zusätzlich zur eigenen Sicherung eine Sicherung mit dem Namen aXTimes Pro und der Originalkennung. Beim Teilen einer lokalen JSON-Datei zwischen den Varianten bleibt die Bestätigung vor dem Wiederherstellen erhalten. Der Import ersetzt Daten in der Ziel-App. Name und Kennung dienen der Kompatibilitätsprüfung und belegen keine Authentizität.
+
+Im isolierten Simulator bestanden 144 Unit-Tests und sechs StoreKit-Tests. Vier Prüfungen liefen zusätzlich unter der Beta-Kennung. Synthetische Dateien ohne Nutzdaten prüften die Erkennung der Quell-App vor der Datenübernahme. Ein vollständiger Wiederherstellungstest mit einem aktuellen Original-Backup auf dem iPhone steht aus. Die signierten Archive enthalten das geprüfte Manifest und gegenüber Build 176 unveränderte Datenmodelle.

@@ -16,7 +16,6 @@ extension SettingsManager {
         }
         set {
             UserDefaults.standard.set(newValue, forKey: SettingConstants.defaultPause)
-            UserDefaults.standard.synchronize()
         }
     }
 
@@ -29,7 +28,6 @@ extension SettingsManager {
         }
         set {
             UserDefaults.standard.set(newValue, forKey: SettingConstants.defaultPauseStart)
-            UserDefaults.standard.synchronize()
         }
     }
 
@@ -42,7 +40,6 @@ extension SettingsManager {
         }
         set {
             UserDefaults.standard.set(newValue, forKey: SettingConstants.defaultPauseEnd)
-            UserDefaults.standard.synchronize()
         }
     }
 

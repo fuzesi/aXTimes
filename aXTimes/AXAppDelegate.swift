@@ -169,7 +169,9 @@ final class AXAppDelegate: UIResponder, UIApplicationDelegate {
     @discardableResult
     func open(_ url: URL, source: String?) -> Bool {
         guard dataReady, UIApplication.topViewController() != nil else { return false }
-        if source?.hasPrefix("com.aximilate") == true {
+        // Shared JSON files from the companion app use the confirmed restore flow.
+        let isBackupFile = url.isFileURL && url.pathExtension.lowercased() == "json"
+        if !isBackupFile && source?.hasPrefix("com.aximilate") == true {
             guard url.query == "readPasteboardData" else { return false }
             handleImportOldData(url)
         } else {

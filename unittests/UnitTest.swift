@@ -30,6 +30,55 @@ private final class ProjectCheckInSpy: NSObject, AXInitiateCheckInOnSpecificProj
 
 @MainActor
 final class UnitTest: XCTestCase {
+    func testBackupCompatibilityIsOneWayBetweenKnownApps() {
+        let pro = ("aXTimes Pro", "com.aximilate.axtimespro")
+        let beta = ("aXTimes Pro Test", "com.aximilate.axtimespro.beta")
+        func accepts(_ source: (String, String), into target: (String, String)) -> Bool {
+            DataSharingController.acceptsBackup(sourceName: source.0, sourceID: source.1,
+                                                destinationName: target.0, destinationID: target.1)
+        }
+        XCTAssertTrue(accepts(pro, into: pro))
+        XCTAssertTrue(accepts(beta, into: beta))
+        XCTAssertTrue(accepts(pro, into: beta))
+        XCTAssertFalse(accepts(beta, into: pro))
+        XCTAssertFalse(accepts((beta.0, pro.1), into: beta))
+        XCTAssertFalse(accepts((pro.0, "other.app"), into: beta))
+        XCTAssertFalse(accepts(pro, into: (beta.0, "other.app")))
+    }
+
+    func testBackupSourceValidationInInstalledVariant() throws {
+        let pro = "com.aximilate.axtimespro"
+        let beta = pro + ".beta"
+        let destination = try XCTUnwrap(Bundle.main.bundleIdentifier)
+        XCTAssertTrue([pro, beta].contains(destination))
+        let service = DataSharingController(settingsManager: SettingsManager())
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        // Deliberately omit the payload. This exercises the real file reader
+        // and identity checks without allowing any write to the data store.
+        for (name, id) in [("aXTimes Pro", pro), ("aXTimes Pro Test", beta), ("aXTimes Pro", "unknown")] {
+            let metadata = ["kAXSourceApplicationNameKey": name, "kAXSourceApplicationIdentifierKey": id]
+            try JSONSerialization.data(withJSONObject: metadata).write(to: url)
+            let accepted = id == destination || (destination == beta && id == pro)
+            XCTAssertThrowsError(try service.restoreFromBackup(withBackupFileURL: url)) { error in
+                XCTAssertEqual(error as? BackupRestoreError, accepted ? .missingPayload : .invalidState)
+            }
+        }
+    }
+
+    func testBackupDocumentAndPrivacyResources() throws {
+        let types = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleDocumentTypes") as? [[String: Any]])
+        XCTAssertEqual(types.first?["LSItemContentTypes"] as? [String], [UTType.json.identifier])
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
+        let plist = try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil)
+        let manifest = try XCTUnwrap(plist as? [String: Any])
+        XCTAssertEqual(manifest["NSPrivacyTracking"] as? Bool, false)
+        let entries = try XCTUnwrap(manifest["NSPrivacyAccessedAPITypes"] as? [[String: Any]])
+        let defaults = entries.first { $0["NSPrivacyAccessedAPIType"] as? String == "NSPrivacyAccessedAPICategoryUserDefaults" }
+        let reasons = try XCTUnwrap(defaults?["NSPrivacyAccessedAPITypeReasons"] as? [String])
+        XCTAssertEqual(Set(reasons), ["CA92.1", "1C8F.1"])
+    }
+
     func testRoundingAndSummaryRawValuesRemainCompatible() {
         XCTAssertEqual((0...2).map { RoundingBehaviour(rawValue: UInt($0)) }, [.default, .roundDown, .roundUp])
         XCTAssertNil(RoundingBehaviour(rawValue: 3))
@@ -3767,7 +3816,7 @@ final class UnitTest: XCTestCase {
 
     func testDecimalDisplayKeepsHalfUpRounding() {
         let formatter = NumberFormatter.reportFormatter(cached: false)
-        for (input, expected) in [("1.005", "1.01"), ("-1.005", "-1.01"), ("0.0049", "0"),
+        for (input, expected) in [("2.5555555", "2.56"), ("1.005", "1.01"), ("-1.005", "-1.01"), ("0.0049", "0"),
                                   ("1234567.895", "1234567.90"), ("99.999", "100"), ("-9999999.995", "-10000000")] {
             let number = NSDecimalNumber(string: input)
             XCTAssertEqual(number.stringValueNumberFormatted(), formatter.string(from: NSDecimalNumber(string: expected)))

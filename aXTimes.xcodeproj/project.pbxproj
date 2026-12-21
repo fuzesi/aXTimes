@@ -31,10 +31,10 @@
 		DA0A5D2D1EA593EE00AE2487 /* NSManagedObjectContext+EntityCreation.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA0A5D2C1EA593EE00AE2487 /* NSManagedObjectContext+EntityCreation.swift */; };
 		DA0A5D311EA798A200AE2487 /* NSManagedObjectContext+Helper.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA0A5D301EA798A200AE2487 /* NSManagedObjectContext+Helper.swift */; };
 		DA0A5D351EA7CF6300AE2487 /* UIApplication+Helper.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA0A5D341EA7CF6300AE2487 /* UIApplication+Helper.swift */; };
+		71770001EE8842EAADD50002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 71770001EE8842EAADD50001 /* PrivacyInfo.xcprivacy */; };
 		DA0A5D371EA7DC6F00AE2487 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = DA0A5D361EA7DC6F00AE2487 /* LaunchScreen.storyboard */; };
 		DA0B036D1D00690600A0EFA4 /* AXDayEntryEditViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA0B036C1D00690600A0EFA4 /* AXDayEntryEditViewController.swift */; };
 		DA1198BC176CD356008FFF10 /* AXPauseTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA1198BB176CD355008FFF10 /* AXPauseTableViewCell.swift */; };
-		DA1214F219D239D400B3EF2C /* AXTimesTests.m in Sources */ = {isa = PBXBuildFile; fileRef = DA1214F119D239D400B3EF2C /* AXTimesTests.m */; };
 		DA1EA61B1EB27F1700BFC3C9 /* DataManagementTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA1EA61A1EB27F1700BFC3C9 /* DataManagementTableViewController.swift */; };
 		DA1EA61D1EB322AD00BFC3C9 /* UITableView+Helper.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA1EA61C1EB322AD00BFC3C9 /* UITableView+Helper.swift */; };
 		DA202FD21B14D1380037472E /* InterfaceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA202FD11B14D1380037472E /* InterfaceController.swift */; };
@@ -245,27 +245,6 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		DA2E6B9A19F9705B003CA264 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = DA3EF59E172C291E0063861E /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = DA3EF5A5172C291E0063861E;
-			remoteInfo = aXTimes;
-		};
-		DA2E6B9C19F9709C003CA264 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = DA3EF59E172C291E0063861E /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = DA3EF5A5172C291E0063861E;
-			remoteInfo = aXTimes;
-		};
-		DA3FC3BF19D23F980090CD25 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = DA3EF59E172C291E0063861E /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = DA3EF5A5172C291E0063861E;
-			remoteInfo = aXTimes;
-		};
 		DA5398841EA19CFC00FA435C /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = DA3EF59E172C291E0063861E /* Project object */;
@@ -364,12 +343,10 @@
 		DA0A5D2C1EA593EE00AE2487 /* NSManagedObjectContext+EntityCreation.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "NSManagedObjectContext+EntityCreation.swift"; sourceTree = "<group>"; };
 		DA0A5D301EA798A200AE2487 /* NSManagedObjectContext+Helper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "NSManagedObjectContext+Helper.swift"; sourceTree = "<group>"; };
 		DA0A5D341EA7CF6300AE2487 /* UIApplication+Helper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = "UIApplication+Helper.swift"; path = "../UIApplication+Helper.swift"; sourceTree = "<group>"; };
+		71770001EE8842EAADD50001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = aXTimes/PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; };
 		DA0A5D361EA7DC6F00AE2487 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
 		DA0B036C1D00690600A0EFA4 /* AXDayEntryEditViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXDayEntryEditViewController.swift; sourceTree = "<group>"; };
 		DA1198BB176CD355008FFF10 /* AXPauseTableViewCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AXPauseTableViewCell.swift; path = ../Cells/AXPauseTableViewCell.swift; sourceTree = "<group>"; };
-		DA1214E619D2393B00B3EF2C /* TestsA.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TestsA.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		DA1214E919D2393B00B3EF2C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		DA1214F119D239D400B3EF2C /* AXTimesTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = AXTimesTests.m; sourceTree = "<group>"; };
 		DA14F1A918A52FDE004F51D4 /* hu */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = hu; path = hu.lproj/Localizable.strings; sourceTree = "<group>"; };
 		DA14F1AB18A53024004F51D4 /* sv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sv; path = sv.lproj/Localizable.strings; sourceTree = "<group>"; };
 		DA1EA61A1EB27F1700BFC3C9 /* DataManagementTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DataManagementTableViewController.swift; sourceTree = "<group>"; };
@@ -597,13 +574,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		DA1214E319D2393B00B3EF2C /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		DA202FCA1B14D1380037472E /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -671,23 +641,6 @@
 				DA97F7D01EAC13FA00E11DB1 /* ValueTransformer+Helper.swift */,
 			);
 			path = Categories;
-			sourceTree = "<group>";
-		};
-		DA1214E719D2393B00B3EF2C /* aXTimesTests */ = {
-			isa = PBXGroup;
-			children = (
-				DA1214F119D239D400B3EF2C /* AXTimesTests.m */,
-				DA1214E819D2393B00B3EF2C /* Supporting Files */,
-			);
-			path = aXTimesTests;
-			sourceTree = "<group>";
-		};
-		DA1214E819D2393B00B3EF2C /* Supporting Files */ = {
-			isa = PBXGroup;
-			children = (
-				DA1214E919D2393B00B3EF2C /* Info.plist */,
-			);
-			name = "Supporting Files";
 			sourceTree = "<group>";
 		};
 		DA1EA6181EB27EC000BFC3C9 /* Data Management */ = {
@@ -818,7 +771,6 @@
 				DAAF8D7C19D22E6E00A9BB6F /* Ticker Today Extension */,
 				DA202FCE1B14D1380037472E /* WatchKit Extension */,
 				DA202FDD1B14D1380037472E /* WatchKit App */,
-				DA1214E719D2393B00B3EF2C /* aXTimesTests */,
 				DA5398801EA19CFC00FA435C /* Unit Tests */,
 				DA3EF5A8172C291E0063861E /* Frameworks */,
 				DAC0B4331B864BC200AEC565 /* Config */,
@@ -831,7 +783,6 @@
 			children = (
 				DA3EF5A6172C291E0063861E /* aXTimes.app */,
 				DAAF8D7919D22E6E00A9BB6F /* Ticker Today Extension.appex */,
-				DA1214E619D2393B00B3EF2C /* TestsA.xctest */,
 				DA202FCD1B14D1380037472E /* WatchKit Extension.appex */,
 				DA202FD91B14D1380037472E /* WatchKit App.app */,
 				DA53987F1EA19CFC00FA435C /* Unit Tests.xctest */,
@@ -901,6 +852,7 @@
 			isa = PBXGroup;
 			children = (
 				DA3B961F174FCBCD00A1CAD9 /* MainStoryboard.storyboard */,
+				71770001EE8842EAADD50001 /* PrivacyInfo.xcprivacy */,
 				DA0A5D361EA7DC6F00AE2487 /* LaunchScreen.storyboard */,
 				DA226807175A20B40019FBA2 /* Localizable.strings */,
 				DAD5165C1AE56BC400A48DB4 /* Images.xcassets */,
@@ -1310,26 +1262,6 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		DA1214E519D2393B00B3EF2C /* TestsA */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = DA1214EE19D2393B00B3EF2C /* Build configuration list for PBXNativeTarget "TestsA" */;
-			buildPhases = (
-				DA1214E219D2393B00B3EF2C /* Sources */,
-				DA1214E319D2393B00B3EF2C /* Frameworks */,
-				DA1214E419D2393B00B3EF2C /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				DA3FC3C019D23F980090CD25 /* PBXTargetDependency */,
-				DA2E6B9B19F9705B003CA264 /* PBXTargetDependency */,
-				DA2E6B9D19F9709C003CA264 /* PBXTargetDependency */,
-			);
-			name = TestsA;
-			productName = aXTimesTests;
-			productReference = DA1214E619D2393B00B3EF2C /* TestsA.xctest */;
-			productType = "com.apple.product-type.bundle.unit-test";
-		};
 		DA202FCC1B14D1380037472E /* WatchKit Extension */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = DA202FED1B14D1380037472E /* Build configuration list for PBXNativeTarget "WatchKit Extension" */;
@@ -1372,7 +1304,6 @@
 				DA3EF5A2172C291E0063861E /* Sources */,
 				DA3EF5A3172C291E0063861E /* Frameworks */,
 				DA3EF5A4172C291E0063861E /* Resources */,
-				DADFC2F4174A637B00242F90 /* List TODO and FIXME notes */,
 			);
 			buildRules = (
 			);
@@ -1431,12 +1362,6 @@
 				LastUpgradeCheck = 0920;
 				ORGANIZATIONNAME = aXimilate;
 				TargetAttributes = {
-					DA1214E519D2393B00B3EF2C = {
-						CreatedOnToolsVersion = 6.0.1;
-						DevelopmentTeam = L3N5HS5TEM;
-						LastSwiftMigration = 0800;
-						TestTargetID = DA3EF5A5172C291E0063861E;
-					};
 					DA202FCC1B14D1380037472E = {
 						CreatedOnToolsVersion = 6.3.2;
 						DevelopmentTeam = L3N5HS5TEM;
@@ -1504,7 +1429,6 @@
 			projectRoot = "";
 			targets = (
 				DA3EF5A5172C291E0063861E /* aXTimes */,
-				DA1214E519D2393B00B3EF2C /* TestsA */,
 				DAAF8D7819D22E6E00A9BB6F /* Ticker Today Extension */,
 				DA202FCC1B14D1380037472E /* WatchKit Extension */,
 				DA202FD81B14D1380037472E /* WatchKit App */,
@@ -1514,13 +1438,6 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		DA1214E419D2393B00B3EF2C /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		DA202FCB1B14D1380037472E /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -1560,6 +1477,7 @@
 				DA6F83321CDA0A37005CC2C7 /* AXSwitchTableViewCell.xib in Resources */,
 				DA5204671B9E330300E41586 /* AXPauseTableViewCell.xib in Resources */,
 				DA96285C1CE237600065CD98 /* expandableImage.png in Resources */,
+				71770001EE8842EAADD50002 /* PrivacyInfo.xcprivacy in Resources */,
 				DA0A5D371EA7DC6F00AE2487 /* LaunchScreen.storyboard in Resources */,
 				DA8C03BF1D95773400879851 /* ColorSimpleProjectListTableViewCell.xib in Resources */,
 				DAD5165D1AE56BC400A48DB4 /* Images.xcassets in Resources */,
@@ -1600,61 +1518,7 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
-/* Begin PBXShellScriptBuildPhase section */
-		DA83159E1DD3CA6F002DBE9A /* SwiftLint */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-			);
-			name = SwiftLint;
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "if which swiftlint >/dev/null; then\necho \"warning: SwiftLint not installed, download from https://github.com/realm/SwiftLint\"\nelse\necho \"warning: SwiftLint not installed, download from https://github.com/realm/SwiftLint\"\nfi";
-		};
-		DADFC2E817491CB600242F90 /* Format code with CodeFormatter Uncrustify */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-			);
-			name = "Format code with CodeFormatter Uncrustify";
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "exit 0\nsh CodeFormatter/scripts/formatAllSources.sh ./aXTimes";
-		};
-		DADFC2F4174A637B00242F90 /* List TODO and FIXME notes */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-			);
-			name = "List TODO and FIXME notes";
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "KEYWORDS=\"TODO|FIXME|\\?\\?\\?:|!!!:\"\nfind \"${SRCROOT}\" \\( -name \"*.h\" -or -name \"*.m\" \\) -print0 | \\\nxargs -0 grep -E --with-filename --line-number --only-matching \"($KEYWORDS).*\\$\" | \\\nperl -p -e \"s/($KEYWORDS)/ note: \\$1/\"";
-		};
-/* End PBXShellScriptBuildPhase section */
-
 /* Begin PBXSourcesBuildPhase section */
-		DA1214E219D2393B00B3EF2C /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				DA1214F219D239D400B3EF2C /* AXTimesTests.m in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		DA202FC91B14D1380037472E /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -1867,21 +1731,6 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		DA2E6B9B19F9705B003CA264 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = DA3EF5A5172C291E0063861E /* aXTimes */;
-			targetProxy = DA2E6B9A19F9705B003CA264 /* PBXContainerItemProxy */;
-		};
-		DA2E6B9D19F9709C003CA264 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = DA3EF5A5172C291E0063861E /* aXTimes */;
-			targetProxy = DA2E6B9C19F9709C003CA264 /* PBXContainerItemProxy */;
-		};
-		DA3FC3C019D23F980090CD25 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = DA3EF5A5172C291E0063861E /* aXTimes */;
-			targetProxy = DA3FC3BF19D23F980090CD25 /* PBXContainerItemProxy */;
-		};
 		DA5398851EA19CFC00FA435C /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = DA3EF5A5172C291E0063861E /* aXTimes */;
@@ -1942,81 +1791,6 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
-		DA1214EF19D2393B00B3EF2C /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CLANG_ENABLE_MODULES = YES;
-				CLANG_WARN_BOOL_CONVERSION = YES;
-				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
-				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-				CLANG_WARN_UNREACHABLE_CODE = YES;
-				CODE_SIGN_IDENTITY = "iPhone Developer";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
-				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				FRAMEWORK_SEARCH_PATHS = (
-					"$(SDKROOT)/Developer/Library/Frameworks",
-					"$(inherited)",
-					"$(DEVELOPER_FRAMEWORKS_DIR)",
-				);
-				GCC_PREPROCESSOR_DEFINITIONS = (
-					"DEBUG=1",
-					"$(inherited)",
-				);
-				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
-				GCC_WARN_UNDECLARED_SELECTOR = YES;
-				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
-				GCC_WARN_UNUSED_FUNCTION = YES;
-				INFOPLIST_FILE = aXTimesTests/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				"IPHONEOS_DEPLOYMENT_TARGET[sdk=iphonesimulator*]" = 17.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
-				MTL_ENABLE_DEBUG_INFO = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.aXimilate.$(PRODUCT_NAME:rfc1034identifier)";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE = "";
-				SWIFT_VERSION = 3.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/aXTimes.app/aXTimes";
-			};
-			name = Debug;
-		};
-		DA1214F019D2393B00B3EF2C /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CLANG_ENABLE_MODULES = YES;
-				CLANG_WARN_BOOL_CONVERSION = YES;
-				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
-				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-				CLANG_WARN_UNREACHABLE_CODE = YES;
-				CODE_SIGN_IDENTITY = "iPhone Developer";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
-				ENABLE_NS_ASSERTIONS = NO;
-				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				FRAMEWORK_SEARCH_PATHS = (
-					"$(SDKROOT)/Developer/Library/Frameworks",
-					"$(inherited)",
-					"$(DEVELOPER_FRAMEWORKS_DIR)",
-				);
-				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
-				GCC_WARN_UNDECLARED_SELECTOR = YES;
-				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
-				GCC_WARN_UNUSED_FUNCTION = YES;
-				INFOPLIST_FILE = aXTimesTests/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				"IPHONEOS_DEPLOYMENT_TARGET[sdk=iphonesimulator*]" = 17.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
-				MTL_ENABLE_DEBUG_INFO = NO;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.aXimilate.$(PRODUCT_NAME:rfc1034identifier)";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE = "";
-				SWIFT_VERSION = 3.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/aXTimes.app/aXTimes";
-			};
-			name = Release;
-		};
 		DA202FE81B14D1380037472E /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -2485,42 +2259,6 @@
 			};
 			name = AdHoc;
 		};
-		DA5908F41B5B2EA60042D7BB /* AdHoc */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CLANG_ENABLE_MODULES = YES;
-				CLANG_WARN_BOOL_CONVERSION = YES;
-				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
-				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-				CLANG_WARN_UNREACHABLE_CODE = YES;
-				CODE_SIGN_IDENTITY = "iPhone Developer";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
-				ENABLE_NS_ASSERTIONS = NO;
-				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				FRAMEWORK_SEARCH_PATHS = (
-					"$(SDKROOT)/Developer/Library/Frameworks",
-					"$(inherited)",
-					"$(DEVELOPER_FRAMEWORKS_DIR)",
-				);
-				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
-				GCC_WARN_UNDECLARED_SELECTOR = YES;
-				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
-				GCC_WARN_UNUSED_FUNCTION = YES;
-				INFOPLIST_FILE = aXTimesTests/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				"IPHONEOS_DEPLOYMENT_TARGET[sdk=iphonesimulator*]" = 17.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
-				MTL_ENABLE_DEBUG_INFO = NO;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.aXimilate.$(PRODUCT_NAME:rfc1034identifier)";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE = "";
-				SWIFT_VERSION = 3.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/aXTimes.app/aXTimes";
-			};
-			name = AdHoc;
-		};
 		DA5908F51B5B2EA60042D7BB /* AdHoc */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -2699,16 +2437,6 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		DA1214EE19D2393B00B3EF2C /* Build configuration list for PBXNativeTarget "TestsA" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				DA1214EF19D2393B00B3EF2C /* Debug */,
-				DA1214F019D2393B00B3EF2C /* Release */,
-				DA5908F41B5B2EA60042D7BB /* AdHoc */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		DA202FEC1B14D1380037472E /* Build configuration list for PBXNativeTarget "WatchKit App" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

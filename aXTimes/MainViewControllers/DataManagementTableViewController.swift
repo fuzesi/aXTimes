@@ -130,7 +130,7 @@ class DataManagementTableViewController: UITableViewController {
     private func startRestoreBackup() {
         // Import an external document. The user selects an external document. The document picker copies the document, leaving the original unchanged.
         let controller = UIDocumentPickerViewController(
-            forOpeningContentTypes: [.text],
+            forOpeningContentTypes: [.json, .plainText],
             asCopy: true)
         controller.delegate = self
         controller.allowsMultipleSelection = false

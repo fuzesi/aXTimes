@@ -95,7 +95,6 @@ extension SettingsManager {
         setClientColorRotationIndex(0)
 
         defaults.set(true, forKey: SettingConstants.launchedOnce)
-        defaults.synchronize()
     }
 
     @objc var currencyIso: String {
@@ -104,7 +103,6 @@ extension SettingsManager {
         }
         set {
             UserDefaults.standard.set(newValue, forKey: SettingConstants.currencyIso)
-            UserDefaults.standard.synchronize()
         }
     }
 
@@ -114,7 +112,6 @@ extension SettingsManager {
         }
         set {
             UserDefaults.standard.set(newValue.rawValue, forKey: SettingConstants.timeFormatting)
-            UserDefaults.standard.synchronize()
         }
     }
 
@@ -127,7 +124,6 @@ extension SettingsManager {
         }
         set {
             UserDefaults.standard.set(newValue, forKey: SettingConstants.hoursperday)
-            UserDefaults.standard.synchronize()
         }
     }
 
@@ -150,7 +146,6 @@ extension SettingsManager {
         }
         set {
             UserDefaults.standard.set(newValue, forKey: SettingConstants.workingWeek)
-            UserDefaults.standard.synchronize()
         }
     }
 
@@ -160,7 +155,6 @@ extension SettingsManager {
         }
         set {
             UserDefaults.standard.set(newValue, forKey: SettingConstants.exportEmail)
-            UserDefaults.standard.synchronize()
         }
     }
 
@@ -170,7 +164,6 @@ extension SettingsManager {
         }
         set {
             UserDefaults.standard.set(newValue, forKey: SettingConstants.exportLanguageLocale)
-            UserDefaults.standard.synchronize()
         }
     }
 
@@ -188,7 +181,6 @@ extension SettingsManager {
         }
         set {
             UserDefaults.standard.set(newValue, forKey: SettingConstants.exportDecimalSeparator)
-            UserDefaults.standard.synchronize()
         }
     }
 
@@ -210,7 +202,6 @@ extension SettingsManager {
         }
         set {
             UserDefaults.standard.set(newValue, forKey: SettingConstants.exportInclTimeZone)
-            UserDefaults.standard.synchronize()
         }
     }
 
@@ -220,7 +211,6 @@ extension SettingsManager {
         }
         set {
             UserDefaults.standard.set(newValue, forKey: SettingConstants.exportWage)
-            UserDefaults.standard.synchronize()
         }
     }
 
@@ -230,7 +220,6 @@ extension SettingsManager {
         }
         set {
             UserDefaults.standard.set(newValue, forKey: SettingConstants.shakeToUndo)
-            UserDefaults.standard.synchronize()
         }
     }
 
@@ -240,7 +229,6 @@ extension SettingsManager {
         }
         set {
             UserDefaults.standard.set(newValue, forKey: SettingConstants.projectsNoProject)
-            UserDefaults.standard.synchronize()
             if newValue {
                 isCheckinSettingLastProject = !newValue
             }
@@ -255,7 +243,6 @@ extension SettingsManager {
         }
         set {
             UserDefaults.standard.set(newValue, forKey: SettingConstants.projectsLastProject)
-            UserDefaults.standard.synchronize()
             if newValue {
                 isCheckinSettingNoProject = !newValue
             }

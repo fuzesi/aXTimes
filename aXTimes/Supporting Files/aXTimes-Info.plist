@@ -21,7 +21,7 @@
 			<string>Default</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>public.text</string>
+				<string>public.json</string>
 			</array>
 		</dict>
 	</array>

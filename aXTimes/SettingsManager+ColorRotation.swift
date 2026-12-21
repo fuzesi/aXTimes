@@ -59,7 +59,6 @@ extension SettingsManager {
 
     @objc func setProjectColorRotationIndex(_ index: UInt) {
         UserDefaults.standard.set(index, forKey: SettingConstants.projectColorRotation)
-        UserDefaults.standard.synchronize()
     }
 
     private func projectColorRotationIndex() -> Int {
@@ -68,7 +67,6 @@ extension SettingsManager {
 
     @objc func setClientColorRotationIndex(_ index: UInt) {
         UserDefaults.standard.set(index, forKey: SettingConstants.clientColorRotation)
-        UserDefaults.standard.synchronize()
     }
 
     private func clientColorRotationIndex() -> Int {
