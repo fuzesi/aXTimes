@@ -18,7 +18,7 @@ final class AXEditSubProjectTableViewController: UITableViewController, UITextFi
 
     init(store: AXDataStore = AXDataStore.sharedInstance()) {
         self.store = store
-        super.init(style: .grouped)
+        super.init(style: .insetGrouped)
     }
 
     required init?(coder: NSCoder) {
@@ -33,6 +33,7 @@ final class AXEditSubProjectTableViewController: UITableViewController, UITextFi
             tableView.register(UINib(nibName: id, bundle: nil), forCellReuseIdentifier: id)
         }
         navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(done))
+        navigationItem.rightBarButtonItem?.tintColor = DetailPalette.teal
         navigationItem.rightBarButtonItem?.isEnabled = false
         navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancel))
         tableView.rowHeight = UITableView.automaticDimension
@@ -67,6 +68,7 @@ final class AXEditSubProjectTableViewController: UITableViewController, UITextFi
             if project.parent?.useSubProjectsBudget?.boolValue == true { sections.append([.budget]) }
             sections.append([.delete])
         }
+        SettingsStyle.configure(tableView, navigationItem)
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -95,6 +97,7 @@ final class AXEditSubProjectTableViewController: UITableViewController, UITextFi
         case .name, .code:
             let cell = tableView.dequeueReusableCell(withIdentifier: inputID, for: indexPath)
             guard let input = cell as? AXTextFieldTableViewCell else { return cell }
+            SettingsStyle.input(input)
             input.customTextLabel.text = row == .name ? "Name".localized : "Code".localized
             input.textField.text = row == .name ? subProject?.name : subProject?.code
             input.textField.placeholder = row == .name ? "Required".localized : ""
@@ -106,6 +109,7 @@ final class AXEditSubProjectTableViewController: UITableViewController, UITextFi
             number.customTextLabel.text = "Budget in days".localized
             number.textField.text = subProject?.budget?.stringValueNumberFormatted()
             number.textField.placeholder = ""
+            SettingsStyle.input(number)
             number.delegate = self
             configure(number.textField, for: row)
             return number
@@ -115,10 +119,10 @@ final class AXEditSubProjectTableViewController: UITableViewController, UITextFi
             let cell = tableView.dequeueReusableCell(withIdentifier: id)
                 ?? UITableViewCell(style: .value1, reuseIdentifier: id)
             cell.backgroundColor = .white
-            cell.detailTextLabel?.textColor = .black
+            SettingsStyle.standard(cell)
             cell.detailTextLabel?.text = deleting ? " " : subProject?.projectDescription
             cell.textLabel?.text = deleting ? "Delete Subproject".localized : "Description".localized
-            if deleting { cell.textLabel?.textColor = .red }
+            if deleting { cell.textLabel?.textColor = .systemRed }
             cell.selectionStyle = deleting ? .none : .default
             cell.accessoryType = deleting ? .none : .disclosureIndicator
             return cell

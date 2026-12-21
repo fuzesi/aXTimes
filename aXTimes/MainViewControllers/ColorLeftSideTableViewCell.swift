@@ -20,28 +20,8 @@ class ColorLeftSideTableViewCell: AXNibTableCell {
         self.contentView.preservesSuperviewLayoutMargins = true
         self.preservesSuperviewLayoutMargins = true
 
-        self.setupTextUI()
-        if #available(iOS 10.0, *) {
-            self.customTextLabel.adjustsFontForContentSizeCategory = true
-            self.customDetailTextLabel.adjustsFontForContentSizeCategory = true
-        }
-        NotificationCenter.default.addObserver(self,
-                                               selector:#selector(preferredContentSizeChanged(notification:)),
-                                               name: UIContentSizeCategory.didChangeNotification,
-                                               object: nil)
-    }
-
-    deinit {
-        NotificationCenter.default.removeObserver(self)
-    }
-
-    @objc func preferredContentSizeChanged(notification: NSNotification) {
-        self.setupTextUI()
-    }
-
-    @objc func setupTextUI() {
-        self.customTextLabel.font = UIFont.preferredFont(forTextStyle: .body)
-        self.customDetailTextLabel.font = UIFont.preferredFont(forTextStyle: .body)
+        SettingsStyle.label(customTextLabel)
+        SettingsStyle.label(customDetailTextLabel, value: true)
     }
 
     override func setSelected(_ selected: Bool, animated: Bool) {

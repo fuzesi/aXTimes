@@ -7,7 +7,7 @@ class CustomerListViewController: UITableViewController, @MainActor NSFetchedRes
     private var customerSection = 0
 
     override init(style: UITableView.Style = .grouped) {
-        super.init(style: style)
+        super.init(style: .insetGrouped)
     }
 
     required init?(coder: NSCoder) {
@@ -17,9 +17,7 @@ class CustomerListViewController: UITableViewController, @MainActor NSFetchedRes
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Clients".localized
-        navigationItem.rightBarButtonItem = tableView.style == .insetGrouped
-            ? SettingsStyle.addButton("New Client".localized, target: self, action: #selector(addCustomer))
-            : UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(addCustomer))
+        navigationItem.rightBarButtonItem = SettingsStyle.addButton("New Client".localized, target: self, action: #selector(addCustomer))
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 44
     }
@@ -28,6 +26,8 @@ class CustomerListViewController: UITableViewController, @MainActor NSFetchedRes
         customerSection = section
         results = AXDataStore.sharedInstance().getAllActiveCustomers(with: context)
         results?.delegate = self
+        // Creating the header can query the row count immediately.
+        SettingsStyle.configure(tableView, navigationItem)
     }
 
     var customerCount: Int { results?.fetchedObjects?.count ?? 0 }
@@ -92,7 +92,6 @@ final class AXClientSettingsTableViewController: CustomerListViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        SettingsStyle.configure(tableView, navigationItem)
         tableView.register(UINib(nibName: cellID, bundle: nil), forCellReuseIdentifier: cellID)
         loadCustomers(in: context, section: 0)
     }
@@ -111,7 +110,6 @@ final class AXClientSettingsTableViewController: CustomerListViewController {
         let cell = tableView.dequeueReusableCell(withIdentifier: cellID, for: indexPath)
         guard let item = cell as? ColorLeftSideTableViewCell, let customer = customer(at: indexPath) else { return cell }
         item.accessoryType = .disclosureIndicator
-        SettingsStyle.label(item.customTextLabel)
         item.customDetailTextLabel.text = ""
         item.customTextLabel.text = customer.displayName
         item.colorView.backgroundColor = customer.color

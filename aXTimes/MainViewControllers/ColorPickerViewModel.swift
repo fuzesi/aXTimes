@@ -52,7 +52,7 @@ class ColorPickerViewModel: NSObject, ColorPickerViewModelProtocol {
     }
     
     func color(indexPath: IndexPath) -> UIColor? {
-        guard colors.count >= indexPath.row else {
+        guard indexPath.section == 0, colors.indices.contains(indexPath.row) else {
             return nil
         }
         return colors[indexPath.row]

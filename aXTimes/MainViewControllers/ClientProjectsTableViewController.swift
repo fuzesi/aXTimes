@@ -14,7 +14,7 @@ class ClientProjectsTableViewController: UITableViewController {
     private let colorCellIdentifier = String(describing: ColorProjectListTableViewCell.self)
 
     override init(style: UITableView.Style) {
-        super.init(style: .grouped)
+        super.init(style: .insetGrouped)
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -23,6 +23,7 @@ class ClientProjectsTableViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SettingsStyle.configure(tableView, navigationItem)
         title = LocalizationConstants.projects
 
         tableView.rowHeight = UITableView.automaticDimension

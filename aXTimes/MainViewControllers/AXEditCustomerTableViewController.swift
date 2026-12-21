@@ -43,7 +43,7 @@ final class AXEditCustomerTableViewController: UITableViewController, UITextFiel
 
     init(store: AXDataStore = AXDataStore.sharedInstance()) {
         self.store = store
-        super.init(style: .grouped)
+        super.init(style: .insetGrouped)
     }
 
     required init?(coder: NSCoder) {
@@ -58,6 +58,7 @@ final class AXEditCustomerTableViewController: UITableViewController, UITextFiel
             tableView.register(UINib(nibName: id, bundle: nil), forCellReuseIdentifier: id)
         }
         navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(done))
+        navigationItem.rightBarButtonItem?.tintColor = DetailPalette.teal
         navigationItem.rightBarButtonItem?.isEnabled = false
         navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancel))
         tableView.rowHeight = UITableView.automaticDimension
@@ -89,6 +90,7 @@ final class AXEditCustomerTableViewController: UITableViewController, UITextFiel
         } else {
             cancel()
         }
+        SettingsStyle.configure(tableView, navigationItem)
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -119,6 +121,7 @@ final class AXEditCustomerTableViewController: UITableViewController, UITextFiel
         case .input(let field):
             let cell = tableView.dequeueReusableCell(withIdentifier: inputID, for: indexPath)
             guard let input = cell as? AXTextFieldTableViewCell else { return cell }
+            SettingsStyle.input(input)
             input.customTextLabel.text = field.title
             input.textField.tag = field.rawValue
             input.textField.text = customer?[keyPath: field.key]
@@ -129,6 +132,7 @@ final class AXEditCustomerTableViewController: UITableViewController, UITextFiel
         case .color:
             let cell = tableView.dequeueReusableCell(withIdentifier: colorID, for: indexPath)
             guard let color = cell as? ColorRightSideTableViewCell else { return cell }
+            SettingsStyle.label(color.customTextLabel)
             color.customTextLabel.text = "Colour".localized
             color.colorView.backgroundColor = customer?.color
             color.accessoryType = .disclosureIndicator
@@ -136,6 +140,7 @@ final class AXEditCustomerTableViewController: UITableViewController, UITextFiel
         case .notes:
             let cell = tableView.dequeueReusableCell(withIdentifier: notesID, for: indexPath)
             guard let notes = cell as? AXStandardTableViewCell else { return cell }
+            EntryEditorStyle.labels(notes.customTextLabel, notes.customDetailTextLabel, active: false)
             notes.selectionStyle = .default
             notes.customTextLabel.text = "Description".localized
             notes.customDetailTextLabel.text = customer?.notes
@@ -148,9 +153,9 @@ final class AXEditCustomerTableViewController: UITableViewController, UITextFiel
                 ?? UITableViewCell(style: .value1, reuseIdentifier: id)
             cell.backgroundColor = .white
             cell.detailTextLabel?.text = " "
-            cell.detailTextLabel?.textColor = .black
+            SettingsStyle.standard(cell)
             cell.textLabel?.text = deleting ? "Delete Client".localized : "Projects".localized
-            if deleting { cell.textLabel?.textColor = .red }
+            if deleting { cell.textLabel?.textColor = .systemRed }
             cell.accessoryType = deleting ? .none : .disclosureIndicator
             return cell
         }

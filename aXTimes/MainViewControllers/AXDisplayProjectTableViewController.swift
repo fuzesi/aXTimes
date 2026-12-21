@@ -38,7 +38,7 @@ class AXDisplayProjectTableViewController: UITableViewController {
     private let cellIdentifier = "Cell"
 
     override init(style: UITableView.Style) {
-        super.init(style: .grouped)
+        super.init(style: .insetGrouped)
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -47,11 +47,13 @@ class AXDisplayProjectTableViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SettingsStyle.configure(tableView, navigationItem)
         title = LocalizationConstants.projectDetails
         let rightButton = UIBarButtonItem(barButtonSystemItem: .edit,
                                           target: self,
                                           action: #selector(edit))
         navigationItem.rightBarButtonItem = rightButton
+        navigationItem.rightBarButtonItem?.tintColor = DetailPalette.teal
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 44.0
 
@@ -92,22 +94,17 @@ class AXDisplayProjectTableViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        var cell = tableView.dequeueReusableCell(withIdentifier: cellIdentifier)
-        
-        if cell == nil {
-            cell = UITableViewCell(style: .value1, reuseIdentifier: cellIdentifier)
-            cell?.detailTextLabel?.textColor = UIColor.black
-        }
-        
-        
+        let id = indexPath.section == 1 ? "AddSubproject" : cellIdentifier
+        let cell = tableView.dequeueReusableCell(withIdentifier: id)
+            ?? UITableViewCell(style: .value1, reuseIdentifier: id)
+        SettingsStyle.standard(cell)
+        cell.selectionStyle = .none
+        cell.accessoryType = .none
+        cell.textLabel?.text = nil
+        cell.detailTextLabel?.text = nil
+        cell.textLabel?.numberOfLines = 0
+        cell.detailTextLabel?.numberOfLines = 0
 
-        cell?.selectionStyle = .none
-        cell?.accessoryType = .none
-        
-        cell?.textLabel?.text = ""
-        cell?.detailTextLabel?.text = ""
-        
-        // reset (hide) the checkmark label
         switch indexPath.section {
         case 0:
             switch indexPath.row {
@@ -115,72 +112,76 @@ class AXDisplayProjectTableViewController: UITableViewController {
                 // swiftlint:disable force_cast
                 let colorCell = tableView.dequeueReusableCell(withIdentifier: colorRightSideIdentifier,
                                                                  for: indexPath) as! ColorRightSideTableViewCell
+                EntryEditorStyle.labels(colorCell.customTextLabel, colorCell.customDetailTextLabel, active: false)
                 colorCell.customTextLabel.text = LocalizationConstants.name
                 colorCell.customDetailTextLabel.text = project?.name
                 colorCell.colorView.backgroundColor = project?.color
                 colorCell.selectionStyle = .none
                 return colorCell
             case FirstSectionRowIndex.code.rawValue:
-                cell?.textLabel?.text = LocalizationConstants.code
-                cell?.detailTextLabel?.text = project?.code
+                cell.textLabel?.text = LocalizationConstants.code
+                cell.detailTextLabel?.text = project?.code
             case FirstSectionRowIndex.description.rawValue:
                 // swiftlint:disable force_cast
                 let standardCell = tableView.dequeueReusableCell(withIdentifier: standardCellIdentifier,
                                                                  for: indexPath) as! AXStandardTableViewCell
+                EntryEditorStyle.labels(standardCell.customTextLabel, standardCell.customDetailTextLabel, active: false)
                 standardCell.customTextLabel.text = LocalizationConstants.description
                 standardCell.customDetailTextLabel.text = project?.projectDescription
                 return standardCell
             case FirstSectionRowIndex.client.rawValue:
-                cell?.textLabel?.text = LocalizationConstants.client
-                cell?.detailTextLabel?.text = project?.customer?.displayName
+                cell.textLabel?.text = LocalizationConstants.client
+                cell.detailTextLabel?.text = project?.customer?.displayName
             case FirstSectionRowIndex.defaultComment.rawValue:
                 // swiftlint:disable force_cast
                 let standardCell = tableView.dequeueReusableCell(withIdentifier: standardCellIdentifier,
                                                                  for: indexPath) as! AXStandardTableViewCell
+                EntryEditorStyle.labels(standardCell.customTextLabel, standardCell.customDetailTextLabel, active: false)
                 standardCell.customTextLabel.text = LocalizationConstants.defaultComment
                 standardCell.customDetailTextLabel.text = project?.defaultComment
                 return standardCell
             case FirstSectionRowIndex.duration.rawValue:
-                cell?.textLabel?.text = LocalizationConstants.duration
-                cell?.detailTextLabel?.text = project?.timeRangeDisplayValue
+                cell.textLabel?.text = LocalizationConstants.duration
+                cell.detailTextLabel?.text = project?.timeRangeDisplayValue
             case FirstSectionRowIndex.hourlyWage.rawValue:
-                cell?.textLabel?.text = "\(LocalizationConstants.hourlyWage) (\(SettingsManager().currencyIso))"
-                cell?.detailTextLabel?.text = project?.hourlyWage?.stringValueNumberFormatted()
+                cell.textLabel?.text = "\(LocalizationConstants.hourlyWage) (\(SettingsManager().currencyIso))"
+                cell.detailTextLabel?.text = project?.hourlyWage?.stringValueNumberFormatted()
             case FirstSectionRowIndex.budgetDays.rawValue:
-                cell?.textLabel?.text = project?.budgetDaysDescription()
-                cell?.detailTextLabel?.text = project?.budgetDaysDisplayValue()
+                cell.textLabel?.text = project?.budgetDaysDescription()
+                cell.detailTextLabel?.text = project?.budgetDaysDisplayValue()
             case FirstSectionRowIndex.remainingBudget.rawValue:
-                cell?.textLabel?.text = LocalizationConstants.remainingBudget
-                cell?.detailTextLabel?.text = project?.remainingBudgetDaysTotalDisplayValue()
+                cell.textLabel?.text = LocalizationConstants.remainingBudget
+                cell.detailTextLabel?.text = project?.remainingBudgetDaysTotalDisplayValue()
             case FirstSectionRowIndex.timeUnit.rawValue:
-                cell?.textLabel?.text = LocalizationConstants.timeUnit
-                cell?.detailTextLabel?.text = "\(project?.timeUnit?.stringValue ?? "") \(LocalizationConstants.minuteShort)"
+                cell.textLabel?.text = LocalizationConstants.timeUnit
+                cell.detailTextLabel?.text = "\(project?.timeUnit?.stringValue ?? "") \(LocalizationConstants.minuteShort)"
             case FirstSectionRowIndex.rounding.rawValue:
-                cell?.textLabel?.text = LocalizationConstants.rounding
+                cell.textLabel?.text = LocalizationConstants.rounding
                 if let index = project?.roundingBehaviour?.uintValue,
-                    Int(index) <= GlobalConstants.roundingBehaviourNames.count,
-                    Int(index) >= 0 {
-                    cell?.detailTextLabel?.text = GlobalConstants.roundingBehaviourNames[Int(index)]
+                    index < UInt(GlobalConstants.roundingBehaviourNames.count) {
+                    cell.detailTextLabel?.text = GlobalConstants.roundingBehaviourNames[Int(index)]
                 } else {
-                    cell?.detailTextLabel?.text = "--"
+                    cell.detailTextLabel?.text = "--"
                 }
             default:
                 break
             }
 
         case 1:
-            cell?.textLabel?.text = LocalizationConstants.addSubproject
+            cell.textLabel?.text = LocalizationConstants.addSubproject
+            cell.textLabel?.textColor = DetailPalette.teal
+            cell.imageView?.image = UIImage(systemName: "plus.circle")
         case 2:
             let numberOfRowsInSection = tableView.numberOfRows(inSection: indexPath.section)
-            cell?.selectionStyle = .default
+            cell.selectionStyle = .default
             if indexPath.row != numberOfRowsInSection {
-                cell?.textLabel?.text = project?.sortedSubProjects[indexPath.row].name
-                cell?.accessoryType = .disclosureIndicator
+                cell.textLabel?.text = project?.sortedSubProjects[indexPath.row].name
+                cell.accessoryType = .disclosureIndicator
             }
         default:
             break
         }
-        return cell!
+        return cell
     }
 
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {

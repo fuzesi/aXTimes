@@ -18,17 +18,28 @@ final class AXNoteViewController: UIViewController, UITableViewDataSource, UITab
     private let limit: UInt = 30
     private var rows: [List: [Comment]] = [:]
     private var totals: [List: UInt] = [:]
-    private lazy var clearButton = UIBarButtonItem(image: UIImage(named: "eraser"), style: .plain,
+    private lazy var clearButton = UIBarButtonItem(image: UIImage(systemName: "eraser")?.withTintColor(DetailPalette.teal, renderingMode: .alwaysOriginal), style: .plain,
                                                    target: self, action: #selector(clear))
 
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Comment".localized
-        view.backgroundColor = .white
-        textView.textContainerInset = UIEdgeInsets(top: 0, left: 10, bottom: 0, right: 10)
-        textView.font = .preferredFont(forTextStyle: .body)
+        SettingsStyle.navigation(navigationItem)
+        clearButton.accessibilityLabel = "Clear".localized
+        view.backgroundColor = DetailPalette.canvas
+        textView.backgroundColor = .white
+        textView.layer.cornerRadius = 18
+        textView.layer.cornerCurve = .continuous
+        textView.textContainerInset = UIEdgeInsets(top: 16, left: 12, bottom: 16, right: 12)
+        textView.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: ReportStyle.light(17))
+        textView.adjustsFontForContentSizeCategory = true
+        textView.textColor = DetailPalette.ink
+        textView.tintColor = DetailPalette.teal
+        textView.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor, constant: -12).isActive = true
         textView.text = textToDisplay
-        noteSegmentedControl.tintColor = ColorPalette.signature
+        noteSegmentedControl.selectedSegmentTintColor = DetailPalette.teal
+        noteSegmentedControl.setTitleTextAttributes([.foregroundColor: DetailPalette.ink], for: .normal)
+        noteSegmentedControl.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
         for (index, key) in ["Current_segment", "Frequent_segment", "All_segment"].enumerated() {
             noteSegmentedControl.setTitle(key.localized, forSegmentAt: index)
         }
@@ -38,7 +49,7 @@ final class AXNoteViewController: UIViewController, UITableViewDataSource, UITab
         case "ru": noteSegmentedControl.apportionsSegmentWidthsByContent = true
         default: break
         }
-        tableView.backgroundColor = .white
+        ReportStyle.configure(tableView)
         tableView.delegate = self
         tableView.dataSource = self
         let id = "AXStandardTableViewCell"
@@ -98,7 +109,7 @@ final class AXNoteViewController: UIViewController, UITableViewDataSource, UITab
         let cell = tableView.dequeueReusableCell(withIdentifier: "AXStandardTableViewCell", for: path)
         guard let item = cell as? AXStandardTableViewCell, let list = selectedList else { return cell }
         item.backgroundColor = .white
-        item.customTextLabel.textColor = .black
+        SettingsStyle.label(item.customTextLabel)
         item.customTextLabel.text = rows[list]?[path.row].commentText
         item.customDetailTextLabel.text = ""
         return item

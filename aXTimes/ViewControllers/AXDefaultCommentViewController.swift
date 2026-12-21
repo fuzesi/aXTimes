@@ -19,24 +19,27 @@ final class AXDefaultCommentViewController: UIViewController {
         textView.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: ReportStyle.light(17))
         textView.adjustsFontForContentSizeCategory = true
         textView.textColor = DetailPalette.ink
+        view.backgroundColor = DetailPalette.canvas
+        textView.backgroundColor = .white
+        textView.tintColor = DetailPalette.teal
+        textView.layer.cornerRadius = 18
+        textView.layer.cornerCurve = .continuous
+        textView.textContainerInset = UIEdgeInsets(top: 16, left: 12, bottom: 16, right: 12)
         textView.text = initialString
         textView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(textView)
         NSLayoutConstraint.activate([
-            textView.topAnchor.constraint(equalTo: view.topAnchor),
-            textView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            textView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            textView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+            textView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 14),
+            textView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
+            textView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
+            textView.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor, constant: -12)
         ])
 
-        let clearButton = UIBarButtonItem(image: UIImage(named: "eraser")?.withTintColor(DetailPalette.teal, renderingMode: .alwaysOriginal), style: .plain,
+        let clearButton = UIBarButtonItem(image: UIImage(systemName: "eraser")?.withTintColor(DetailPalette.teal, renderingMode: .alwaysOriginal), style: .plain,
                                           target: self, action: #selector(clear))
-        clearButton.tintColor = ColorPalette.signature
+        clearButton.tintColor = DetailPalette.teal
+        clearButton.accessibilityLabel = "Clear".localized
         navigationItem.rightBarButtonItem = clearButton
-        NotificationCenter.default.addObserver(self, selector: #selector(keyboardChanged(_:)),
-                                               name: UIResponder.keyboardDidShowNotification, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(keyboardChanged(_:)),
-                                               name: UIResponder.keyboardWillHideNotification, object: nil)
         textView.becomeFirstResponder()
     }
 
@@ -49,13 +52,5 @@ final class AXDefaultCommentViewController: UIViewController {
     @objc private func clear() {
         textView.text = ""
         delegate?.setStringFromTextView("")
-    }
-
-    @objc private func keyboardChanged(_ notification: Notification) {
-        if notification.name == UIResponder.keyboardWillHideNotification {
-            textView.contentInset = .zero
-        } else if let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect {
-            textView.contentInset.bottom = frame.height
-        }
     }
 }

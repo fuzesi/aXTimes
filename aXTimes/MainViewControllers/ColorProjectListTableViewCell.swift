@@ -24,32 +24,14 @@ class ColorProjectListTableViewCell: AXNibTableCell {
         self.contentView.preservesSuperviewLayoutMargins = true
         self.preservesSuperviewLayoutMargins = true
 
-        self.setupTextUI()
-        if #available(iOS 10.0, *) {
-            self.customTextLabel.adjustsFontForContentSizeCategory = true
-            self.customDetailTextLabel.adjustsFontForContentSizeCategory = true
-            self.customDetailTwoTextLabel.adjustsFontForContentSizeCategory = true
-            self.customSubtitleTextLabel.adjustsFontForContentSizeCategory = true
+        SettingsStyle.label(customTextLabel)
+        SettingsStyle.label(customDetailTextLabel, value: true)
+        ReportStyle.style([customSubtitleTextLabel, customDetailTwoTextLabel], size: 14,
+                          color: DetailPalette.secondary, style: .footnote)
+        for label in [customDetailTextLabel, customDetailTwoTextLabel, customSubtitleTextLabel] {
+            label?.adjustsFontSizeToFitWidth = true
+            label?.minimumScaleFactor = 0.8
         }
-        NotificationCenter.default.addObserver(self,
-                                               selector:#selector(preferredContentSizeChanged(notification:)),
-                                               name: UIContentSizeCategory.didChangeNotification,
-                                               object: nil)
-    }
-
-    deinit {
-        NotificationCenter.default.removeObserver(self)
-    }
-
-    @objc private func preferredContentSizeChanged(notification: NSNotification) {
-        self.setupTextUI()
-    }
-
-    private func setupTextUI() {
-        self.customTextLabel.font = UIFont.preferredFont(forTextStyle: .body)
-        self.customDetailTextLabel.font = UIFont.preferredFont(forTextStyle: .body)
-        self.customDetailTwoTextLabel.font = UIFont.preferredFont(forTextStyle: .body)
-        self.customSubtitleTextLabel.font = UIFont.preferredFont(forTextStyle: .footnote)
     }
 
     override func setSelected(_ selected: Bool, animated: Bool) {

@@ -26,7 +26,8 @@ class ColorPickerViewController: UIViewController, UITableViewDataSource, UITabl
     // MARK: - private methods
 
     @objc func setupTableView() {
-        tableView = UITableView(frame: CGRect.zero, style: .grouped)
+        tableView = UITableView(frame: CGRect.zero, style: .insetGrouped)
+        SettingsStyle.configure(tableView, navigationItem)
         view.addSubview(tableView)
         tableView.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
@@ -35,8 +36,8 @@ class ColorPickerViewController: UIViewController, UITableViewDataSource, UITabl
             tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
-        tableView.rowHeight = UITableView.automaticDimension
-        tableView.estimatedRowHeight = 44.0
+        tableView.rowHeight = 52
+        tableView.estimatedRowHeight = 52
         let nib = UINib(nibName: cellIdentifier, bundle: nil)
         tableView.register(nib, forCellReuseIdentifier: cellIdentifier)
         tableView.dataSource = self
@@ -59,7 +60,14 @@ class ColorPickerViewController: UIViewController, UITableViewDataSource, UITabl
             return UITableViewCell(style: .default, reuseIdentifier: nil)
         }
 
-        colorCell.colorView.backgroundColor = viewModel.color(indexPath: indexPath)
+        let color = viewModel.color(indexPath: indexPath)
+        colorCell.tintColor = DetailPalette.teal
+        colorCell.colorView.backgroundColor = color
+        colorCell.colorView.layer.cornerRadius = 12
+        colorCell.colorView.layer.borderWidth = 0.5
+        colorCell.colorView.layer.borderColor = DetailPalette.ink.withAlphaComponent(0.18).cgColor
+        colorCell.accessibilityLabel = color?.accessibilityName
+        colorCell.accessibilityTraits.insert(.button)
         colorCell.accessoryType = viewModel.isSelected(indexPath: indexPath) ? .checkmark : .none
 
         return colorCell

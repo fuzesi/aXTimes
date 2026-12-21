@@ -1,6 +1,23 @@
 import UIKit
 import CoreData
 
+@MainActor
+enum EntryEditorStyle {
+    static func labels(_ title: UILabel?, _ value: UILabel?, active: Bool, enabled: Bool = true) {
+        SettingsStyle.label(title)
+        SettingsStyle.label(value, value: true)
+        title?.textColor = !enabled ? DetailPalette.secondary : (active ? DetailPalette.teal : DetailPalette.ink)
+        value?.textColor = enabled ? DetailPalette.teal : DetailPalette.secondary
+        value?.adjustsFontSizeToFitWidth = value?.numberOfLines == 1
+        value?.minimumScaleFactor = 0.75
+    }
+
+    static func picker(_ picker: UIDatePicker) {
+        picker.preferredDatePickerStyle = .wheels
+        picker.tintColor = DetailPalette.teal
+    }
+}
+
 @objc(AXDayEntryEditViewController)
 final class AXDayEntryEditViewController: UIViewController, UITableViewDelegate, UITableViewDataSource,
     AXProjectCheckinSettingsViewControllerProtocol, AXNoteViewControllerProtocol {
@@ -10,7 +27,7 @@ final class AXDayEntryEditViewController: UIViewController, UITableViewDelegate,
     var store: AXDataStore = AXDataStore.sharedInstance()
 
     private let settings = SettingsManager()
-    private let table = UITableView(frame: .zero, style: .grouped)
+    private let table = UITableView(frame: .zero, style: .insetGrouped)
     private var draft: NSManagedObjectContext?
     private var pendingComment: String?
     // Keep the stored instant for neighbour queries, even if normalization removes seconds.
@@ -27,6 +44,7 @@ final class AXDayEntryEditViewController: UIViewController, UITableViewDelegate,
     override func viewDidLoad() {
         super.viewDidLoad()
         title = newDayEntry ? "Add entry".localized : "Edit Entry".localized
+        SettingsStyle.configure(table, navigationItem)
         view.addSubview(table)
         table.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
@@ -43,7 +61,7 @@ final class AXDayEntryEditViewController: UIViewController, UITableViewDelegate,
         table.rowHeight = UITableView.automaticDimension
         table.estimatedRowHeight = 44
         navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(done))
-        navigationItem.rightBarButtonItem?.tintColor = .black
+        navigationItem.rightBarButtonItem?.tintColor = DetailPalette.teal
         navigationItem.rightBarButtonItem?.isEnabled = false
         navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancel))
 
@@ -112,7 +130,7 @@ final class AXDayEntryEditViewController: UIViewController, UITableViewDelegate,
             case .start:
                 let cell = standardRow("Check-In".localized)
                 if start != nil { cell.detailTextLabel?.text = dayEntry?.checkInTimeDisplayValue(forTargetDate: date) }
-                if active == .start { cell.detailTextLabel?.textColor = ColorPalette.signature }
+                EntryEditorStyle.labels(cell.textLabel, cell.detailTextLabel, active: active == .start)
                 return cell
             case .end: return checkoutCell(path)
             case .picker: return pickerCell(path)
@@ -122,12 +140,17 @@ final class AXDayEntryEditViewController: UIViewController, UITableViewDelegate,
             guard pauses.indices.contains(path.row) else {
                 let cell = standardRow("Add Pause".localized)
                 cell.isUserInteractionEnabled = canAddPause
-                cell.textLabel?.isEnabled = cell.isUserInteractionEnabled
+                cell.textLabel?.textColor = canAddPause ? DetailPalette.teal : DetailPalette.secondary
+                cell.imageView?.image = UIImage(systemName: "plus.circle")
+                cell.imageView?.tintColor = cell.textLabel?.textColor
                 return cell
             }
             let cell = table.dequeueReusableCell(withIdentifier: "AXPauseTableViewCell", for: path)
             guard let item = cell as? AXPauseTableViewCell else { return cell }
             let pause = pauses[path.row]
+            SettingsStyle.label(item.customTextLabel)
+            SettingsStyle.label(item.timeRangeLabel, value: true)
+            ReportStyle.style([item.totalTimeLabel], size: 15, color: DetailPalette.secondary, style: .subheadline)
             item.customTextLabel.text = "Pause".localized
             item.timeRangeLabel.text = pause.timeRangeDisplayValue(forTargetDate: date)
             item.totalTimeLabel.text = pause.endTime == nil ? "" : pause.hoursPausedDisplayValue
@@ -137,8 +160,7 @@ final class AXDayEntryEditViewController: UIViewController, UITableViewDelegate,
             guard let item = cell as? AXStandardTableViewCell else { return cell }
             let enabled = path.row == 0 || dayEntry?.project?.isBasic == true
             item.isUserInteractionEnabled = enabled
-            item.customTextLabel.isEnabled = enabled
-            item.customDetailTextLabel.isEnabled = enabled
+            EntryEditorStyle.labels(item.customTextLabel, item.customDetailTextLabel, active: false, enabled: enabled)
             item.selectionStyle = enabled ? .default : .none
             item.accessoryType = enabled ? .disclosureIndicator : .none
             if path.row == 0 {
@@ -146,13 +168,14 @@ final class AXDayEntryEditViewController: UIViewController, UITableViewDelegate,
                 item.customDetailTextLabel.text = pendingComment ?? dayEntry?.comment
             } else {
                 let label = "Hourly wage".localized
-                item.customTextLabel.text = enabled ? label : "\(label) (\(dayEntry?.project?.displayNameForHourlyWage() ?? ""))"
+                let projectName = dayEntry?.project?.displayNameForHourlyWage() ?? ""
+                item.customTextLabel.text = enabled || projectName.isEmpty ? label : "\(label) (\(projectName))"
                 item.customDetailTextLabel.text = "\(dayEntry?.hourlyWageAsDecimalString ?? "") \(settings.currencyIso)"
             }
             return item
         default:
             let cell = standardRow("Delete entry".localized)
-            cell.textLabel?.textColor = .red
+            cell.textLabel?.textColor = .systemRed
             return cell
         }
     }
@@ -161,12 +184,10 @@ final class AXDayEntryEditViewController: UIViewController, UITableViewDelegate,
         let cell = table.dequeueReusableCell(withIdentifier: "Cell") ?? UITableViewCell(style: .value1, reuseIdentifier: "Cell")
         cell.accessoryType = .none
         cell.isUserInteractionEnabled = true
-        cell.textLabel?.isEnabled = true
-        cell.detailTextLabel?.isEnabled = true
         cell.textLabel?.text = title
         cell.detailTextLabel?.text = " "
-        cell.textLabel?.textColor = .black
-        cell.detailTextLabel?.textColor = .black
+        cell.imageView?.image = nil
+        SettingsStyle.standard(cell)
         cell.detailTextLabel?.numberOfLines = 1
         return cell
     }
@@ -180,17 +201,17 @@ final class AXDayEntryEditViewController: UIViewController, UITableViewDelegate,
         let cell = table.dequeueReusableCell(withIdentifier: "DeletionCell", for: path)
         guard let item = cell as? DeletionCell else { return cell }
         item.isUserInteractionEnabled = canCheckOut
-        item.customTextLabel.isEnabled = canCheckOut
-        item.customDetailTextLabel.isEnabled = canCheckOut
+        EntryEditorStyle.labels(item.customTextLabel, item.customDetailTextLabel, active: active == .end, enabled: canCheckOut)
         item.selectionStyle = canCheckOut ? .default : .none
         item.customTextLabel.text = "Check-Out".localized
-        item.customDetailTextLabel.textColor = active == .end ? ColorPalette.signature : .black
         item.customDetailTextLabel.text = end == nil ? "" : dayEntry?.checkOutTimeDisplayValue(forTargetDate: date)
         item.accessoryView = nil
         if end != nil, dayEntry?.checkOutTimeZone != dayEntry?.checkInTimeZone {
             let tint = UIColor(red: 162/255, green: 21/255, blue: 108/255, alpha: 1)
             item.accessoryView = UIImageView(image: UIImage(named: "globus_fine.png")?.withBurnTint(tint))
         }
+        item.deletionButton.setImage(UIImage(systemName: "trash"), for: .normal)
+        item.deletionButton.accessibilityLabel = "Check-Out".localized + ", " + "Clear".localized
         item.deletionButton.isHidden = !canClearEnd
         item.deletionButton.addTarget(self, action: #selector(clearEnd), for: .touchUpInside)
         return item
@@ -286,7 +307,7 @@ final class AXDayEntryEditViewController: UIViewController, UITableViewDelegate,
     private func pickerCell(_ path: IndexPath) -> UITableViewCell {
         let cell = table.dequeueReusableCell(withIdentifier: "AXDatePickerTableViewCell", for: path)
         guard let picker = (cell as? AXDatePickerTableViewCell)?.datePicker else { return cell }
-        picker.preferredDatePickerStyle = .wheels
+        EntryEditorStyle.picker(picker)
         picker.maximumDate = nil
         picker.minimumDate = nil
         let checkingIn = active == .start

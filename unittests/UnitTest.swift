@@ -2024,7 +2024,7 @@ final class UnitTest: XCTestCase {
             return item
         }
         let beta = customer("Beta", "#165FBA")
-        let alpha = customer("Alpha", "#EA5D23")
+        let alpha = customer("Alpha Beispiel GmbH", "#EA5D23")
         _ = customer("Archived", "#000000", active: false)
         let project = Project(context: context)
         project.customer = beta
@@ -2044,6 +2044,7 @@ final class UnitTest: XCTestCase {
             let path = IndexPath(row: row, section: 0)
             let cell = try XCTUnwrap(table.cellForRow(at: path) as? ColorLeftSideTableViewCell)
             XCTAssertEqual(cell.customTextLabel.text, item.displayName)
+            XCTAssertGreaterThan(cell.customTextLabel.bounds.width, 90)
             XCTAssertEqual(cell.colorView.backgroundColor, item.color)
             XCTAssertEqual(cell.accessoryType, .disclosureIndicator)
         }
@@ -2056,6 +2057,7 @@ final class UnitTest: XCTestCase {
         choices.reloadData()
         choices.layoutIfNeeded()
         XCTAssertEqual(picker.title, list.title)
+        XCTAssertEqual(choices.style, .insetGrouped)
         XCTAssertNotNil(picker.navigationItem.rightBarButtonItem)
         XCTAssertEqual(choices.numberOfRows(inSection: 0), 1)
         XCTAssertEqual(choices.numberOfRows(inSection: 1), 2)
@@ -2172,7 +2174,8 @@ final class UnitTest: XCTestCase {
             let draft = try XCTUnwrap(editor.customer)
             XCTAssertTrue(draft.managedObjectContext?.parent === context)
             XCTAssertEqual(editor.title, (isNew ? "New Client" : "Edit Client").localized)
-            XCTAssertEqual(table.style, .grouped)
+            XCTAssertEqual(table.style, .insetGrouped)
+            XCTAssertEqual(table.backgroundColor, DetailPalette.canvas)
             XCTAssertEqual(table.numberOfSections, isNew ? 3 : 4)
             let done = try XCTUnwrap(editor.navigationItem.rightBarButtonItem)
             XCTAssertEqual(done.isEnabled, !isNew)
@@ -2182,6 +2185,9 @@ final class UnitTest: XCTestCase {
             }
             let name = try field(0, 0)
             XCTAssertEqual(name.placeholder, "Required".localized)
+            XCTAssertEqual(name.font?.fontName, ReportStyle.light(17).fontName)
+            XCTAssertEqual(done.tintColor, DetailPalette.teal)
+            XCTAssertEqual(name.textColor, DetailPalette.teal)
             let gestures = Set(table.gestureRecognizers ?? [])
             name.delegate?.textFieldDidBeginEditing?(name)
             let tap = try XCTUnwrap(table.gestureRecognizers?.first { $0 is UITapGestureRecognizer && !gestures.contains($0) })
@@ -2204,7 +2210,22 @@ final class UnitTest: XCTestCase {
             editor.tableView(table, didSelectRowAt: IndexPath(row: 2, section: 0))
             let colors = try XCTUnwrap(navigation.topViewController as? ColorPickerViewController)
             XCTAssertEqual(colors.viewModel.numberOfRowsInSection, SettingsManager().colorPool.count)
-            colors.viewModel.selectedIndexPath(indexPath: IndexPath(row: 2, section: 0))
+            colors.view.frame = CGRect(x: 0, y: 0, width: 390, height: 700)
+            colors.view.layoutIfNeeded()
+            let palette = try XCTUnwrap(colors.view.subviews.compactMap { $0 as? UITableView }.first)
+            XCTAssertEqual(palette.style, .insetGrouped)
+            let invalid = IndexPath(row: colors.viewModel.numberOfRowsInSection, section: 0)
+            XCTAssertNil(colors.viewModel.color(indexPath: invalid))
+            let first = IndexPath(row: 0, section: 0)
+            let third = IndexPath(row: 2, section: 0)
+            colors.tableView(palette, didSelectRowAt: first)
+            colors.tableView(palette, didSelectRowAt: third)
+            colors.viewModel.selectedIndexPath(indexPath: invalid)
+            XCTAssertEqual(palette.cellForRow(at: first)?.accessoryType, UITableViewCell.AccessoryType.none)
+            let selected = try XCTUnwrap(palette.cellForRow(at: third) as? ColorTableViewCell)
+            XCTAssertEqual(selected.accessoryType, .checkmark)
+            XCTAssertEqual(selected.colorView.backgroundColor, SettingsManager().colorPool[2])
+            XCTAssertEqual(selected.tintColor, DetailPalette.teal)
             XCTAssertEqual(draft.colourAsHex, SettingsManager().colorPool[2].hex)
             navigation.popViewController(animated: false)
             editor.tableView(table, didSelectRowAt: IndexPath(row: 3, section: 0))
@@ -2397,6 +2418,26 @@ final class UnitTest: XCTestCase {
                 navigation.popViewController(animated: false)
             }
         }
+        let formatter = DateFormatter.dayMonthYear(isStatic: false)
+        formatter.timeZone = .current
+        closed.fromDateTimeZone = nil
+        closed.toDateTimeZone = nil
+        let start = try XCTUnwrap(closed.fromDate as Date?)
+        let end = try XCTUnwrap(closed.toDate as Date?)
+        XCTAssertEqual(closed.timeRangeDisplayValue, formatter.string(from: start) + " - " + formatter.string(from: end))
+        XCTAssertNil(closed.fromDateTimeZone)
+        XCTAssertNil(closed.toDateTimeZone)
+        let main = AXDisplayProjectTableViewController(style: .grouped)
+        main.project = active
+        main.view.frame = frame
+        XCTAssertEqual(main.tableView.style, .insetGrouped)
+        let projectName = try XCTUnwrap(main.tableView(main.tableView, cellForRowAt: IndexPath(row: 0, section: 0)) as? ColorRightSideTableViewCell)
+        XCTAssertEqual(projectName.customDetailTextLabel.text, active.name)
+        XCTAssertEqual(projectName.colorView.backgroundColor, active.color)
+        XCTAssertEqual(projectName.customDetailTextLabel.textColor, DetailPalette.teal)
+        let childRow = main.tableView(main.tableView, cellForRowAt: IndexPath(row: 0, section: 2))
+        XCTAssertEqual(childRow.textLabel?.text, child.name)
+        XCTAssertEqual(childRow.accessoryType, .disclosureIndicator)
         let detail = AXDisplaySubProjectTableViewController()
         detail.subProject = child
         detail.view.frame = frame
@@ -2404,6 +2445,7 @@ final class UnitTest: XCTestCase {
         info.reloadData()
         info.layoutIfNeeded()
         XCTAssertEqual(detail.title, "Subproject Details".localized)
+        XCTAssertEqual(info.style, .insetGrouped)
         XCTAssertNotNil(detail.navigationItem.rightBarButtonItem)
         XCTAssertEqual(info.numberOfRows(inSection: 0), 5)
         func row(_ index: Int) throws -> UITableViewCell {
@@ -2511,7 +2553,8 @@ final class UnitTest: XCTestCase {
             let draft = try XCTUnwrap(editor.subProject)
             XCTAssertTrue(draft.managedObjectContext?.parent === context)
             XCTAssertEqual(editor.title, editor.controllerTitle)
-            XCTAssertEqual(table.style, .grouped)
+            XCTAssertEqual(table.style, .insetGrouped)
+            XCTAssertEqual(table.backgroundColor, DetailPalette.canvas)
             XCTAssertEqual(table.numberOfSections, isNew ? 1 : (hasBudget ? 3 : 2))
             XCTAssertEqual(table.numberOfRows(inSection: 0), 3)
             let done = try XCTUnwrap(editor.navigationItem.rightBarButtonItem)
@@ -2522,6 +2565,9 @@ final class UnitTest: XCTestCase {
             let name = try XCTUnwrap((try cell(0, 0) as? AXTextFieldTableViewCell)?.textField)
             let code = try XCTUnwrap((try cell(0, 1) as? AXTextFieldTableViewCell)?.textField)
             XCTAssertEqual(name.placeholder, "Required".localized)
+            XCTAssertEqual(name.font?.fontName, ReportStyle.light(17).fontName)
+            XCTAssertEqual(done.tintColor, DetailPalette.teal)
+            XCTAssertEqual(name.textColor, DetailPalette.teal)
             name.text = "   "
             name.sendActions(for: .editingChanged)
             XCTAssertFalse(done.isEnabled)
@@ -2721,7 +2767,8 @@ final class UnitTest: XCTestCase {
             let draft = try XCTUnwrap(editor.project)
             XCTAssertTrue(draft.managedObjectContext?.parent === context)
             XCTAssertEqual(editor.title, editor.controllerTitle)
-            XCTAssertEqual(table.style, .grouped)
+            XCTAssertEqual(table.style, .insetGrouped)
+            XCTAssertEqual(table.backgroundColor, DetailPalette.canvas)
             XCTAssertEqual(table.numberOfSections, isNew ? 3 : 4)
             XCTAssertEqual(table.numberOfRows(inSection: 0), 6)
             let done = try XCTUnwrap(editor.navigationItem.rightBarButtonItem)
@@ -2732,6 +2779,9 @@ final class UnitTest: XCTestCase {
             let name = try XCTUnwrap((try cell(0, 0) as? AXTextFieldTableViewCell)?.textField)
             let code = try XCTUnwrap((try cell(0, 1) as? AXTextFieldTableViewCell)?.textField)
             XCTAssertEqual(name.placeholder, "Required".localized)
+            XCTAssertEqual(name.font?.fontName, ReportStyle.light(17).fontName)
+            XCTAssertEqual(done.tintColor, DetailPalette.teal)
+            XCTAssertEqual(name.textColor, DetailPalette.teal)
             name.text = "   "
             name.sendActions(for: .editingChanged)
             XCTAssertFalse(done.isEnabled)
@@ -2744,6 +2794,8 @@ final class UnitTest: XCTestCase {
             XCTAssertEqual(draft.code, "X")
             let budget = try XCTUnwrap(try cell(2, 2) as? AXNumbersTextFieldTableViewCell)
             XCTAssertEqual(budget.isUserInteractionEnabled, index != 2)
+            XCTAssertTrue(budget.customTextLabel.isEnabled)
+            XCTAssertEqual(budget.textField.textColor, index == 2 ? DetailPalette.secondary : DetailPalette.teal)
             XCTAssertEqual(budget.textField.text, (index == 2 ? child.budget : draft.budget)?.stringValueNumberFormatted())
             editor.tableView(table, didSelectRowAt: IndexPath(row: 3, section: 0))
             let notes = try XCTUnwrap(navigation.topViewController as? AXDefaultCommentViewController)
@@ -2825,6 +2877,7 @@ final class UnitTest: XCTestCase {
         }
         tap(1, 0)
         let start = try XCTUnwrap((try cell(1, 1) as? AXDatePickerTableViewCell)?.datePicker)
+        XCTAssertEqual(start.preferredDatePickerStyle, .wheels)
         XCTAssertEqual(start.maximumDate, draft.toDate?.addingDays(-1))
         start.date = try XCTUnwrap(draft.fromDate?.addingDays(2))
         start.sendActions(for: .valueChanged)
@@ -2843,6 +2896,7 @@ final class UnitTest: XCTestCase {
         tap(0, 4)
         let clients = try XCTUnwrap(navigation.topViewController as? AXClientSelectionTableViewController)
         clients.loadViewIfNeeded()
+        XCTAssertEqual(clients.tableView.numberOfRows(inSection: 1), clients.customerCount)
         clients.tableView(clients.tableView, didSelectRowAt: IndexPath(row: 0, section: 1))
         XCTAssertEqual(draft.customer?.objectID, clientID)
         navigation.popViewController(animated: false)
@@ -2958,6 +3012,9 @@ final class UnitTest: XCTestCase {
         let text = try XCTUnwrap(note.value(forKey: "textView") as? UITextView)
         let list = try XCTUnwrap(note.value(forKey: "tableView") as? UITableView)
         XCTAssertEqual(text.text, note.textToDisplay)
+        XCTAssertEqual(text.font?.fontName, "HelveticaNeue-Light")
+        XCTAssertEqual(list.style, .insetGrouped)
+        XCTAssertEqual(segments.selectedSegmentTintColor, DetailPalette.teal)
         for index in [1, 2] {
             segments.selectedSegmentIndex = index
             segments.sendActions(for: .valueChanged)
@@ -3051,6 +3108,7 @@ final class UnitTest: XCTestCase {
 
         let editor = open()
         let start = try tap(editor, 0)
+        XCTAssertEqual(start.preferredDatePickerStyle, .wheels)
         XCTAssertEqual(start.minimumDate, lastEnd)
         XCTAssertEqual(start.maximumDate, checkout.addingTimeInterval(-60))
         start.date = lastEnd.addingTimeInterval(600)
@@ -3152,14 +3210,22 @@ final class UnitTest: XCTestCase {
             let table = try XCTUnwrap(editor.view.subviews.compactMap { $0 as? UITableView }.first)
             editor.view.layoutIfNeeded()
             table.layoutIfNeeded()
-            XCTAssertEqual(table.style, .grouped)
+            XCTAssertEqual(table.style, .insetGrouped)
             XCTAssertEqual(table.numberOfSections, isNew ? 3 : 4)
             XCTAssertEqual(table.numberOfRows(inSection: 0), 3)
             XCTAssertEqual(table.numberOfRows(inSection: 1), isNew ? 1 : 2)
             XCTAssertEqual(editor.navigationItem.rightBarButtonItem?.isEnabled, !isNew)
             let checkout = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 2, section: 0)) as? DeletionCell)
             XCTAssertEqual(checkout.isUserInteractionEnabled, index == 1 || index == 2)
+            XCTAssertEqual(checkout.customTextLabel.font.fontName, "HelveticaNeue-Light")
+            XCTAssertEqual(checkout.customDetailTextLabel.textColor, checkout.isUserInteractionEnabled ? DetailPalette.teal : DetailPalette.secondary)
             XCTAssertEqual(checkout.deletionButton.isHidden, index != 1)
+            if isNew {
+                draft.project = nil
+                let wage = try XCTUnwrap(editor.tableView(table, cellForRowAt: IndexPath(row: 1, section: 2)) as? AXStandardTableViewCell)
+                XCTAssertEqual(wage.customTextLabel.text, "Hourly wage".localized)
+                XCTAssertFalse(wage.isUserInteractionEnabled)
+            }
             let add = try XCTUnwrap(table.cellForRow(at: IndexPath(row: isNew ? 0 : 1, section: 1)))
             XCTAssertEqual(add.isUserInteractionEnabled, index == 1 || index == 2)
             let cancel = try XCTUnwrap(editor.navigationItem.leftBarButtonItem)

@@ -14,17 +14,19 @@ final class AXPauseViewController: UITableViewController {
     private let pickerID = "AXDatePickerTableViewCell"
 
     override init(style: UITableView.Style = .grouped) {
-        super.init(style: .grouped)
+        super.init(style: .insetGrouped)
     }
 
     required init?(coder: NSCoder) { super.init(coder: coder) }
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SettingsStyle.configure(tableView, navigationItem)
         title = newPause ? "Add Pause".localized : "Edit Pause".localized
         if newPause {
             navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancel))
             navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(done))
+            navigationItem.rightBarButtonItem?.tintColor = DetailPalette.teal
             // A swipe to dismiss must not leave an unlinked pause in the entry's context.
             if let context = currentDayEntry?.managedObjectContext,
                let entity = NSEntityDescription.entity(forEntityName: "Pause", in: context) {
@@ -66,10 +68,10 @@ final class AXPauseViewController: UITableViewController {
         cell.isUserInteractionEnabled = true
         cell.selectionStyle = .default
         cell.detailTextLabel?.text = " "
-        cell.detailTextLabel?.textColor = .black
+        SettingsStyle.standard(cell)
         if path.section == 1 {
             cell.textLabel?.text = "Delete Pause".localized
-            cell.textLabel?.textColor = .red
+            cell.textLabel?.textColor = .systemRed
             return cell
         }
         let row = rows[path.row]
@@ -77,8 +79,7 @@ final class AXPauseViewController: UITableViewController {
         cell.textLabel?.text = row == .start ? "Start".localized : "End".localized
         cell.isUserInteractionEnabled = enabled
         cell.selectionStyle = enabled ? .default : .none
-        cell.textLabel?.textColor = enabled ? .black : UIColor(red: 0, green: 0, blue: 0, alpha: 0.1)
-        if row == active { cell.detailTextLabel?.textColor = ColorPalette.signature }
+        EntryEditorStyle.labels(cell.textLabel, cell.detailTextLabel, active: row == active, enabled: enabled)
         if let date = currentDayEntry?.checkInTime as Date?, let pause = currentPause {
             if row == .start {
                 cell.detailTextLabel?.text = pause.startTimeDisplayValue(forTargetDate: date)
@@ -135,6 +136,7 @@ final class AXPauseViewController: UITableViewController {
     }
 
     private func configure(_ picker: UIDatePicker, for row: Row) {
+        EntryEditorStyle.picker(picker)
         picker.minimumDate = nil
         picker.maximumDate = nil
         picker.datePickerMode = .dateAndTime

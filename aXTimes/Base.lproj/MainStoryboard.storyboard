@@ -114,24 +114,23 @@
                                 <fontDescription key="fontDescription" name="Helvetica" family="Helvetica" pointSize="14"/>
                                 <textInputTraits key="textInputTraits" autocapitalizationType="sentences"/>
                             </textView>
-                            <tableView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="prototypes" style="plain" separatorStyle="default" rowHeight="44" sectionHeaderHeight="22" sectionFooterHeight="22" translatesAutoresizingMaskIntoConstraints="NO" id="NSf-tr-VUt">
+                            <tableView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="prototypes" style="insetGrouped" separatorStyle="default" rowHeight="44" sectionHeaderHeight="22" sectionFooterHeight="22" translatesAutoresizingMaskIntoConstraints="NO" id="NSf-tr-VUt">
                                 <rect key="frame" x="0.0" y="65" width="375" height="601"/>
                                 <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                             </tableView>
                         </subviews>
                         <color key="backgroundColor" red="1" green="1" blue="0.94117647409439087" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
-                            <constraint firstAttribute="trailing" secondItem="E8t-kR-kNi" secondAttribute="trailing" id="71I-9f-63o"/>
+                            <constraint firstAttribute="trailing" secondItem="E8t-kR-kNi" secondAttribute="trailing" constant="16" id="71I-9f-63o"/>
                             <constraint firstItem="c2w-Qc-eYp" firstAttribute="top" secondItem="hEP-AO-d1k" secondAttribute="top" constant="20" id="GX4-HU-LNH"/>
                             <constraint firstItem="NSf-tr-VUt" firstAttribute="leading" secondItem="hEP-AO-d1k" secondAttribute="leading" id="Jcf-i5-oFK"/>
                             <constraint firstAttribute="trailing" secondItem="NSf-tr-VUt" secondAttribute="trailing" id="Mhi-QU-UEm"/>
                             <constraint firstItem="E8t-kR-kNi" firstAttribute="top" secondItem="hEP-AO-d1k" secondAttribute="top" constant="65" id="Ogy-nU-ZF0"/>
                             <constraint firstAttribute="trailing" secondItem="c2w-Qc-eYp" secondAttribute="trailing" constant="15" id="XXx-Wc-oLv"/>
-                            <constraint firstItem="E8t-kR-kNi" firstAttribute="leading" secondItem="hEP-AO-d1k" secondAttribute="leading" id="fbQ-GW-H3h"/>
-                            <constraint firstAttribute="bottom" secondItem="E8t-kR-kNi" secondAttribute="bottom" constant="217" id="nlr-56-cUe"/>
+                            <constraint firstItem="E8t-kR-kNi" firstAttribute="leading" secondItem="hEP-AO-d1k" secondAttribute="leading" constant="16" id="fbQ-GW-H3h"/>
                             <constraint firstAttribute="bottom" secondItem="NSf-tr-VUt" secondAttribute="bottom" constant="1" id="rfJ-5b-YoU"/>
                             <constraint firstItem="c2w-Qc-eYp" firstAttribute="leading" secondItem="hEP-AO-d1k" secondAttribute="leading" constant="15" id="vCF-rs-Knp"/>
-                            <constraint firstItem="NSf-tr-VUt" firstAttribute="top" secondItem="hEP-AO-d1k" secondAttribute="top" constant="65" id="vhH-KI-pld"/>
+                            <constraint firstItem="NSf-tr-VUt" firstAttribute="top" secondItem="hEP-AO-d1k" secondAttribute="top" constant="51" id="vhH-KI-pld"/>
                         </constraints>
                     </view>
                     <extendedEdge key="edgesForExtendedLayout"/>

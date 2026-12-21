@@ -33,7 +33,7 @@ final class AXEditProjectTableViewController: UITableViewController, UITextField
 
     init(store: AXDataStore = AXDataStore.sharedInstance()) {
         self.store = store
-        super.init(style: .grouped)
+        super.init(style: .insetGrouped)
     }
 
     required init?(coder: NSCoder) {
@@ -49,6 +49,7 @@ final class AXEditProjectTableViewController: UITableViewController, UITextField
             tableView.register(UINib(nibName: id, bundle: nil), forCellReuseIdentifier: id)
         }
         navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(done))
+        navigationItem.rightBarButtonItem?.tintColor = DetailPalette.teal
         navigationItem.rightBarButtonItem?.isEnabled = false
         navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancel))
         tableView.rowHeight = UITableView.automaticDimension
@@ -89,6 +90,7 @@ final class AXEditProjectTableViewController: UITableViewController, UITextField
             project = item
             sections.append([.delete])
         }
+        SettingsStyle.configure(tableView, navigationItem)
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -118,6 +120,7 @@ final class AXEditProjectTableViewController: UITableViewController, UITextField
         case .name, .code:
             let cell = tableView.dequeueReusableCell(withIdentifier: inputID, for: indexPath)
             guard let input = cell as? AXTextFieldTableViewCell else { return cell }
+            SettingsStyle.input(input)
             input.customTextLabel.text = row == .name ? "Name".localized : "Code".localized
             input.textField.text = row == .name ? project?.name : project?.code
             input.textField.placeholder = row == .name ? "Required".localized : ""
@@ -137,6 +140,15 @@ final class AXEditProjectTableViewController: UITableViewController, UITextField
             }
             number.isUserInteractionEnabled = !calculated
             number.textField.placeholder = ""
+            SettingsStyle.input(number)
+            number.customTextLabel.numberOfLines = 2
+            number.textField.setContentCompressionResistancePriority(.defaultHigh + 1, for: .horizontal)
+            if calculated {
+                // Keep the label legible while the entire calculated row stays read-only.
+                number.customTextLabel.isEnabled = true
+                number.customTextLabel.textColor = DetailPalette.secondary
+                number.textField.textColor = DetailPalette.secondary
+            }
             number.delegate = self
             configure(number.textField, for: row)
             return number
@@ -144,6 +156,11 @@ final class AXEditProjectTableViewController: UITableViewController, UITextField
             let cell = tableView.dequeueReusableCell(withIdentifier: "SegmentedControlCell", for: indexPath)
             guard let basis = cell as? SegmentedControlCell else { return cell }
             basis.selectionStyle = .none
+            SettingsStyle.label(basis.customTextLabel)
+            basis.customTextLabel.numberOfLines = 0
+            basis.segmentedControl.selectedSegmentTintColor = DetailPalette.teal
+            basis.segmentedControl.setTitleTextAttributes([.foregroundColor: DetailPalette.ink], for: .normal)
+            basis.segmentedControl.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
             basis.customTextLabel.text = "Budget based on".localized
             basis.segmentedControl.setTitle("Project".localized, forSegmentAt: 0)
             basis.segmentedControl.setTitle("Subprojects".localized, forSegmentAt: 1)
@@ -153,6 +170,7 @@ final class AXEditProjectTableViewController: UITableViewController, UITextField
         case .color:
             let cell = tableView.dequeueReusableCell(withIdentifier: "ColorRightSideTableViewCell", for: indexPath)
             guard let color = cell as? ColorRightSideTableViewCell else { return cell }
+            SettingsStyle.label(color.customTextLabel)
             color.customTextLabel.text = "Colour".localized
             color.colorView.backgroundColor = project?.color
             color.accessoryType = .disclosureIndicator
@@ -160,6 +178,7 @@ final class AXEditProjectTableViewController: UITableViewController, UITextField
         case .description, .comment:
             let cell = tableView.dequeueReusableCell(withIdentifier: "AXStandardTableViewCell", for: indexPath)
             guard let note = cell as? AXStandardTableViewCell else { return cell }
+            EntryEditorStyle.labels(note.customTextLabel, note.customDetailTextLabel, active: false)
             note.selectionStyle = .default
             note.accessoryType = .disclosureIndicator
             note.customTextLabel.text = row == .description ? "Description".localized : "Default Comment".localized
@@ -171,7 +190,9 @@ final class AXEditProjectTableViewController: UITableViewController, UITextField
             end.selectionStyle = .default
             end.customTextLabel.text = "End".localized
             end.customDetailTextLabel.text = project?.toDate.map { dateFormatter.string(from: $0 as Date) } ?? ""
-            end.customDetailTextLabel.textColor = editingDate == .end ? ColorPalette.signature : .black
+            EntryEditorStyle.labels(end.customTextLabel, end.customDetailTextLabel, active: editingDate == .end)
+            end.deletionButton.setImage(UIImage(systemName: "trash"), for: .normal)
+            end.deletionButton.accessibilityLabel = "End".localized + ", " + "Clear".localized
             end.deletionButton.isHidden = project?.toDate == nil
             end.deletionButton.addTarget(self, action: #selector(clearEnd), for: .touchUpInside)
             return end
@@ -182,7 +203,7 @@ final class AXEditProjectTableViewController: UITableViewController, UITextField
             let cell = tableView.dequeueReusableCell(withIdentifier: id)
                 ?? UITableViewCell(style: .value1, reuseIdentifier: id)
             cell.backgroundColor = .white
-            cell.detailTextLabel?.textColor = .black
+            SettingsStyle.standard(cell)
             cell.accessoryType = row == .start || row == .delete ? .none : .disclosureIndicator
             switch row {
             case .customer:
@@ -191,7 +212,7 @@ final class AXEditProjectTableViewController: UITableViewController, UITextField
             case .start:
                 cell.textLabel?.text = "Start".localized
                 cell.detailTextLabel?.text = project?.fromDate.map { dateFormatter.string(from: $0 as Date) }
-                if editingDate == .start { cell.detailTextLabel?.textColor = ColorPalette.signature }
+                if editingDate == .start { cell.textLabel?.textColor = DetailPalette.teal }
             case .unit:
                 cell.textLabel?.text = LocalizationConstants.timeUnit
                 cell.detailTextLabel?.text = "\(project?.timeUnit?.stringValue ?? "") \(LocalizationConstants.minuteShort)"
@@ -200,7 +221,7 @@ final class AXEditProjectTableViewController: UITableViewController, UITextField
                 cell.detailTextLabel?.text = GlobalConstants.roundingBehaviourNames[Int(rounding.rawValue)]
             case .delete:
                 cell.textLabel?.text = "Delete Project".localized
-                cell.textLabel?.textColor = .red
+                cell.textLabel?.textColor = .systemRed
                 cell.detailTextLabel?.text = " "
             default: break
             }
@@ -298,6 +319,7 @@ final class AXEditProjectTableViewController: UITableViewController, UITextField
         let cell = tableView.dequeueReusableCell(withIdentifier: "AXDatePickerTableViewCell", for: path)
         guard let picker = (cell as? AXDatePickerTableViewCell)?.datePicker else { return cell }
         picker.datePickerMode = .date
+        EntryEditorStyle.picker(picker)
         picker.minimumDate = nil
         picker.maximumDate = nil
         if editingDate == .start {

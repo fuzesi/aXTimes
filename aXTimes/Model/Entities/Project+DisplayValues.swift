@@ -11,19 +11,14 @@ import Foundation
 
 extension Project {
     @objc var timeRangeDisplayValue: String {
-        var timeRangeString = ""
-        let dateFormatter = DateFormatter.dayMonthYear(isStatic: false)
-        if let fromDate = fromDate as Date?,
-            let fromDateTimeZone = fromDateTimeZone {
-            dateFormatter.timeZone = TimeZone(identifier: fromDateTimeZone)
-            timeRangeString = "\(dateFormatter.string(from: fromDate)) - "
-            if let toDate = toDate as Date?,
-                let toDateTimeZone = toDateTimeZone {
-                dateFormatter.timeZone = TimeZone(identifier: toDateTimeZone)
-                timeRangeString = "\(timeRangeString)\(dateFormatter.string(from: toDate))"
-            }
-        }
-        return timeRangeString
+        guard let start = fromDate as Date? else { return "" }
+        let formatter = DateFormatter.dayMonthYear(isStatic: false)
+        // Older project records can have dates without a time zone.
+        formatter.timeZone = fromDateTimeZone.flatMap(TimeZone.init(identifier:)) ?? .current
+        let range = formatter.string(from: start) + " - "
+        guard let end = toDate as Date? else { return range }
+        formatter.timeZone = toDateTimeZone.flatMap(TimeZone.init(identifier:)) ?? .current
+        return range + formatter.string(from: end)
     }
 
     @objc var color: UIColor {

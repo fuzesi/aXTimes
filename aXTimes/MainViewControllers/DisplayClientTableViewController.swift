@@ -21,13 +21,12 @@ class DisplayClientTableViewController: UITableViewController {
 
     @objc var customer: Customer?
 
-    private let cellIdentifier = "Cell"
     private let standardIdentifier = "AXStandardTableViewCell"
     private let colorRightSideIdentifier = String(describing: ColorRightSideTableViewCell.self)
     private let projectCellIdentifier = String(describing: ColorProjectListTableViewCell.self)
 
     override init(style: UITableView.Style) {
-        super.init(style: .grouped)
+        super.init(style: .insetGrouped)
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -36,12 +35,14 @@ class DisplayClientTableViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SettingsStyle.configure(tableView, navigationItem)
         title = NSLocalizedString("Client Details", comment: "")
 
         let editButton = UIBarButtonItem(barButtonSystemItem: .edit,
                                          target: self,
                                          action: #selector(edit))
         navigationItem.rightBarButtonItem = editButton
+        navigationItem.rightBarButtonItem?.tintColor = DetailPalette.teal
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 44.0
         tableView.register(UINib(nibName: standardIdentifier, bundle: nil),
@@ -72,50 +73,37 @@ class DisplayClientTableViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        var cell = tableView.dequeueReusableCell(withIdentifier: cellIdentifier)
-
-        if cell == nil {
-            cell = UITableViewCell(style: .value1, reuseIdentifier: cellIdentifier)
-            cell?.detailTextLabel?.textColor = UIColor.black
-        }
-
-        cell?.selectionStyle = .none
-
         if indexPath.section == 0 {
             if indexPath.row == FirstSectionRowIndex.name.rawValue {
                 // swiftlint:disable force_cast
                 let colorCell = tableView.dequeueReusableCell(withIdentifier: colorRightSideIdentifier,
                                                               for: indexPath) as! ColorRightSideTableViewCell
                 colorCell.selectionStyle = .none
+                EntryEditorStyle.labels(colorCell.customTextLabel, colorCell.customDetailTextLabel, active: false)
                 colorCell.customTextLabel.text = LocalizationConstants.name
                 colorCell.customDetailTextLabel.text = customer?.displayName
                 colorCell.colorView.backgroundColor = customer?.color
                 return colorCell
-            } else if indexPath.row == FirstSectionRowIndex.code.rawValue {
-                // swiftlint:disable force_cast
-                let standardCell: AXStandardTableViewCell = tableView.dequeueReusableCell(withIdentifier: standardIdentifier, for: indexPath) as! AXStandardTableViewCell
-                standardCell.customTextLabel.text = LocalizationConstants.code
-                standardCell.customDetailTextLabel.text = customer?.code
-                return standardCell
-            } else if indexPath.row == FirstSectionRowIndex.description.rawValue {
-                // swiftlint:disable force_cast
-                let standardCell: AXStandardTableViewCell = tableView.dequeueReusableCell(withIdentifier: standardIdentifier, for: indexPath) as! AXStandardTableViewCell
-                standardCell.customTextLabel.text = LocalizationConstants.description
-                standardCell.customDetailTextLabel.text = customer?.notes
-                return standardCell
-            } else if indexPath.row == FirstSectionRowIndex.email.rawValue {
-                // swiftlint:disable force_cast
-                let standardCell: AXStandardTableViewCell = tableView.dequeueReusableCell(withIdentifier: standardIdentifier, for: indexPath) as! AXStandardTableViewCell
-                standardCell.customTextLabel.text = LocalizationConstants.email
-                standardCell.customDetailTextLabel.text = customer?.email
-                return standardCell
-            } else if indexPath.row == FirstSectionRowIndex.phone.rawValue {
-                // swiftlint:disable force_cast
-                let standardCell: AXStandardTableViewCell = tableView.dequeueReusableCell(withIdentifier: standardIdentifier, for: indexPath) as! AXStandardTableViewCell
-                standardCell.customTextLabel.text = LocalizationConstants.phone
-                standardCell.customDetailTextLabel.text = customer?.phone
-                return standardCell
             }
+            let cell = tableView.dequeueReusableCell(withIdentifier: standardIdentifier, for: indexPath)
+            guard let item = cell as? AXStandardTableViewCell else { return cell }
+            EntryEditorStyle.labels(item.customTextLabel, item.customDetailTextLabel, active: false)
+            switch FirstSectionRowIndex(rawValue: indexPath.row) {
+            case .code:
+                item.customTextLabel.text = LocalizationConstants.code
+                item.customDetailTextLabel.text = customer?.code
+            case .description:
+                item.customTextLabel.text = LocalizationConstants.description
+                item.customDetailTextLabel.text = customer?.notes
+            case .email:
+                item.customTextLabel.text = LocalizationConstants.email
+                item.customDetailTextLabel.text = customer?.email
+            case .phone:
+                item.customTextLabel.text = LocalizationConstants.phone
+                item.customDetailTextLabel.text = customer?.phone
+            default: break
+            }
+            return item
         } else {
             // swiftlint:disable force_cast
             let projectCell = tableView.dequeueReusableCell(withIdentifier: projectCellIdentifier,
@@ -126,8 +114,6 @@ class DisplayClientTableViewController: UITableViewController {
             }
             return projectCell
         }
-
-        return cell!
     }
 
     // MARK: - UITableViewDelegate

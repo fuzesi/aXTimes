@@ -32,6 +32,7 @@ final class AXClientSelectionTableViewController: CustomerListViewController {
         let id = indexPath.section == 0 ? "NoClient" : "Client"
         let cell = tableView.dequeueReusableCell(withIdentifier: id)
             ?? UITableViewCell(style: .default, reuseIdentifier: id)
+        SettingsStyle.standard(cell)
         if indexPath.section == 0 {
             cell.textLabel?.text = "No Client".localized
             cell.accessoryType = project?.customer == nil ? .checkmark : .none
@@ -39,6 +40,7 @@ final class AXClientSelectionTableViewController: CustomerListViewController {
             cell.backgroundColor = .white
             cell.selectionStyle = .none
             cell.textLabel?.text = item.displayName
+            cell.imageView?.image = UIImage(systemName: "circle.fill")?.withTintColor(item.color, renderingMode: .alwaysOriginal)
             cell.accessoryType = project?.customer === item ? .checkmark : .none
         }
         return cell

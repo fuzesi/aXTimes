@@ -34,20 +34,19 @@
                         <nil key="textColor"/>
                         <nil key="highlightedColor"/>
                     </label>
-                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Label" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="de5-wr-G5p">
-                        <constraints>
-                            <constraint firstAttribute="width" constant="90" id="EbP-NE-oz0"/>
-                        </constraints>
+                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="249" verticalHuggingPriority="251" text="Label" textAlignment="natural" numberOfLines="0" lineBreakMode="wordWrap" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="de5-wr-G5p">
                         <fontDescription key="fontDescription" type="system" pointSize="17"/>
                         <color key="textColor" cocoaTouchSystemColor="darkTextColor"/>
                         <nil key="highlightedColor"/>
                     </label>
                 </subviews>
                 <constraints>
-                    <constraint firstItem="de5-wr-G5p" firstAttribute="leading" secondItem="BoN-m5-LUW" secondAttribute="trailing" constant="5" id="3Np-ZW-pho"/>
+                    <constraint firstItem="de5-wr-G5p" firstAttribute="leading" secondItem="BoN-m5-LUW" secondAttribute="trailing" constant="12" id="3Np-ZW-pho"/>
                     <constraint firstItem="7hc-zV-PCv" firstAttribute="leading" secondItem="de5-wr-G5p" secondAttribute="trailing" constant="5" id="6aj-8L-a5X"/>
                     <constraint firstItem="BoN-m5-LUW" firstAttribute="leading" secondItem="H2p-sc-9uM" secondAttribute="leadingMargin" id="9Yu-w0-R7S"/>
-                    <constraint firstItem="de5-wr-G5p" firstAttribute="centerY" secondItem="H2p-sc-9uM" secondAttribute="centerY" id="OKG-00-ef0"/>
+                    <constraint firstItem="de5-wr-G5p" firstAttribute="top" secondItem="H2p-sc-9uM" secondAttribute="topMargin" id="OKG-00-ef0"/>
+                    <constraint firstAttribute="bottomMargin" secondItem="de5-wr-G5p" secondAttribute="bottom" id="xNe-Yt-vZK"/>
+                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="50" priority="999" id="vi3-pY-gpT"/>
                     <constraint firstItem="7hc-zV-PCv" firstAttribute="centerY" secondItem="H2p-sc-9uM" secondAttribute="centerY" id="ePp-MO-cos"/>
                     <constraint firstItem="7hc-zV-PCv" firstAttribute="trailing" secondItem="H2p-sc-9uM" secondAttribute="trailingMargin" id="kXh-lP-QfA"/>
                     <constraint firstItem="BoN-m5-LUW" firstAttribute="centerY" secondItem="H2p-sc-9uM" secondAttribute="centerY" id="oME-Pa-WXw"/>

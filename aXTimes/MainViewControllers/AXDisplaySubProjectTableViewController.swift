@@ -7,7 +7,7 @@ final class AXDisplaySubProjectTableViewController: UITableViewController {
     var subProject: Project?
 
     override init(style: UITableView.Style = .grouped) {
-        super.init(style: .grouped)
+        super.init(style: .insetGrouped)
     }
 
     required init?(coder: NSCoder) {
@@ -16,9 +16,11 @@ final class AXDisplaySubProjectTableViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SettingsStyle.configure(tableView, navigationItem)
         title = "Subproject Details".localized
         navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .edit, target: self,
                                                            action: #selector(edit))
+        navigationItem.rightBarButtonItem?.tintColor = DetailPalette.teal
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 44
         tableView.register(UINib(nibName: descriptionID, bundle: nil), forCellReuseIdentifier: descriptionID)
@@ -42,6 +44,7 @@ final class AXDisplaySubProjectTableViewController: UITableViewController {
         case .description:
             let cell = tableView.dequeueReusableCell(withIdentifier: descriptionID, for: indexPath)
             if let description = cell as? AXStandardTableViewCell {
+                EntryEditorStyle.labels(description.customTextLabel, description.customDetailTextLabel, active: false)
                 description.customTextLabel.text = "Description".localized
                 description.customDetailTextLabel.text = subProject?.projectDescription
             }
@@ -59,7 +62,7 @@ final class AXDisplaySubProjectTableViewController: UITableViewController {
             ?? UITableViewCell(style: .value1, reuseIdentifier: "Cell")
         cell.selectionStyle = .none
         cell.textLabel?.text = title
-        cell.detailTextLabel?.textColor = .black
+        SettingsStyle.standard(cell)
         cell.detailTextLabel?.text = detail
         return cell
     }

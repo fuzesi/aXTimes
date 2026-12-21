@@ -84,9 +84,6 @@ final class AXProjectSettingsTableViewController: UITableViewController, @MainAc
         cell.accessoryType = .disclosureIndicator
         if let item = cell as? ColorProjectListTableViewCell {
             item.setProject(sections[indexPath.section][indexPath.row])
-            SettingsStyle.label(item.customTextLabel)
-            SettingsStyle.label(item.customDetailTextLabel, value: true)
-            SettingsStyle.label(item.customDetailTwoTextLabel, value: true)
         }
         return cell
     }
