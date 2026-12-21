@@ -10,10 +10,9 @@ final class AXMainViewController: UIViewController, UIScrollViewDelegate,
     @IBOutlet private var buttonView: UIView!
     @IBOutlet private weak var dataBarButtonItem: UIBarButtonItem!
 
-    private let store: AXDataStore = AXDataStore.sharedInstance()
+    var store: AXDataStore = AXDataStore.sharedInstance()
     private let settings = SettingsManager()
-    private let secondary = UIColor(white: 240/255, alpha: 1)
-    private let clover = UIColor(red: 0, green: 128/255, blue: 0, alpha: 1)
+    private let pauseColor = UIColor(red: 0.62, green: 0.32, blue: 0.05, alpha: 1)
     private var entry: DayEntry?
     private var pause: Pause?
     private var month: [DayEntry] = []
@@ -37,25 +36,53 @@ final class AXMainViewController: UIViewController, UIScrollViewDelegate,
         let comment = UILabel()
         let status = UILabel()
 
+        let projectDot = UIView()
+
         func configure(time: Bool) {
+            backgroundColor = .white
+            layer.cornerRadius = 24
+            layer.cornerCurve = .continuous
             for label in time ? [title, value, footer, comment, status] : [title, value, footer] {
-                label.textAlignment = .right
-                label.textColor = .black
-                label.font = UIFont(name: "HelveticaNeue-Light", size: 14)
+                label.textAlignment = .center
+                label.textColor = DetailPalette.secondary
+                label.font = UIFont(name: "HelveticaNeue-Light", size: 15) ?? .systemFont(ofSize: 15, weight: .light)
+                label.adjustsFontSizeToFitWidth = true
+                label.minimumScaleFactor = 0.75
                 addSubview(label)
             }
-            value.font = UIFont(name: "HelveticaNeue-UltraLight", size: 77)
-            value.adjustsFontSizeToFitWidth = true
+            value.font = UIFont(name: "HelveticaNeue-UltraLight", size: 68)
+                ?? .monospacedDigitSystemFont(ofSize: 68, weight: .ultraLight)
+            value.minimumScaleFactor = 0.3
+            value.textColor = DetailPalette.teal
+            footer.font = .systemFont(ofSize: 16, weight: .regular)
+            footer.textColor = DetailPalette.ink
+            status.font = .systemFont(ofSize: 14, weight: .regular)
+            if time {
+                projectDot.layer.cornerRadius = 5
+                addSubview(projectDot)
+            }
         }
 
         override func layoutSubviews() {
             super.layoutSubviews()
-            var y: CGFloat = 26
-            for label in [title, value, footer, comment, status] {
-                let height: CGFloat = label === value ? 70 : 20
-                label.frame = CGRect(x: 0, y: y, width: bounds.width, height: height)
-                y += height
+            let width = max(0, bounds.width - 32)
+            let hasProject = projectDot.backgroundColor != nil && footer.text?.isEmpty == false
+            let labels: [UILabel] = [title, value, footer, comment, status]
+            let rows = labels.filter {
+                $0 === value || $0.text?.isEmpty == false
             }
+            let height = CGFloat(rows.count - 1) * 23 + 78
+            var y = (bounds.height - height) / 2
+            for label in rows {
+                let rowHeight: CGFloat = label === value ? 78 : 23
+                let inset: CGFloat = label === footer && hasProject ? 16 : 0
+                label.frame = CGRect(x: 16 + inset, y: y, width: max(0, width - inset), height: rowHeight)
+                y += rowHeight
+            }
+            projectDot.isHidden = !hasProject
+            let textWidth = min(footer.bounds.width, footer.intrinsicContentSize.width)
+            projectDot.frame = CGRect(x: footer.frame.midX - textWidth / 2 - 16, y: footer.frame.midY - 5,
+                                      width: 10, height: 10)
         }
     }
 
@@ -70,30 +97,36 @@ final class AXMainViewController: UIViewController, UIScrollViewDelegate,
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Live".localized
+        DetailPalette.style(navigationItem)
+        view.backgroundColor = DetailPalette.canvas
+        topView.backgroundColor = DetailPalette.canvas
+        buttonView.backgroundColor = DetailPalette.canvas
         scrollView.backgroundColor = .clear
         scrollView.delegate = self
-        pageControl.currentPageIndicatorTintColor = ColorPalette.signature
+        pageControl.currentPageIndicatorTintColor = DetailPalette.teal
+        pageControl.pageIndicatorTintColor = DetailPalette.secondary.withAlphaComponent(0.32)
         pageControl.numberOfPages = counters.count
         for counter in counters {
             counter.configure(time: counter === time)
             scrollView.addSubview(counter)
         }
-        dataBarButtonItem.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .normal)
-        dataBarButtonItem.setTitleTextAttributes([.foregroundColor: UIColor.black], for: .disabled)
+        dataBarButtonItem.setTitleTextAttributes([.foregroundColor: DetailPalette.teal], for: .normal)
+        dataBarButtonItem.setTitleTextAttributes([.foregroundColor: DetailPalette.secondary], for: .disabled)
         dataBarButtonItem.isEnabled = false
 
-        func button(_ color: UIColor, _ action: Selector) -> AXRoundButton {
-            let item = AXRoundButton(frame: .zero, color: color, backgroundColor: .white)
+        func button(_ identifier: String, _ action: Selector) -> AXRoundButton {
+            let item = AXRoundButton(frame: .zero, color: DetailPalette.teal, backgroundColor: .white)
+            item.accessibilityIdentifier = "live." + identifier
             item.addTarget(self, action: action, for: .touchUpInside)
             view.addSubview(item)
             return item
         }
-        checkButton = button(ColorPalette.signature, #selector(checkAction))
-        projectButton = button(ColorPalette.sickness, #selector(checkProjectAction))
-        projectButton.setImage(UIImage(named: "projectCheckIn"), for: .normal)
-        pauseButton = button(clover, #selector(pauseAction))
-        noteButton = button(.black, #selector(noteAction))
-        noteButton.setImage(UIImage(named: "notes"), for: .normal)
+        checkButton = button("check", #selector(checkAction))
+        projectButton = button("project", #selector(checkProjectAction))
+        projectButton.show(symbol: "folder.badge.plus", label: "Project".localized, color: DetailPalette.teal)
+        pauseButton = button("pause", #selector(pauseAction))
+        noteButton = button("note", #selector(noteAction))
+        noteButton.show(symbol: "square.and.pencil", label: "Note".localized, color: DetailPalette.secondary)
     }
 
     override func viewDidLayoutSubviews() {
@@ -104,8 +137,8 @@ final class AXMainViewController: UIViewController, UIScrollViewDelegate,
         let resized = scrollView.contentSize.width != width
         scrollView.contentSize = CGSize(width: width, height: size.height)
         for (index, counter) in counters.enumerated() {
-            counter.frame = CGRect(x: CGFloat(index) * size.width + 10, y: 10,
-                                   width: max(0, size.width - 20), height: size.height)
+            counter.frame = CGRect(x: CGFloat(index) * size.width + 16, y: 16,
+                                   width: max(0, size.width - 32), height: max(0, size.height - 30))
         }
         if resized { scrollView.contentOffset.x = CGFloat(page) * size.width }
         layoutButtons()
@@ -113,13 +146,18 @@ final class AXMainViewController: UIViewController, UIScrollViewDelegate,
 
     private func layoutButtons() {
         let center = view.bounds.midX
-        let y = pageControl.frame.minY + 80
-        let size: CGFloat = entry == nil ? 70 : 65
+        let top = pageControl.frame.maxY
+        let available = view.safeAreaLayoutGuide.layoutFrame.maxY - top
+        let size = max(44, min(76, (available - 76) / 2))
+        let step = size + min(54, max(32, available - 2 * size - 40))
+        let y = top + max(4, min(54, (available - size - step - 26) / 2))
+        let spread = min(116, view.bounds.width / 3)
         checkButton.frame = CGRect(x: center - size/2, y: y, width: size, height: size)
-        projectButton.frame = CGRect(x: center - 35, y: y + 90, width: 70, height: 70)
-        for (button, offset) in [(pauseButton!, -90.0), (noteButton!, 90.0)] {
-            button.frame = entry == nil ? CGRect(x: center - 2.5, y: y + 32.5, width: 5, height: 5)
-                : CGRect(x: center + CGFloat(offset) - 32.5, y: y, width: 65, height: 65)
+        projectButton.frame = checkButton.frame.offsetBy(dx: 0, dy: step)
+        let side = min(size, 64)
+        for (button, offset) in [(pauseButton!, -spread), (noteButton!, spread)] {
+            button.frame = CGRect(x: center + (entry == nil ? 0 : offset) - side/2,
+                                  y: y + (size - side)/2, width: side, height: side)
         }
     }
 
@@ -170,7 +208,11 @@ final class AXMainViewController: UIViewController, UIScrollViewDelegate,
         month = priorEntries(.month)
         year = priorEntries(.year)
         time.footer.text = latest?.project?.displayName()
+        time.projectDot.backgroundColor = latest?.project?.color
         time.comment.text = latest?.comment
+        time.status.textColor = pauseColor
+        time.value.textColor = pause == nil ? DetailPalette.teal : pauseColor
+        for counter in counters { counter.setNeedsLayout() }
         time.status.text = pause == nil ? nil : "Pause".localized
         if let latest, let date = (entry == nil ? latest.checkOutTime : latest.checkInTime) as Date? {
             let zone = entry == nil ? latest.checkOutTimeZone : latest.checkInTimeZone
@@ -207,9 +249,12 @@ final class AXMainViewController: UIViewController, UIScrollViewDelegate,
     private func updateButtons(_ animated: Bool) {
         let checkedIn = entry != nil
         let paused = pause != nil
-        checkButton.setImage(UIImage(named: checkedIn ? "Check-Out" : "Check-In"), for: .normal)
-        pauseButton.signalColor = paused ? ColorPalette.signature : clover
-        pauseButton.setImage(UIImage(named: paused ? "Play" : "Pause"), for: .normal)
+        checkButton.show(symbol: checkedIn ? "arrow.right.square" : "arrow.right.to.line",
+                         label: (checkedIn ? "Check-Out" : "Check-In").localized,
+                         color: checkedIn ? UIColor(red: 0.68, green: 0.22, blue: 0.15, alpha: 1) : DetailPalette.teal, filled: true)
+        pauseButton.show(symbol: paused ? "play.fill" : "pause.fill",
+                         label: (paused ? "Continue" : "Pause").localized,
+                         color: paused ? DetailPalette.teal : pauseColor, filled: paused)
         checkButton.isHidden = false
         pauseButton.isHidden = false
         noteButton.isHidden = false
@@ -218,9 +263,6 @@ final class AXMainViewController: UIViewController, UIScrollViewDelegate,
             self.pauseButton.alpha = checkedIn ? 1 : 0
             self.noteButton.alpha = checkedIn ? 1 : 0
             self.checkButton.alpha = paused ? 0 : 1
-            self.buttonView.backgroundColor = paused ? .white : self.secondary
-            self.topView.backgroundColor = paused ? self.secondary : .white
-            self.pageControl.pageIndicatorTintColor = paused ? .white : self.secondary
         } completion: { _ in
             self.checkButton.isHidden = self.pause != nil
             self.noteButton.isHidden = self.entry == nil
@@ -295,6 +337,8 @@ final class AXMainViewController: UIViewController, UIScrollViewDelegate,
 
     func doneChangingComment(_ comment: String?) {
         _ = AXUtility.updateComment(entry, text: comment)
+        time.comment.text = entry?.comment
+        time.setNeedsLayout()
     }
 
     @objc private func checkProjectAction() {

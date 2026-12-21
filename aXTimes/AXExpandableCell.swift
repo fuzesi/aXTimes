@@ -11,6 +11,31 @@ protocol AXExpandableCell: AnyObject {
     func removeIndicatorView()
 }
 
+@MainActor
+enum ReportStyle {
+    static let nested = UIColor(red: 0.91, green: 0.96, blue: 0.96, alpha: 1)
+
+    static func light(_ size: CGFloat) -> UIFont {
+        UIFont(name: "HelveticaNeue-Light", size: size) ?? .systemFont(ofSize: size, weight: .light)
+    }
+
+    static func configure(_ table: UITableView) {
+        table.tableHeaderView = UIView(frame: CGRect(x: 0, y: 0, width: table.bounds.width, height: 14))
+        table.backgroundColor = DetailPalette.canvas
+        table.separatorStyle = .singleLine
+        table.separatorColor = DetailPalette.secondary.withAlphaComponent(0.16)
+    }
+
+    static func style(_ labels: [UILabel], size: CGFloat, color: UIColor, style: UIFont.TextStyle = .body) {
+        let font = UIFontMetrics(forTextStyle: style).scaledFont(for: light(size))
+        for label in labels {
+            label.font = font
+            label.textColor = color
+            label.adjustsFontForContentSizeCategory = true
+        }
+    }
+}
+
 class ReportMetricCell: AXTableCell, AXExpandableCell {
     @IBOutlet var customTextLabel: UILabel!
     @IBOutlet var customImageView: UIImageView!
@@ -21,8 +46,9 @@ class ReportMetricCell: AXTableCell, AXExpandableCell {
 
     override func configureCell() {
         super.configureCell()
-        customTextLabel.textColor = .black
-        configureLabels([customTextLabel])
+        ReportStyle.style([customTextLabel], size: 17, color: DetailPalette.ink)
+        customTextLabel.numberOfLines = 0
+        customTextLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     }
 
     override func prepareForReuse() {

@@ -9,7 +9,7 @@ final class AXExportSettingsTableViewController: UITableViewController, UITextFi
     private lazy var dismissTap = UITapGestureRecognizer(target: self, action: #selector(dismissKeyboard))
 
     override init(style: UITableView.Style = .grouped) {
-        super.init(style: .grouped)
+        super.init(style: .insetGrouped)
     }
 
     required init?(coder: NSCoder) {
@@ -18,6 +18,7 @@ final class AXExportSettingsTableViewController: UITableViewController, UITextFi
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SettingsStyle.configure(tableView, navigationItem)
         title = "Export".localized
         for id in [emailID, switchID] {
             tableView.register(UINib(nibName: id, bundle: nil), forCellReuseIdentifier: id)
@@ -41,6 +42,7 @@ final class AXExportSettingsTableViewController: UITableViewController, UITextFi
         case .email:
             let cell = tableView.dequeueReusableCell(withIdentifier: emailID, for: indexPath)
             guard let input = cell as? AXTextFieldTableViewCell else { return cell }
+            SettingsStyle.input(input)
             input.customTextLabel.text = "E-Mail".localized
             input.textField.text = settings.exportEmail
             input.textField.delegate = self
@@ -49,7 +51,7 @@ final class AXExportSettingsTableViewController: UITableViewController, UITextFi
         case .language, .separator:
             let cell = tableView.dequeueReusableCell(withIdentifier: "Value")
                 ?? UITableViewCell(style: .value1, reuseIdentifier: "Value")
-            cell.detailTextLabel?.textColor = .black
+            SettingsStyle.standard(cell)
             cell.textLabel?.text = row == .language ? "Language".localized : "Decimal Separator".localized
             cell.detailTextLabel?.text = row == .language
                 ? settings.exportLanguageLocaleDisplayValue : settings.exportDecimalSeparatorDisplayValue
@@ -58,6 +60,7 @@ final class AXExportSettingsTableViewController: UITableViewController, UITextFi
         case .wage, .timeZone:
             let cell = tableView.dequeueReusableCell(withIdentifier: switchID, for: indexPath)
             guard let option = cell as? AXSwitchTableViewCell else { return cell }
+            SettingsStyle.toggle(option)
             option.customTextLabel.text = row == .wage ? "With wage".localized : "Incl. timezone".localized
             option.switchControl.isOn = row == .wage ? settings.isExportWage : settings.isExportTimeZone
             // A reused switch must update only its current setting.

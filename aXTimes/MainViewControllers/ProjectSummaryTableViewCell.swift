@@ -32,9 +32,9 @@ class ProjectSummaryTableViewCell: AXNibTableCell, AXExpandableCell {
     @objc let expandableImage = UIImage(named: "expandableImage.png")
 
     override func configureCell() {
-        workingTimeImage.image = UIImage(named: "working_time")!.withBurnTint(UIColor.black)
-        remainingBudgetImage.image = UIImage(named: "remaining")!.withBurnTint(UIColor.black)
-        incomeImage.image = UIImage(named: "income")!.withBurnTint(UIColor.black)
+        workingTimeImage.image = UIImage(named: "working_time")!.withBurnTint(DetailPalette.teal)
+        remainingBudgetImage.image = UIImage(named: "remaining")!.withBurnTint(DetailPalette.teal)
+        incomeImage.image = UIImage(named: "income")!.withBurnTint(DetailPalette.teal)
 
         workingTimeDescriptionLabel.text = LocalizationConstants.workingTime
         remainingBudgetDescriptionLabel.text = LocalizationConstants.remainingBudget
@@ -81,15 +81,12 @@ class ProjectSummaryTableViewCell: AXNibTableCell, AXExpandableCell {
     }
 
     @objc func setupTextUI() {
-        projectName.font = UIFont.preferredFont(forTextStyle: .body)
-        workingTimeDescriptionLabel.font = UIFont.preferredFont(forTextStyle: .subheadline)
-        workingTimeValueLabel.font = UIFont.preferredFont(forTextStyle: .subheadline)
-        workingTimeValueTwoLabel.font = UIFont.preferredFont(forTextStyle: .subheadline)
-        remainingBudgetDescriptionLabel.font = UIFont.preferredFont(forTextStyle: .subheadline)
-        remainingBudgetValueLabel.font = UIFont.preferredFont(forTextStyle: .subheadline)
-        remainingBudgetValueTwoLabel.font = UIFont.preferredFont(forTextStyle: .subheadline)
-        incomeDescriptionLabel.font = UIFont.preferredFont(forTextStyle: .subheadline)
-        incomeValueLabel.font = UIFont.preferredFont(forTextStyle: .subheadline)
+        ReportStyle.style([projectName], size: 18, color: DetailPalette.ink)
+        ReportStyle.style([workingTimeDescriptionLabel, remainingBudgetDescriptionLabel, incomeDescriptionLabel],
+                          size: 15, color: DetailPalette.secondary, style: .subheadline)
+        ReportStyle.style([workingTimeValueLabel, workingTimeValueTwoLabel, remainingBudgetValueLabel,
+                            remainingBudgetValueTwoLabel, incomeValueLabel],
+                          size: 16, color: DetailPalette.teal, style: .subheadline)
     }
 
     override var backgroundColor: UIColor? {

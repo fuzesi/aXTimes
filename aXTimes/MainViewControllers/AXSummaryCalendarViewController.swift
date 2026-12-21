@@ -50,15 +50,45 @@ final class AXSummaryCalendarViewController: AXSuperCalendarViewController, UITa
         ("income", UIColor(red: 64/255, green: 128/255, blue: 0, alpha: 1))
     ].map { UIImage(named: $0.0)?.withBurnTint($0.1) }
 
+    private func styleHeader() {
+        DetailPalette.style(navigationItem)
+        navigationItem.leftBarButtonItems?.first?.accessibilityLabel = "Filter".localized
+        navigationItem.leftBarButtonItems?.last?.setTitleTextAttributes([.foregroundColor: DetailPalette.teal], for: .normal)
+        navigationItem.rightBarButtonItem?.accessibilityLabel = "Export".localized
+        view.backgroundColor = DetailPalette.canvas
+        headerView.backgroundColor = .white
+        dateHeaderView.backgroundColor = .white
+        headerLabel.textColor = DetailPalette.ink
+        headerLabel.font = ReportStyle.light(20)
+        headerLabel.adjustsFontSizeToFitWidth = true
+        headerLabel.minimumScaleFactor = 0.75
+        for (button, symbol) in [(previousButton!, "chevron.left"), (nextButton!, "chevron.right")] {
+            button.setTitle(nil, for: .normal)
+            button.setImage(UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .light)), for: .normal)
+            button.tintColor = DetailPalette.teal
+        }
+        calendarSegmentedControl.selectedSegmentTintColor = DetailPalette.teal
+        calendarSegmentedControl.setTitleTextAttributes([.foregroundColor: DetailPalette.ink], for: .normal)
+        calendarSegmentedControl.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
+        NSLayoutConstraint.activate([
+            calendarSegmentedControl.leadingAnchor.constraint(equalTo: headerView.leadingAnchor, constant: 16),
+            headerLabel.leadingAnchor.constraint(greaterThanOrEqualTo: previousButton.trailingAnchor, constant: 4)
+        ])
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Report_tab_title".localized
-        navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .action, target: self, action: #selector(shareAction))
+        func icon(_ name: String) -> UIImage? {
+            UIImage(systemName: name)?.withTintColor(DetailPalette.teal, renderingMode: .alwaysOriginal)
+        }
+        navigationItem.rightBarButtonItem = UIBarButtonItem(image: icon("square.and.arrow.up"), style: .plain,
+                                                            target: self, action: #selector(shareAction))
         navigationItem.leftBarButtonItems = [
-            UIBarButtonItem(image: UIImage(named: "filter"), style: .plain, target: self, action: #selector(showSideMenu)),
+            UIBarButtonItem(image: icon("line.3.horizontal.decrease"), style: .plain, target: self, action: #selector(showSideMenu)),
             UIBarButtonItem(title: "Today".localized, style: .plain, target: self, action: #selector(today))
         ]
-        headerView.backgroundColor = .white
+        styleHeader()
         for (index, key) in ["Week", "Month", "Year", "Projects"].enumerated() {
             calendarSegmentedControl.setTitle(key.localized, forSegmentAt: index)
         }
@@ -71,8 +101,7 @@ final class AXSummaryCalendarViewController: AXSuperCalendarViewController, UITa
             }
             table.rowHeight = UITableView.automaticDimension
             table.estimatedRowHeight = 44
-            table.separatorStyle = .none
-            table.tableHeaderView = UIView(frame: CGRect(x: 0, y: 0, width: table.bounds.width, height: .leastNormalMagnitude))
+            ReportStyle.configure(table)
         }
         active = tableView
         active.dataSource = self
@@ -147,7 +176,7 @@ final class AXSummaryCalendarViewController: AXSuperCalendarViewController, UITa
             item.totalTimeLabel.text = overtime ? info?.overtimeDays : info?.netWorkingTimeDays
             for label in [item.timeRangeLabel!, item.totalTimeLabel!] {
                 label.textAlignment = .right
-                label.textColor = overtime && info?.overtimeUseColor == true ? info?.overTimeColor : .black
+                label.textColor = overtime && info?.overtimeUseColor == true ? info?.overTimeColor : DetailPalette.teal
             }
             item.selectionStyle = overtime ? .none : .default
             cell = item
@@ -159,7 +188,7 @@ final class AXSummaryCalendarViewController: AXSuperCalendarViewController, UITa
             item.customDetailTextLabel.text = row.metric == 2 ? info?.averageTimePerDay : info?.income
             cell = item
         }
-        let secondary = UIColor(white: 240/255, alpha: 1)
+        let secondary = ReportStyle.nested
         cell.backgroundColor = main || row.child ? .white : secondary
         cell.setSecondaryColor(main ? secondary : .white)
         let open = canExpand && expanded.contains(row)

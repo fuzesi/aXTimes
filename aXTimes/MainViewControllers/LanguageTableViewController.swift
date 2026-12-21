@@ -16,7 +16,7 @@ class LanguageTableViewController: UITableViewController {
     @objc var data: [String]!
 
     override init(style: UITableView.Style) {
-        super.init(style: .grouped)
+        super.init(style: .insetGrouped)
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -25,6 +25,7 @@ class LanguageTableViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SettingsStyle.configure(tableView, navigationItem)
         title = LocalizationConstants.language
         data = settingsManager.languageLocales
         tableView.rowHeight = UITableView.automaticDimension
@@ -46,7 +47,7 @@ class LanguageTableViewController: UITableViewController {
         var cell = tableView.dequeueReusableCell(withIdentifier: cellIdentifier)
         if cell == nil {
             cell = UITableViewCell(style: .default, reuseIdentifier: cellIdentifier)
-            cell?.detailTextLabel?.textColor = UIColor.black
+            if let cell { SettingsStyle.standard(cell) }
         }
 
         let locale = data[indexPath.row]

@@ -15,7 +15,10 @@ final class AXDefaultCommentViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = controllerTitle
-        textView.font = .preferredFont(forTextStyle: .body)
+        SettingsStyle.navigation(navigationItem)
+        textView.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: ReportStyle.light(17))
+        textView.adjustsFontForContentSizeCategory = true
+        textView.textColor = DetailPalette.ink
         textView.text = initialString
         textView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(textView)
@@ -26,7 +29,7 @@ final class AXDefaultCommentViewController: UIViewController {
             textView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
 
-        let clearButton = UIBarButtonItem(image: UIImage(named: "eraser"), style: .plain,
+        let clearButton = UIBarButtonItem(image: UIImage(named: "eraser")?.withTintColor(DetailPalette.teal, renderingMode: .alwaysOriginal), style: .plain,
                                           target: self, action: #selector(clear))
         clearButton.tintColor = ColorPalette.signature
         navigationItem.rightBarButtonItem = clearButton

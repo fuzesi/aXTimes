@@ -14,7 +14,7 @@ class SettingsChoiceTableViewController: UITableViewController {
     fileprivate var selectedRow: Int?
 
     override init(style: UITableView.Style = .grouped) {
-        super.init(style: .grouped)
+        super.init(style: .insetGrouped)
     }
 
     required init?(coder: NSCoder) {
@@ -23,6 +23,7 @@ class SettingsChoiceTableViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SettingsStyle.configure(tableView, navigationItem)
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 44
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "Cell")
@@ -34,6 +35,7 @@ class SettingsChoiceTableViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "Cell", for: indexPath)
+        SettingsStyle.standard(cell)
         cell.textLabel?.text = labels[indexPath.row]
         cell.accessoryType = selectedRow == indexPath.row ? .checkmark : .none
         return cell

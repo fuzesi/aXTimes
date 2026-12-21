@@ -7,9 +7,7 @@ final class AXSummaryAllTableViewCell: ReportMetricCell {
 
     override func configureCell() {
         super.configureCell()
-        timeRangeLabel.textColor = .black
-        totalTimeLabel.textColor = .black
-        configureLabels([timeRangeLabel, totalTimeLabel])
+        ReportStyle.style([timeRangeLabel, totalTimeLabel], size: 18, color: DetailPalette.teal)
     }
 
     override var backgroundColor: UIColor? {

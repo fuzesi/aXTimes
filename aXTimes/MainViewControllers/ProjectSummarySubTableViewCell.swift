@@ -32,8 +32,8 @@ class ProjectSummarySubTableViewCell: AXNibTableCell, AXExpandableCell {
     @objc let expandableImage = UIImage(named: "expandableImage.png")
     
     override func configureCell() {
-        workingTimeImage.image = UIImage(named: "working_time")!.withBurnTint(UIColor.black)
-        incomeImage.image = UIImage(named: "income")!.withBurnTint(UIColor.black)
+        workingTimeImage.image = UIImage(named: "working_time")!.withBurnTint(DetailPalette.teal)
+        incomeImage.image = UIImage(named: "income")!.withBurnTint(DetailPalette.teal)
 
         workingTimeDescriptionLabel.text = LocalizationConstants.workingTime
         incomeDescriptionLabel.text = LocalizationConstants.income
@@ -70,12 +70,11 @@ class ProjectSummarySubTableViewCell: AXNibTableCell, AXExpandableCell {
     }
     
     @objc func setupTextUI() {
-        projectName.font = UIFont.preferredFont(forTextStyle: .body)
-        workingTimeDescriptionLabel.font = UIFont.preferredFont(forTextStyle: .subheadline)
-        workingTimeValueLabel.font = UIFont.preferredFont(forTextStyle: .subheadline)
-        workingTimeValueTwoLabel.font = UIFont.preferredFont(forTextStyle: .subheadline)
-        incomeDescriptionLabel.font = UIFont.preferredFont(forTextStyle: .subheadline)
-        incomeValueLabel.font = UIFont.preferredFont(forTextStyle: .subheadline)
+        ReportStyle.style([projectName], size: 18, color: DetailPalette.ink)
+        ReportStyle.style([workingTimeDescriptionLabel, incomeDescriptionLabel],
+                          size: 15, color: DetailPalette.secondary, style: .subheadline)
+        ReportStyle.style([workingTimeValueLabel, workingTimeValueTwoLabel, incomeValueLabel],
+                          size: 16, color: DetailPalette.teal, style: .subheadline)
     }
     
     override var backgroundColor: UIColor? {

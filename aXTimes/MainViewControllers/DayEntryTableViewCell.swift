@@ -25,6 +25,13 @@ class DayEntryTableViewCell: AXNibTableCell {
         self.contentView.preservesSuperviewLayoutMargins = true
         self.preservesSuperviewLayoutMargins = true
 
+        customTextLabel.textColor = DetailPalette.ink
+        customDetailTextLabel.textColor = DetailPalette.teal
+        projectTextLabel.textColor = DetailPalette.secondary
+        customTextLabel.numberOfLines = 0
+        customDetailTextLabel.setContentCompressionResistancePriority(.defaultHigh + 1, for: .horizontal)
+        customDetailTextLabel.adjustsFontSizeToFitWidth = true
+        customDetailTextLabel.minimumScaleFactor = 0.75
         self.setupTextUI()
         if #available(iOS 10.0, *) {
             self.customTextLabel.adjustsFontForContentSizeCategory = true
@@ -47,8 +54,9 @@ class DayEntryTableViewCell: AXNibTableCell {
     }
 
     @objc func setupTextUI() {
-        self.customTextLabel.font = UIFont.preferredFont(forTextStyle: .body)
-        self.customDetailTextLabel.font = UIFont.preferredFont(forTextStyle: .body)
+        let metrics = UIFontMetrics(forTextStyle: .body)
+        customTextLabel.font = metrics.scaledFont(for: .monospacedDigitSystemFont(ofSize: 17, weight: .semibold))
+        customDetailTextLabel.font = metrics.scaledFont(for: .monospacedDigitSystemFont(ofSize: 18, weight: .bold))
         self.projectTextLabel.font = UIFont.preferredFont(forTextStyle: .footnote)
         self.commentTextLabel.font = UIFont.preferredFont(forTextStyle: .footnote)
     }

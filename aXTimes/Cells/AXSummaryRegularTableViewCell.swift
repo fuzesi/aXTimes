@@ -7,7 +7,9 @@ final class AXSummaryRegularTableViewCell: ReportMetricCell {
     override func configureCell() {
         super.configureCell()
         customImageView.image = nil
-        customDetailTextLabel.textColor = .black
-        configureLabels([customDetailTextLabel])
+        customDetailTextLabel.textAlignment = .right
+        customDetailTextLabel.adjustsFontSizeToFitWidth = true
+        customDetailTextLabel.minimumScaleFactor = 0.75
+        ReportStyle.style([customDetailTextLabel], size: 18, color: DetailPalette.teal)
     }
 }

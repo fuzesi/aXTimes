@@ -15,7 +15,7 @@ class ReportSettingsTableViewController: UITableViewController {
     @objc let settingsManager = SettingsManager()
 
     override init(style: UITableView.Style) {
-        super.init(style: .grouped)
+        super.init(style: .insetGrouped)
     }
     
     required init?(coder aDecoder: NSCoder) {
@@ -24,6 +24,7 @@ class ReportSettingsTableViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SettingsStyle.configure(tableView, navigationItem)
 
         title = LocalizationConstants.reportSettings
         tableView.rowHeight = UITableView.automaticDimension
@@ -50,7 +51,7 @@ class ReportSettingsTableViewController: UITableViewController {
         var cell = tableView.dequeueReusableCell(withIdentifier: cellIdentifier)
         if cell == nil {
             cell = UITableViewCell(style: .value1, reuseIdentifier: cellIdentifier)
-            cell?.detailTextLabel?.textColor = UIColor.black
+            if let cell { SettingsStyle.standard(cell) }
         }
 
         if indexPath.row == 0 {

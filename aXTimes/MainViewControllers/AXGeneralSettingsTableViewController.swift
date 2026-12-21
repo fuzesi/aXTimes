@@ -19,7 +19,7 @@ final class AXGeneralSettingsTableViewController: UITableViewController, UITextF
     private lazy var dismissTap = UITapGestureRecognizer(target: self, action: #selector(donePressed))
 
     override init(style: UITableView.Style = .grouped) {
-        super.init(style: .grouped)
+        super.init(style: .insetGrouped)
     }
 
     required init?(coder: NSCoder) {
@@ -28,6 +28,7 @@ final class AXGeneralSettingsTableViewController: UITableViewController, UITextF
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SettingsStyle.configure(tableView, navigationItem)
         title = "General".localized
         for id in [numberID, commentID, switchID, formatID] {
             tableView.register(UINib(nibName: id, bundle: nil), forCellReuseIdentifier: id)
@@ -77,6 +78,7 @@ final class AXGeneralSettingsTableViewController: UITableViewController, UITextF
         case .hours, .wage:
             let cell = tableView.dequeueReusableCell(withIdentifier: numberID, for: indexPath)
             guard let input = cell as? AXNumbersTextFieldTableViewCell else { return cell }
+            SettingsStyle.input(input)
             input.customTextLabel.text = row == .hours ? "Hours per day".localized : "Hourly wage".localized
             input.textField.text = row == .hours ? settings.hoursPerDayDisplayValue : settings.hourlyWageDisplayValue
             input.textField.tag = row == .hours ? 0 : 1
@@ -87,6 +89,8 @@ final class AXGeneralSettingsTableViewController: UITableViewController, UITextF
         case .comment:
             let cell = tableView.dequeueReusableCell(withIdentifier: commentID, for: indexPath)
             guard let comment = cell as? AXStandardTableViewCell else { return cell }
+            SettingsStyle.label(comment.customTextLabel)
+            SettingsStyle.label(comment.customDetailTextLabel, value: true)
             comment.selectionStyle = .default
             comment.customTextLabel.text = "Comment".localized
             comment.customDetailTextLabel.text = settings.defaultComment
@@ -95,6 +99,7 @@ final class AXGeneralSettingsTableViewController: UITableViewController, UITextF
         case .shake:
             let cell = tableView.dequeueReusableCell(withIdentifier: switchID, for: indexPath)
             guard let option = cell as? AXSwitchTableViewCell else { return cell }
+            SettingsStyle.toggle(option)
             option.customTextLabel.text = "Shake to undo".localized
             option.switchControl.isOn = settings.isShakeToUndo
             option.switchControl.addTarget(self, action: #selector(changeShake(_:)), for: .valueChanged)
@@ -102,6 +107,9 @@ final class AXGeneralSettingsTableViewController: UITableViewController, UITextF
         case .format:
             let cell = tableView.dequeueReusableCell(withIdentifier: formatID, for: indexPath)
             guard let format = cell as? SegmentedControlCell else { return cell }
+            SettingsStyle.label(format.customTextLabel)
+            format.segmentedControl.selectedSegmentTintColor = DetailPalette.teal
+            format.segmentedControl.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
             format.customTextLabel.text = "Time Format".localized
             let decimal = String(format: "8%@50h".localized, NumberFormatter().decimalSeparator ?? ".")
             format.segmentedControl.setTitle(decimal, forSegmentAt: TimeFormatting.default.rawValue)
@@ -120,7 +128,7 @@ final class AXGeneralSettingsTableViewController: UITableViewController, UITextF
         let cell = tableView.dequeueReusableCell(withIdentifier: "Value")
             ?? UITableViewCell(style: .value1, reuseIdentifier: "Value")
         cell.textLabel?.text = title
-        cell.detailTextLabel?.textColor = .black
+        SettingsStyle.standard(cell)
         cell.detailTextLabel?.text = detail
         cell.accessoryType = .disclosureIndicator
         return cell

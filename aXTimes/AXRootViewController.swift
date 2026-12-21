@@ -29,13 +29,15 @@ final class AXRootViewController: UIViewController, UIGestureRecognizerDelegate 
         func tab(_ controller: UIViewController, _ title: String, _ icon: String) -> UINavigationController {
             let navigation = UINavigationController(rootViewController: controller)
             navigation.title = title.localized
-            navigation.tabBarItem.image = UIImage(named: icon)
-            navigation.tabBarItem.selectedImage = UIImage(named: icon + "_selected")
+            navigation.tabBarItem.image = UIImage(systemName: icon)
+            navigation.tabBarItem.selectedImage = UIImage(systemName: icon + ".fill") ?? navigation.tabBarItem.image
             return navigation
         }
-        tabs.viewControllers = [tab(live, "Live", "clock_fine"), tab(detail, "Detail", "detail_fine"),
-                                tab(report, "Report_tab_title", "overview_fine"),
-                                tab(AXOverviewSettingsTableViewController(), "Settings", "settings_fine")]
+        tabs.tabBar.tintColor = DetailPalette.teal
+        tabs.tabBar.unselectedItemTintColor = DetailPalette.ink
+        tabs.viewControllers = [tab(live, "Live", "clock"), tab(detail, "Detail", "circle.grid.3x3"),
+                                tab(report, "Report_tab_title", "list.bullet.rectangle"),
+                                tab(AXOverviewSettingsTableViewController(), "Settings", "gearshape")]
         if !UserDefaults.standard.bool(forKey: "TABBAR_FIRST_START") {
             tabs.selectedIndex = 3
             UserDefaults.standard.set(true, forKey: "TABBAR_FIRST_START")

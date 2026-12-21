@@ -8,7 +8,7 @@ final class AXDayEntriesListViewController: UIViewController, UITableViewDelegat
     @objc var dayType: DayType?
     @objc var working = false
     var store: AXDataStore = AXDataStore.sharedInstance()
-    private let table = UITableView(frame: .zero, style: .grouped)
+    private let table = UITableView(frame: .zero, style: .insetGrouped)
     private var timeFormat = SettingsManager().timeFormatting
 
     override func viewDidLoad() {
@@ -21,11 +21,15 @@ final class AXDayEntriesListViewController: UIViewController, UITableViewDelegat
             table.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             table.trailingAnchor.constraint(equalTo: view.trailingAnchor)
         ])
+        table.backgroundColor = DetailPalette.canvas
+        table.sectionHeaderTopPadding = 0
+        table.sectionHeaderHeight = 8
+        table.sectionFooterHeight = .leastNormalMagnitude
         table.delegate = self
         table.dataSource = self
         table.register(UINib(nibName: "DayEntryTableViewCell", bundle: nil), forCellReuseIdentifier: "DayEntryTableViewCell")
         table.register(UINib(nibName: "AXSummaryRegularTableViewCell", bundle: nil), forCellReuseIdentifier: "SummaryRegularCell")
-        table.tableHeaderView = UIView(frame: CGRect(x: 0, y: 0, width: 0, height: CGFloat.leastNormalMagnitude))
+        table.tableHeaderView = UIView(frame: CGRect(x: 0, y: 0, width: 0, height: 12))
         table.rowHeight = UITableView.automaticDimension
         table.estimatedRowHeight = 44
         NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged),
@@ -60,7 +64,11 @@ final class AXDayEntriesListViewController: UIViewController, UITableViewDelegat
         section == 0 ? 1 : entries?.count ?? 0
     }
 
-    func tableView(_ tableView: UITableView, heightForFooterInSection section: Int) -> CGFloat { 1 }
+    func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat {
+        section == 0 ? .leastNormalMagnitude : 8
+    }
+
+    func tableView(_ tableView: UITableView, heightForFooterInSection section: Int) -> CGFloat { .leastNormalMagnitude }
 
     private func entry(at path: IndexPath) -> DayEntry? {
         guard path.section == 1, let entries, entries.indices.contains(path.row) else { return nil }
@@ -71,6 +79,7 @@ final class AXDayEntriesListViewController: UIViewController, UITableViewDelegat
         if path.section == 0 {
             let cell = tableView.dequeueReusableCell(withIdentifier: "SummaryRegularCell", for: path)
             guard let header = cell as? AXSummaryRegularTableViewCell else { return cell }
+            header.customTextLabel.textColor = DetailPalette.ink
             header.customDetailTextLabel.text = " "
             header.customImageView.image = dayType?.image ?? (working ? DayType.workImage : DayType.offImage)
             header.customTextLabel.text = dayType?.title ?? (working ? "Work day".localized : "Day off".localized)

@@ -10,7 +10,7 @@ final class AXProjectSettingsTableViewController: UITableViewController, @MainAc
 
     init(store: AXDataStore = AXDataStore.sharedInstance()) {
         self.store = store
-        super.init(style: .grouped)
+        super.init(style: .insetGrouped)
     }
 
     required init?(coder: NSCoder) {
@@ -20,9 +20,9 @@ final class AXProjectSettingsTableViewController: UITableViewController, @MainAc
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SettingsStyle.configure(tableView, navigationItem)
         title = "Projects".localized
-        navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .add, target: self,
-                                                           action: #selector(addProject))
+        navigationItem.rightBarButtonItem = SettingsStyle.addButton("New Project".localized, target: self, action: #selector(addProject))
         tableView.register(UINib(nibName: cellID, bundle: nil), forCellReuseIdentifier: cellID)
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = UITableView.automaticDimension
@@ -53,6 +53,7 @@ final class AXProjectSettingsTableViewController: UITableViewController, @MainAc
         if active.isEmpty && inactive.isEmpty {
             sections = [[]]
             tableView.setupHintView(withText: "AddProjectsHint".localized)
+            SettingsStyle.label(tableView.backgroundView as? UILabel)
         } else {
             sections = [active, inactive]
             tableView.resetHintView()
@@ -81,7 +82,12 @@ final class AXProjectSettingsTableViewController: UITableViewController, @MainAc
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: cellID, for: indexPath)
         cell.accessoryType = .disclosureIndicator
-        (cell as? ColorProjectListTableViewCell)?.setProject(sections[indexPath.section][indexPath.row])
+        if let item = cell as? ColorProjectListTableViewCell {
+            item.setProject(sections[indexPath.section][indexPath.row])
+            SettingsStyle.label(item.customTextLabel)
+            SettingsStyle.label(item.customDetailTextLabel, value: true)
+            SettingsStyle.label(item.customDetailTwoTextLabel, value: true)
+        }
         return cell
     }
 

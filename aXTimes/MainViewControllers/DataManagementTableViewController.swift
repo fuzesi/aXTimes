@@ -26,13 +26,9 @@ class DataManagementTableViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SettingsStyle.configure(tableView, navigationItem)
         title = LocalizationConstants.dataManagement
         dataSharingProcess = DataSharingProcess(viewController: self)
-    }
-
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        UIBarButtonItem.appearance().setTitleTextAttributes([NSAttributedString.Key.foregroundColor: UIColor.white], for: .normal)
     }
 
     // MARK: - Table view data source
@@ -62,6 +58,7 @@ class DataManagementTableViewController: UITableViewController {
             cell?.textLabel?.text = LocalizationConstants.oldDataImportTitle
         }
 
+        if let cell { SettingsStyle.standard(cell) }
         return cell!
     }
 
@@ -145,7 +142,7 @@ class DataManagementTableViewController: UITableViewController {
         controller.title = LocalizationConstants.restoreBackupPickertitle
         navigationController.navigationBar.barTintColor = nil
         navigationController.navigationBar.titleTextAttributes = [NSAttributedString.Key.foregroundColor: UIColor.black]
-        UIBarButtonItem.appearance().setTitleTextAttributes([NSAttributedString.Key.foregroundColor:ColorPalette.signature], for: .normal)
+        cancelButton.setTitleTextAttributes([.foregroundColor: DetailPalette.teal], for: .normal)
 
         present(
             navigationController,

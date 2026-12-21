@@ -19,7 +19,7 @@ class ProductsViewController: UIViewController, UITableViewDelegate, UITableView
     private let cellIdentifier = String(describing: ProductCell.self)
 
     lazy var tableView: UITableView = {
-        let tableView = UITableView(frame: .zero, style: .grouped)
+        let tableView = UITableView(frame: .zero, style: .insetGrouped)
         let nib = UINib(nibName: cellIdentifier, bundle: nil)
         tableView.register(nib, forCellReuseIdentifier: cellIdentifier)
         tableView.delegate = self
@@ -36,8 +36,19 @@ class ProductsViewController: UIViewController, UITableViewDelegate, UITableView
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SettingsStyle.configure(tableView, navigationItem)
 
         title = LocalizationConstants.premiumFeatures
+        let heading = UILabel()
+        heading.text = title
+        heading.font = ReportStyle.light(15)
+        heading.textAlignment = .center
+        heading.numberOfLines = 2
+        heading.textColor = DetailPalette.ink
+        heading.lineBreakMode = .byWordWrapping
+        heading.accessibilityTraits.insert(.header)
+        heading.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        navigationItem.titleView = heading
 
         view.addSubview(tableView)
         view.addSubview(activityIndicator)
@@ -60,6 +71,7 @@ class ProductsViewController: UIViewController, UITableViewDelegate, UITableView
             target: self,
             action: #selector(ProductsViewController.restoreTapped(_:))
         )
+        restoreButton.setTitleTextAttributes([.foregroundColor: DetailPalette.teal], for: .normal)
         navigationItem.rightBarButtonItem = restoreButton
 
         NotificationCenter.default.addObserver(self, selector: #selector(ProductsViewController.handlePurchaseNotification(_:)),
@@ -153,6 +165,7 @@ class ProductsViewController: UIViewController, UITableViewDelegate, UITableView
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: cellIdentifier, for: indexPath) as! ProductCell
         cell.configure(product: product, unlocked: unlocked, busy: busy)
+        SettingsStyle.standard(cell)
         cell.selectionStyle = .none
         cell.buyButtonHandler = { [weak self] product in self?.buy(product) }
         return cell

@@ -3,8 +3,9 @@ import UIKit
 @objc(AXProjectsSummaryViewController)
 final class AXProjectsSummaryViewController: ProjectHierarchyController {
     override func viewDidLoad() {
+        tableView = UITableView(frame: .zero, style: .insetGrouped)
         super.viewDidLoad()
-        tableView.tableHeaderView = UIView(frame: CGRect(x: 0, y: 0, width: 0, height: CGFloat.leastNormalMagnitude))
+        ReportStyle.configure(tableView)
         for id in ["ProjectSummaryTableViewCell", "ProjectSummarySubTableViewCell"] {
             tableView.register(UINib(nibName: id, bundle: nil), forCellReuseIdentifier: id)
         }
@@ -20,7 +21,7 @@ final class AXProjectsSummaryViewController: ProjectHierarchyController {
         let (project, child) = rows[path.row]
         if child {
             let cell = tableView.dequeueReusableCell(withIdentifier: "ProjectSummarySubTableViewCell", for: path)
-            cell.backgroundColor = secondary
+            cell.backgroundColor = ReportStyle.nested
             if let item = cell as? ProjectSummarySubTableViewCell {
                 item.setExpandable(false)
                 item.setProject(project)
@@ -29,7 +30,7 @@ final class AXProjectsSummaryViewController: ProjectHierarchyController {
         }
         let cell = tableView.dequeueReusableCell(withIdentifier: "ProjectSummaryTableViewCell", for: path)
         guard let item = cell as? ProjectSummaryTableViewCell else { return cell }
-        item.setSecondaryColor(secondary)
+        item.setSecondaryColor(ReportStyle.nested)
         item.backgroundColor = .white
         let expandable = !project.sortedSubProjectsWithFilterActivated.isEmpty
         let open = expandable && expanded.contains(project)

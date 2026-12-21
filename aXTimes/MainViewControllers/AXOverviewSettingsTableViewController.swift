@@ -1,11 +1,73 @@
 import UIKit
 
+@MainActor
+enum SettingsStyle {
+    static func configure(_ table: UITableView, _ item: UINavigationItem) {
+        ReportStyle.configure(table)
+        navigation(item)
+    }
+
+    static func navigation(_ item: UINavigationItem) {
+        DetailPalette.style(item)
+        item.backButtonDisplayMode = .minimal
+        let arrow = UIImage(systemName: "chevron.backward")
+        let visible = arrow?.withTintColor(DetailPalette.teal, renderingMode: .alwaysOriginal)
+        for bar in [item.standardAppearance, item.compactAppearance, item.scrollEdgeAppearance, item.compactScrollEdgeAppearance] {
+            bar?.setBackIndicatorImage(visible, transitionMaskImage: arrow)
+        }
+    }
+
+    static func label(_ label: UILabel?, value: Bool = false) {
+        guard let label else { return }
+        ReportStyle.style([label], size: 17, color: value ? DetailPalette.teal : DetailPalette.ink)
+    }
+
+    static func standard(_ cell: UITableViewCell) {
+        label(cell.textLabel)
+        label(cell.detailTextLabel, value: true)
+        cell.tintColor = DetailPalette.teal
+    }
+
+    static func input(_ cell: AXInputCell) {
+        label(cell.customTextLabel)
+        cell.textField.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: ReportStyle.light(17))
+        cell.textField.textColor = DetailPalette.teal
+    }
+
+    static func toggle(_ cell: AXSwitchTableViewCell) {
+        label(cell.customTextLabel)
+        cell.switchControl.onTintColor = DetailPalette.teal
+    }
+
+    static func addButton(_ label: String, target: Any, action: Selector) -> UIBarButtonItem {
+        let image = UIImage(systemName: "plus")?.withTintColor(DetailPalette.teal, renderingMode: .alwaysOriginal)
+        let button = UIBarButtonItem(image: image, style: .plain, target: target, action: action)
+        button.accessibilityLabel = label
+        return button
+    }
+}
+
 @objc(AXOverviewSettingsTableViewController)
 final class AXOverviewSettingsTableViewController: UITableViewController {
     private enum Item: String {
         case general = "General", reports = "Report_settings_section_title", export = "Export"
         case clients = "Clients", projects = "Projects", data = "Data management"
         case premium = "premiumFeatures", support = "Contact support", share = "TellAFriendCell", review = "Rate %@"
+
+        var icon: (name: String, color: UIColor) {
+            switch self {
+            case .general: ("gearshape", DetailPalette.teal)
+            case .reports: ("chart.bar", .systemIndigo)
+            case .export: ("square.and.arrow.up", .systemBlue)
+            case .clients: ("person.2", .systemPurple)
+            case .projects: ("folder", .systemOrange)
+            case .data: ("externaldrive", DetailPalette.teal)
+            case .premium: ("star", .systemOrange)
+            case .support: ("envelope", .systemBlue)
+            case .share: ("person.badge.plus", DetailPalette.teal)
+            case .review: ("heart", .systemPink)
+            }
+        }
 
         var opensPage: Bool {
             switch self {
@@ -24,7 +86,7 @@ final class AXOverviewSettingsTableViewController: UITableViewController {
     }
 
     override init(style: UITableView.Style = .grouped) {
-        super.init(style: .grouped)
+        super.init(style: .insetGrouped)
     }
 
     required init?(coder: NSCoder) {
@@ -33,6 +95,7 @@ final class AXOverviewSettingsTableViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SettingsStyle.configure(tableView, navigationItem)
         title = "Settings".localized
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 44
@@ -68,6 +131,12 @@ final class AXOverviewSettingsTableViewController: UITableViewController {
         let item = sections[indexPath.section][indexPath.row]
         let label = item.rawValue.localized
         cell.textLabel?.text = item == .review ? String(format: label, appName) : label
+        SettingsStyle.standard(cell)
+        cell.textLabel?.numberOfLines = 0
+        let icon = item.icon
+        let configuration = UIImage.SymbolConfiguration(pointSize: 20, weight: .light)
+        cell.imageView?.image = UIImage(systemName: icon.name, withConfiguration: configuration)
+        cell.imageView?.tintColor = icon.color
         cell.accessoryType = item.opensPage ? .disclosureIndicator : .none
         return cell
     }
@@ -81,7 +150,7 @@ final class AXOverviewSettingsTableViewController: UITableViewController {
         case .export: page = AXExportSettingsTableViewController()
         case .clients: page = AXClientSettingsTableViewController()
         case .projects: page = AXProjectSettingsTableViewController()
-        case .data: page = DataManagementTableViewController(style: .grouped)
+        case .data: page = DataManagementTableViewController(style: .insetGrouped)
         case .premium: page = ProductsViewController()
         case .support:
             if let url = URL(string: "http://support.axtimes.com/") { UIApplication.shared.open(url) }
@@ -110,7 +179,7 @@ final class AXOverviewSettingsTableViewController: UITableViewController {
         let container = UIView()
         let label = UILabel()
         container.addSubview(label)
-        label.font = .systemFont(ofSize: 11)
+        ReportStyle.style([label], size: 12, color: DetailPalette.secondary, style: .caption1)
         label.textAlignment = .center
         label.numberOfLines = 0
         label.lineBreakMode = .byWordWrapping

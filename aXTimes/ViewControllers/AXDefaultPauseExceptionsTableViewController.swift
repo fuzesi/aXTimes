@@ -9,7 +9,7 @@ final class AXDefaultPauseExceptionsTableViewController: UITableViewController {
 
     init(context: NSManagedObjectContext) {
         self.context = context
-        super.init(style: .grouped)
+        super.init(style: .insetGrouped)
     }
 
     required init?(coder: NSCoder) {
@@ -19,12 +19,14 @@ final class AXDefaultPauseExceptionsTableViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SettingsStyle.configure(tableView, navigationItem)
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: Locale.preferredLanguages.first ?? Locale.current.identifier)
         let symbols = formatter.weekdaySymbols ?? Calendar.current.weekdaySymbols
         weekdays = Array(symbols.dropFirst()) + symbols.prefix(1)
         navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Reset".localized, style: .plain,
                                                            target: self, action: #selector(reset))
+        navigationItem.rightBarButtonItem?.setTitleTextAttributes([.foregroundColor: DetailPalette.teal], for: .normal)
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 44
         reloadDays()
@@ -50,7 +52,7 @@ final class AXDefaultPauseExceptionsTableViewController: UITableViewController {
         let cell = tableView.dequeueReusableCell(withIdentifier: "Cell")
             ?? UITableViewCell(style: .value1, reuseIdentifier: "Cell")
         cell.backgroundColor = .white
-        cell.textLabel?.textColor = .black
+        SettingsStyle.standard(cell)
         cell.textLabel?.text = weekdays[indexPath.row]
         cell.detailTextLabel?.text = activeDays.contains(indexPath.row) ? "On".localized : "Off".localized
         cell.accessoryType = .disclosureIndicator

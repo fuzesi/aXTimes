@@ -1,6 +1,25 @@
 import UIKit
 import CoreData
 
+enum DetailPalette {
+    static let teal = UIColor(red: 0, green: 0.44, blue: 0.45, alpha: 1)
+    static let ink = UIColor(red: 0.10, green: 0.14, blue: 0.19, alpha: 1)
+    static let secondary = UIColor(red: 0.32, green: 0.38, blue: 0.43, alpha: 1)
+    static let canvas = UIColor(red: 0.95, green: 0.965, blue: 0.98, alpha: 1)
+
+    @MainActor static func style(_ item: UINavigationItem) {
+        let bar = UINavigationBarAppearance()
+        bar.configureWithOpaqueBackground()
+        bar.backgroundColor = .white
+        bar.shadowColor = DetailPalette.teal.withAlphaComponent(0.45)
+        bar.titleTextAttributes = [.foregroundColor: DetailPalette.ink]
+        item.standardAppearance = bar
+        item.scrollEdgeAppearance = bar
+        item.compactAppearance = bar
+        item.compactScrollEdgeAppearance = bar
+    }
+}
+
 @objc(AXCalendarWeekdayHeader)
 final class AXCalendarWeekdayHeader: UIView {
     @objc var calendar = NSCalendar(calendarIdentifier: .gregorian)!
@@ -13,8 +32,8 @@ final class AXCalendarWeekdayHeader: UIView {
         for (index, label) in labels.enumerated() {
             if label.superview == nil {
                 label.textAlignment = .center
-                label.textColor = .black
-                label.font = .systemFont(ofSize: 11)
+                label.textColor = DetailPalette.secondary
+                label.font = .systemFont(ofSize: 11, weight: .semibold)
                 addSubview(label)
             }
             let day = (calendar.firstWeekday - 1 + index) % 7
@@ -57,11 +76,13 @@ final class AXCalendarDayCell: UIView {
         clipsToBounds = true
         squareView.isHidden = true
         squareView.layer.borderWidth = 2
-        squareView.layer.cornerRadius = 2
+        squareView.layer.cornerRadius = 6
+        squareView.layer.cornerCurve = .continuous
         circleView.isHidden = true
         axDotsContainer.isHidden = true
         textLabel.textAlignment = .center
-        textLabel.font = .systemFont(ofSize: UIFont.systemFontSize)
+        textLabel.font = .monospacedDigitSystemFont(ofSize: 15, weight: .regular)
+        textLabel.adjustsFontSizeToFitWidth = true
         for part in [squareView, circleView, axDotsContainer, textLabel] { addSubview(part) }
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(axDidTouch)))
         isAccessibilityElement = true
@@ -86,21 +107,22 @@ final class AXCalendarDayCell: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let size = min(bounds.width, bounds.height)
-        let center = CGPoint(x: bounds.midX, y: bounds.midY - 5)
-        let square = max(0, round(size * 0.9) - 10)
-        squareView.bounds.size = CGSize(width: square, height: square)
-        squareView.center = center
-        let circle = max(0, round(size * 0.55 - 1))
+        // Reserve the same two rows on every day, including days without dots.
+        let diameter = min(5, floor(min(bounds.height / 7, bounds.width / 7)))
+        let gap = min(4, floor(bounds.height / 6))
+        let height = min(28, max(0, bounds.height - diameter - gap - 3))
+        let width = min(34, max(0, bounds.width - 4))
+        let top = floor((bounds.height - height - gap - diameter) / 2)
+        squareView.frame = CGRect(x: bounds.midX - width / 2, y: top, width: width, height: height)
+        textLabel.frame = squareView.frame
+        let circle = max(0, min(width, height) - (squareView.isHidden ? 0 : 6))
         circleView.bounds.size = CGSize(width: circle, height: circle)
-        circleView.center = center
+        circleView.center = squareView.center
         circleView.layer.cornerRadius = circle / 2
-        textLabel.frame = bounds
-        textLabel.center = center
-        let diameter = round(size / 9)
-        let spacing = diameter * 1.3
-        let width = axDots.isEmpty ? 0 : CGFloat(axDots.count - 1) * spacing + diameter
-        axDotsContainer.frame = CGRect(x: center.x - width / 2, y: squareView.frame.maxY + 2, width: width, height: diameter)
+        let spacing = diameter * 1.6
+        let dotsWidth = axDots.isEmpty ? 0 : CGFloat(axDots.count - 1) * spacing + diameter
+        axDotsContainer.frame = CGRect(x: bounds.midX - dotsWidth / 2, y: top + height + gap,
+                                       width: dotsWidth, height: diameter)
         for (index, dot) in axDots.enumerated() {
             dot.frame = CGRect(x: CGFloat(index) * spacing, y: 0, width: diameter, height: diameter)
             dot.layer.cornerRadius = diameter / 2
@@ -193,13 +215,21 @@ final class AXOverviewViewController: UIViewController, @MainActor NSFetchedResu
     private var entrySections: [String: Int] = [:]
     private var typeSections: [String: Int] = [:]
     private var workingWeek = SettingsManager().workingWeek
-    private lazy var switchButton = UIBarButtonItem(image: UIImage(named: "week"), style: .plain, target: self, action: #selector(switchView))
-    private lazy var add = UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(insertNewObject))
+    // The global bar button appearance uses white for the other navigation bars.
+    private func toolbarIcon(_ name: String) -> UIImage? {
+        UIImage(systemName: name)?.withTintColor(DetailPalette.teal, renderingMode: .alwaysOriginal)
+    }
+
+    private lazy var switchButton = UIBarButtonItem(image: toolbarIcon("rectangle.split.3x1"), style: .plain, target: self, action: #selector(switchView))
+    private lazy var add = UIBarButtonItem(image: toolbarIcon("plus"), style: .plain, target: self, action: #selector(insertNewObject))
 
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Detail".localized
         view.backgroundColor = .white
+        DetailPalette.style(navigationItem)
+        calendarMenuView.textColor = DetailPalette.ink
+        calendarMenuView.font = .systemFont(ofSize: 19, weight: .semibold)
         calendarMenuView.textAlignment = .center
         calendarMenuView.isUserInteractionEnabled = true
         calendarContentView.owner = self
@@ -218,9 +248,11 @@ final class AXOverviewViewController: UIViewController, @MainActor NSFetchedResu
             containerView.topAnchor.constraint(equalTo: calendarContentView.bottomAnchor),
             containerView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
-        let filter = UIBarButtonItem(image: UIImage(named: "filter"), style: .plain, target: self, action: #selector(showMenu))
+        let filter = UIBarButtonItem(image: toolbarIcon("line.3.horizontal.decrease"), style: .plain, target: self, action: #selector(showMenu))
         let today = UIBarButtonItem(title: "Today".localized, style: .plain, target: self, action: #selector(showToday))
-        today.setTitleTextAttributes([.foregroundColor: UIColor.black], for: .normal)
+        filter.accessibilityLabel = "Filter".localized
+        add.accessibilityLabel = "Add entry".localized
+        today.setTitleTextAttributes([.foregroundColor: DetailPalette.teal], for: .normal)
         navigationItem.leftBarButtonItems = [filter, today]
         switchButton.accessibilityLabel = "calendar_show_week".localized
         navigationItem.rightBarButtonItems = [add, switchButton]
@@ -254,7 +286,7 @@ final class AXOverviewViewController: UIViewController, @MainActor NSFetchedResu
     @objc private func switchView() {
         calendarContentView.weekModeEnabled.toggle()
         let week = calendarContentView.weekModeEnabled
-        switchButton.image = UIImage(named: week ? "month" : "week")
+        switchButton.image = toolbarIcon(week ? "calendar" : "rectangle.split.3x1")
         switchButton.accessibilityLabel = (week ? "calendar_show_month" : "calendar_show_week").localized
         calendarContentViewHeightConstraint.constant = week ? 86 : 300
         selectDate(selectedDateViewModel.currentlySelectedDate)
@@ -314,26 +346,26 @@ final class AXOverviewViewController: UIViewController, @MainActor NSFetchedResu
         let sameMonth = displayCalendar.isDate(date, equalTo: calendarContentView.date, toGranularity: .month)
         let selected = displayCalendar.isDate(selectedDateViewModel.currentlySelectedDate, inSameDayAs: date)
         let today = sameMonth && displayCalendar.isDateInToday(date)
+        day.accessibilityTraits = selected ? [.button, .selected] : .button
         day.squareView.isHidden = !selected
         day.squareView.backgroundColor = .clear
-        day.squareView.layer.borderColor = (selected ? UIColor(white: 66/255, alpha: 1) : .clear).cgColor
+        day.squareView.layer.borderColor = (selected ? DetailPalette.ink : .clear).cgColor
         day.circleView.isHidden = !today
-        day.circleView.backgroundColor = UIColor(red: 37/255, green: 30/255, blue: 49/255, alpha: 1)
-        day.textLabel.textColor = today ? .white : .black
+        day.circleView.backgroundColor = DetailPalette.ink
+        day.textLabel.textColor = today ? .white : DetailPalette.ink
         guard sameMonth else {
             day.setDotViewColors([])
-            day.textLabel.textColor = UIColor(white: 238/255, alpha: 1)
+            day.textLabel.textColor = UIColor(white: 0.78, alpha: 1)
             return
         }
         day.setDotViewColors(DayEntry.distinctParentProjects(forArray: dayEntries(date)).map(\.color))
         if let type = dayType(date) {
             if !type.isWork || type.isVacation || type.isSickness {
-                day.squareView.backgroundColor = type.primaryColor
+                day.squareView.backgroundColor = type.primaryColor.withAlphaComponent(0.34)
                 day.squareView.isHidden = false
-                day.textLabel.textColor = .white
             }
         } else if !today && !working(date) {
-            day.textLabel.textColor = UIColor(white: 158/255, alpha: 1)
+            day.textLabel.textColor = UIColor(white: 0.44, alpha: 1)
         }
     }
 

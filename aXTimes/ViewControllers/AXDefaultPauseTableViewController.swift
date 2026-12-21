@@ -29,6 +29,7 @@ final class AXDefaultPauseTableViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SettingsStyle.configure(tableView, navigationItem)
         let title = "Default pause".localized
         navigationItem.title = title
         defaultPauseLabel.text = weekday.map { "\(title): \($0.name)" } ?? title
@@ -36,14 +37,14 @@ final class AXDefaultPauseTableViewController: UITableViewController {
         endCell.textLabel?.text = "End".localized
         navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Reset".localized, style: .plain,
                                                            target: self, action: #selector(reset))
+        navigationItem.rightBarButtonItem?.setTitleTextAttributes([.foregroundColor: DetailPalette.teal], for: .normal)
         formatter.dateFormat = "HH:mm"
-        defaultPauseSwitch.onTintColor = .green
+        defaultPauseSwitch.onTintColor = DetailPalette.teal
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 44
-        for label in [defaultPauseLabel, startCell.textLabel, startCell.detailTextLabel, endCell.textLabel,
-                      endCell.detailTextLabel, exceptionsTableViewCell.textLabel, exceptionsTableViewCell.detailTextLabel] {
-            label?.font = .preferredFont(forTextStyle: .body)
-            label?.adjustsFontForContentSizeCategory = true
+        SettingsStyle.label(defaultPauseLabel)
+        for cell in [startCell!, endCell!, exceptionsTableViewCell!] {
+            SettingsStyle.standard(cell)
         }
         if context == nil { context = AXDataStore.sharedInstance().managedObjectContext }
         var start = settings.defaultPauseStart

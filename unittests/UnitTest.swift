@@ -334,6 +334,10 @@ final class UnitTest: XCTestCase {
         table.reloadData()
         table.layoutIfNeeded()
         XCTAssertEqual(table.numberOfRows(inSection: 1), 4)
+        let average = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 2, section: 1)) as? AXSummaryRegularTableViewCell)
+        XCTAssertEqual(average.customDetailTextLabel.textAlignment, .right)
+        XCTAssertEqual(average.customDetailTextLabel.textColor, DetailPalette.teal)
+        XCTAssertEqual(average.customDetailTextLabel.font.fontName, "HelveticaNeue-Light")
         func label(_ cell: UITableViewCell?, _ key: String) -> String? {
             (cell?.value(forKey: key) as? UILabel)?.text
         }
@@ -1480,6 +1484,28 @@ final class UnitTest: XCTestCase {
         }
     }
 
+    func testDetailToolbarKeepsVisibleSymbolsOnWhiteInBothModes() throws {
+        let overview = AXOverviewViewController()
+        overview.loadViewIfNeeded()
+        let nav = overview.navigationItem
+        XCTAssertEqual(nav.standardAppearance?.backgroundColor, .white)
+        let filter = try XCTUnwrap(nav.leftBarButtonItems?.first)
+        let actions = try XCTUnwrap(nav.rightBarButtonItems)
+        XCTAssertEqual(actions.count, 2)
+        for _ in 0..<2 {
+            for item in [filter] + actions {
+                XCTAssertEqual(item.image?.renderingMode, .alwaysOriginal)
+                XCTAssertFalse((item.accessibilityLabel ?? "").isEmpty)
+            }
+            overview.perform(NSSelectorFromString("switchView"))
+        }
+        let add = try XCTUnwrap(actions.first)
+        overview.selectDate(Date().addingTimeInterval(86400))
+        XCTAssertFalse(add.isEnabled)
+        overview.selectDate(Date().addingTimeInterval(-86400))
+        XCTAssertTrue(add.isEnabled)
+    }
+
     func testCalendarWeekAndMonthSwitchKeepsSelectedDate() throws {
         XCTAssertTrue(Thread.isMainThread)
         let date = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2157, month: 3, day: 12, hour: 12)))
@@ -1647,7 +1673,7 @@ final class UnitTest: XCTestCase {
         table.reloadData()
         table.layoutIfNeeded()
         XCTAssertEqual(week.title, "Working week".localized)
-        XCTAssertEqual(table.style, .grouped)
+        XCTAssertEqual(table.style, .insetGrouped)
         XCTAssertEqual(table.numberOfRows(inSection: 0), 7)
         XCTAssertEqual(table.dataSource?.tableView?(table, titleForFooterInSection: 0), "settingsWorkingWeekFooter".localized)
         let original = SettingsManager().workingWeek
@@ -1709,6 +1735,14 @@ final class UnitTest: XCTestCase {
         let overview = AXOverviewSettingsTableViewController()
         let navigation = UINavigationController(rootViewController: overview)
         let table = try XCTUnwrap(overview.tableView)
+        XCTAssertEqual(table.style, .insetGrouped)
+        for section in 0..<overview.numberOfSections(in: table) {
+            for row in 0..<overview.tableView(table, numberOfRowsInSection: section) {
+                let cell = overview.tableView(table, cellForRowAt: IndexPath(row: row, section: section))
+                XCTAssertNotNil(cell.imageView?.image)
+                XCTAssertEqual(cell.textLabel?.font.fontName, "HelveticaNeue-Light")
+            }
+        }
         let pages: [[UIViewController.Type]] = [
             [AXGeneralSettingsTableViewController.self, ReportSettingsTableViewController.self, AXExportSettingsTableViewController.self],
             [AXClientSettingsTableViewController.self, AXProjectSettingsTableViewController.self],
@@ -1757,7 +1791,7 @@ final class UnitTest: XCTestCase {
         table.reloadData()
         table.layoutIfNeeded()
         XCTAssertEqual(export.title, "Export".localized)
-        XCTAssertEqual(table.style, .grouped)
+        XCTAssertEqual(table.style, .insetGrouped)
         XCTAssertEqual(table.numberOfRows(inSection: 0), 5)
         func cell(_ row: Int) throws -> UITableViewCell {
             try XCTUnwrap(table.cellForRow(at: IndexPath(row: row, section: 0)))
@@ -2003,7 +2037,7 @@ final class UnitTest: XCTestCase {
         table.reloadData()
         table.layoutIfNeeded()
         XCTAssertEqual(list.title, "Clients".localized)
-        XCTAssertEqual(table.style, .grouped)
+        XCTAssertEqual(table.style, .insetGrouped)
         XCTAssertNotNil(list.navigationItem.rightBarButtonItem)
         XCTAssertEqual(table.numberOfRows(inSection: 0), 2)
         for (row, item) in [alpha, beta].enumerated() {
@@ -2328,7 +2362,7 @@ final class UnitTest: XCTestCase {
         let table = try XCTUnwrap(list.tableView)
         table.layoutIfNeeded()
         XCTAssertEqual(list.title, "Projects".localized)
-        XCTAssertEqual(table.style, .grouped)
+        XCTAssertEqual(table.style, .insetGrouped)
         XCTAssertNotNil(list.navigationItem.rightBarButtonItem)
         XCTAssertEqual(table.numberOfSections, 1)
         XCTAssertEqual(table.numberOfRows(inSection: 0), 0)
@@ -3667,6 +3701,67 @@ final class UnitTest: XCTestCase {
     }
 
     @MainActor
+    func testLiveActionsFollowRecordingState() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let item = try XCTUnwrap(BackupCodec(context: context).decode(project(), entity: "Project") as? Project)
+        try context.save()
+        defer { context.reset() }
+        let board = UIStoryboard(name: "MainStoryboard", bundle: nil)
+        let live = try XCTUnwrap(board.instantiateViewController(withIdentifier: "AXMainViewController") as? AXMainViewController)
+        live.store = store
+        let animations = UIView.areAnimationsEnabled
+        UIView.setAnimationsEnabled(false)
+        defer { UIView.setAnimationsEnabled(animations) }
+        let dismiss = try showTestController(live)
+        defer { dismiss() }
+        live.view.layoutIfNeeded()
+        func button(_ name: String) throws -> AXRoundButton {
+            let buttons = live.view.subviews.compactMap { $0 as? AXRoundButton }
+            let control = try XCTUnwrap(buttons.first { $0.accessibilityIdentifier == "live." + name })
+            XCTAssertNotNil(control.currentImage)
+            XCTAssertFalse(control.actions(forTarget: live, forControlEvent: .touchUpInside)?.isEmpty ?? true)
+            return control
+        }
+        let check = try button("check")
+        let pause = try button("pause")
+        let note = try button("note")
+        let projectButton = try button("project")
+        XCTAssertEqual(check.accessibilityLabel, "Check-In".localized)
+        XCTAssertEqual(pause.alpha, 0)
+        XCTAssertEqual(note.alpha, 0)
+        XCTAssertFalse(projectButton.isHidden)
+        XCTAssertTrue(check.point(inside: CGPoint(x: check.bounds.midX, y: check.bounds.maxY + 12), with: nil))
+        XCTAssertLessThan(check.frame.maxY + 26, projectButton.frame.minY)
+
+        live.triggerCheckIn(on: item)
+        let entry = try XCTUnwrap(store.previousDayEntry(withCheckinLesser: Date().addingTimeInterval(60)))
+        entry.checkInTime = Date().addingTimeInterval(-3600) as NSDate
+        XCTAssertTrue(entry.project === item)
+        XCTAssertEqual(check.accessibilityLabel, "Check-Out".localized)
+        XCTAssertFalse(pause.isHidden || note.isHidden)
+        XCTAssertLessThan(pause.frame.maxX, check.frame.minX)
+        XCTAssertLessThan(check.frame.maxX, note.frame.minX)
+        live.doneChangingComment("Live")
+        pause.sendActions(for: .touchUpInside)
+        let activePause = try XCTUnwrap(entry.lastSortedPause)
+        activePause.startTime = Date().addingTimeInterval(-180) as NSDate
+        XCTAssertEqual(pause.accessibilityLabel, "Continue".localized)
+        XCTAssertEqual(check.alpha, 0)
+        XCTAssertFalse(note.isHidden || projectButton.isHidden)
+        pause.sendActions(for: .touchUpInside)
+        XCTAssertNotNil(activePause.endTime)
+        XCTAssertEqual(check.alpha, 1)
+        check.sendActions(for: .touchUpInside)
+        try context.save()
+        XCTAssertNotNil(entry.checkOutTime)
+        XCTAssertEqual(entry.comment, "Live")
+        XCTAssertEqual(check.accessibilityLabel, "Check-In".localized)
+        XCTAssertEqual(pause.alpha, 0)
+        XCTAssertEqual(note.alpha, 0)
+    }
+
+    @MainActor
     func testLiveCounterPagesAndProjectButton() throws {
         let board = UIStoryboard(name: "MainStoryboard", bundle: nil)
         let live = try XCTUnwrap(board.instantiateViewController(withIdentifier: "AXMainViewController") as? AXMainViewController)
@@ -3702,10 +3797,14 @@ final class UnitTest: XCTestCase {
         let enabled = UIView.areAnimationsEnabled
         UIView.setAnimationsEnabled(false)
         defer { UIView.setAnimationsEnabled(enabled) }
+        let next = try XCTUnwrap(report.value(forKey: "nextButton") as? UIButton)
+        let previous = try XCTUnwrap(report.value(forKey: "previousButton") as? UIButton)
+        XCTAssertNotNil(report.navigationItem.rightBarButtonItem?.image)
         select(0)
-        report.navigateForward(true)
+        next.sendActions(for: .touchUpInside)
         XCTAssertEqual(report.selectedDateViewModel.currentlySelectedDate, calendar.date(byAdding: .day, value: 7, to: date))
-        report.navigateForward(false)
+        previous.sendActions(for: .touchUpInside)
+        XCTAssertEqual(report.selectedDateViewModel.currentlySelectedDate, date)
         select(1)
         report.navigateForward(true)
         let january = report.selectedDateViewModel.currentlySelectedDate
@@ -3993,15 +4092,25 @@ final class UnitTest: XCTestCase {
         let day = AXCalendarDayCell()
         day.squareView.isHidden = false
         let container = try XCTUnwrap(day.value(forKey: "axDotsContainer") as? UIView)
-        for width in [320, 402, 430] {
-            for height in [CGFloat(300) / 7, 43] {
+        for width in [320, 375, 402, 430, 700] {
+            for height in [CGFloat(240) / 7, CGFloat(300) / 7, 43] {
                 day.frame = CGRect(x: 0, y: 0, width: CGFloat(width) / 7, height: height)
-                for count in 1...4 {
-                    day.setDotViewColors(Array(repeating: .orange, count: count))
+                day.setDotViewColors([])
+                day.layoutIfNeeded()
+                let labelFrame = day.textLabel.frame
+                let colors: [UIColor] = [.orange, .blue, .green, .purple, .red]
+                for count in 1...5 {
+                    day.setDotViewColors(Array(colors.prefix(count)))
                     day.layoutIfNeeded()
                     let dots = container.subviews.reduce(CGRect.null) { $0.union($1.frame) }
                     let frame = day.convert(dots, from: container)
-                    XCTAssertGreaterThanOrEqual(frame.minY, day.squareView.frame.maxY + 2)
+                    XCTAssertEqual(container.subviews.compactMap(\.backgroundColor), Array(colors.prefix(min(count, 4))))
+                    XCTAssertEqual(day.textLabel.frame, labelFrame)
+                    XCTAssertGreaterThanOrEqual(frame.minY, day.squareView.frame.maxY + 4)
+                    XCTAssertGreaterThanOrEqual(frame.minY, day.circleView.frame.maxY + 4)
+                    for (left, right) in zip(container.subviews, container.subviews.dropFirst()) {
+                        XCTAssertLessThan(left.frame.maxX, right.frame.minX)
+                    }
                     XCTAssertEqual(frame.midX, day.bounds.midX, accuracy: 0.01)
                     XCTAssertTrue(day.bounds.contains(frame))
                 }
@@ -4200,7 +4309,7 @@ final class UnitTest: XCTestCase {
             table.reloadData()
             table.layoutIfNeeded()
             XCTAssertEqual(controller.title, titles[index].localized)
-            XCTAssertEqual(table.style, .grouped)
+            XCTAssertEqual(table.style, .insetGrouped)
             XCTAssertEqual(table.numberOfSections, 1)
             XCTAssertEqual(table.numberOfRows(inSection: 0), labels[index].count)
             let paths = labels[index].indices.map { IndexPath(row: $0, section: 0) }
@@ -4593,7 +4702,8 @@ final class UnitTest: XCTestCase {
             day.date = date
             overview.perform(NSSelectorFromString("prepareDayView:"), with: day)
             XCTAssertFalse(day.squareView.isHidden)
-            XCTAssertEqual(day.squareView.backgroundColor, dayType.primaryColor)
+            XCTAssertEqual(day.squareView.backgroundColor, dayType.primaryColor.withAlphaComponent(0.34))
+            XCTAssertEqual(day.textLabel.textColor, DetailPalette.ink)
         }
         let colors = try dates.map { try XCTUnwrap(store.getDayType(forCalendarDay: $0)).primaryColor }
         XCTAssertEqual(Set(colors).count, 4)

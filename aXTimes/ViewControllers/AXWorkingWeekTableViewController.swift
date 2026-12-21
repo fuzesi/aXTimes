@@ -11,7 +11,7 @@ final class AXWorkingWeekTableViewController: UITableViewController {
     private var workingWeek: [NSNumber] = []
 
     override init(style: UITableView.Style = .grouped) {
-        super.init(style: .grouped)
+        super.init(style: .insetGrouped)
     }
 
     required init?(coder: NSCoder) {
@@ -20,6 +20,7 @@ final class AXWorkingWeekTableViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SettingsStyle.configure(tableView, navigationItem)
         title = "Working week".localized
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: Locale.preferredLanguages.first ?? Locale.current.identifier)
@@ -45,7 +46,7 @@ final class AXWorkingWeekTableViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "Cell", for: indexPath)
         cell.backgroundColor = .white
-        cell.textLabel?.textColor = .black
+        SettingsStyle.standard(cell)
         cell.textLabel?.text = weekdays[indexPath.row]
         cell.accessoryType = workingWeek[indexPath.row].boolValue ? .checkmark : .none
         return cell

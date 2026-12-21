@@ -33,33 +33,7 @@ class DayTypesSummaryTableViewCell: AXNibTableCell {
         vacationImageView.image = DayType.vacationImage
         sicknessImageView.image = DayType.sicknessImage
 
-        self.setupTextUI()
-        if #available(iOS 10.0, *) {
-            self.workDayLabel.adjustsFontForContentSizeCategory = true
-            self.dayOffLabel.adjustsFontForContentSizeCategory = true
-            self.publicHolidayLabel.adjustsFontForContentSizeCategory = true
-            self.vacationLabel.adjustsFontForContentSizeCategory = true
-            self.sicknessLabel.adjustsFontForContentSizeCategory = true
-        }
-        NotificationCenter.default.addObserver(self,
-                                               selector:#selector(preferredContentSizeChanged(notification:)),
-                                               name: UIContentSizeCategory.didChangeNotification,
-                                               object: nil)
-    }
-
-    deinit {
-        NotificationCenter.default.removeObserver(self)
-    }
-
-    @objc func preferredContentSizeChanged(notification: NSNotification) {
-        self.setupTextUI()
-    }
-
-    @objc func setupTextUI() {
-        self.workDayLabel.font = UIFont.preferredFont(forTextStyle: .body)
-        self.dayOffLabel.font = UIFont.preferredFont(forTextStyle: .body)
-        self.publicHolidayLabel.font = UIFont.preferredFont(forTextStyle: .body)
-        self.vacationLabel.font = UIFont.preferredFont(forTextStyle: .body)
-        self.sicknessLabel.font = UIFont.preferredFont(forTextStyle: .body)
+        ReportStyle.style([workDayLabel, dayOffLabel, publicHolidayLabel, vacationLabel, sicknessLabel],
+                          size: 19, color: DetailPalette.ink)
     }
 }
