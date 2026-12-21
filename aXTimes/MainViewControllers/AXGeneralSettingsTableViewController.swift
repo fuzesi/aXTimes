@@ -231,9 +231,9 @@ final class AXGeneralSettingsTableViewController: UITableViewController, UITextF
         guard let store = AXDataStore.sharedInstance(), let context = store.managedObjectContext else { return }
         if fromToday {
             let yesterday = Date().addingTimeInterval(-86400)
-            var failed = ObjCBool(false)
+            var failed = false
             let latest = store.getLatestWorkingWeekSetting(for: yesterday, readFailed: &failed)
-            guard !failed.boolValue else { return }
+            guard !failed else { return }
             let formatter = DateFormatter()
             formatter.locale = .current
             formatter.dateFormat = "YYYY_MM_dd"

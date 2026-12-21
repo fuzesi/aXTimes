@@ -136,7 +136,7 @@ extension SettingsManager {
         return formatter.string(from: hoursPerDay)!
     }
 
-    @objc var hourlyWageDisplayValue: String {
+    @MainActor @objc var hourlyWageDisplayValue: String {
         let formatter = NumberFormatter.defaultFormatter(isStatic: true)
         return formatter.string(from: hourlyWage)!
     }

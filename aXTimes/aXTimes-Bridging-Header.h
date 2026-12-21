@@ -4,8 +4,8 @@
 
 #import "AXTimeUnitSettingsTableViewController.h"
 #import "AXRoundingSettingsTableViewController.h"
+#import <CoreData/CoreData.h>
 @class Project;
-#import "AXDataStore.h"
 #import "AXCalculation.h"
 #import "AXProjectCheckinSettingsViewController.h"
 

@@ -13,19 +13,19 @@ final class AXUtility: NSObject {
     }
 
     @objc(dayTypeChangedWithIndex:withDate:)
-    static func dayTypeChanged(with selection: Int, with date: Date) {
+    @MainActor static func dayTypeChanged(with selection: Int, with date: Date) {
         guard let store = AXDataStore.sharedInstance() else { return }
         applyDayType(selection, date: date, store: store)
     }
 
-    static func applyDayType(_ selection: Int, date: Date, store: AXDataStore) {
-        var failed: ObjCBool = false
+    @MainActor static func applyDayType(_ selection: Int, date: Date, store: AXDataStore) {
+        var failed = false
         let existing = store.getDayType(forCalendarDay: date, readFailed: &failed)
-        guard !failed.boolValue, let context = store.managedObjectContext else { return }
+        guard !failed, let context = store.managedObjectContext else { return }
         let type = DayTypus(rawValue: selection)
         if type == .notAWorkingDay || type == .noSelectionIsWork {
             let setting = store.getLatestWorkingWeekSetting(for: date, readFailed: &failed)
-            guard !failed.boolValue else { return }
+            guard !failed else { return }
             let week = setting?.workingWeek ?? SettingsManager().workingWeek
             let weekday = Calendar.defaultCalendar(isStatic: true).component(.weekday, from: date)
             let index = Int(mondayBasedWeekday(UInt(weekday)))
@@ -51,7 +51,7 @@ final class AXUtility: NSObject {
     }
 
     @objc(dayTypeArrayChanged:withDateArray:)
-    static func dayTypeArrayChanged(_ selection: Int, withDateArray dates: NSMutableArray?) {
+    @MainActor static func dayTypeArrayChanged(_ selection: Int, withDateArray dates: NSMutableArray?) {
         guard let dates else { return }
         for case let date as Date in dates {
             dayTypeChanged(with: selection, with: date)
@@ -89,7 +89,7 @@ final class AXUtility: NSObject {
 
     @discardableResult
     @objc(handleCommentChange:andText:)
-    static func updateComment(_ entry: DayEntry?, text: String?) -> Bool {
+    @MainActor static func updateComment(_ entry: DayEntry?, text: String?) -> Bool {
         guard let text else { return true }
         guard let entry else { return false }
         if let original = entry.comment, (original as NSString).isEqual(to: text) { return true }
@@ -103,16 +103,16 @@ final class AXUtility: NSObject {
         }
 
         guard let store = AXDataStore.sharedInstance() else { return false }
-        var failed: ObjCBool = false
+        var failed = false
         func lookup(_ value: String?) -> Comment? {
             guard let value, !value.isEmpty else { return nil }
             return store.getComment(value, in: context, readFailed: &failed)
         }
         // Complete both reads before modifying either usage counter.
         let old = lookup(previous)
-        guard !failed.boolValue else { return false }
+        guard !failed else { return false }
         let next = lookup(trimmed)
-        guard !failed.boolValue else { return false }
+        guard !failed else { return false }
         if let next {
             next.usage = NSNumber(value: (next.usage?.intValue ?? 0) + 1)
             next.lastUsedDate = NSDate()

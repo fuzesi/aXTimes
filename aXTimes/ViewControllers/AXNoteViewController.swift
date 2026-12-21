@@ -83,7 +83,7 @@ final class AXNoteViewController: UIViewController, UITableViewDataSource, UITab
         let result = list == .frequent
             ? store.getCommentsFrequent(withLimit: limit, withOffset: offset)
             : store.getCommentsAll(withLimit: limit, withOffset: offset)
-        return result as? [Comment] ?? []
+        return result ?? []
     }
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {

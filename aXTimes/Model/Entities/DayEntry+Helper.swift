@@ -33,7 +33,7 @@ extension DayEntry {
         }
     }
 
-    @objc func deepCopy(toTargetDate targetDate: Date) -> DayEntry? {
+    @MainActor @objc func deepCopy(toTargetDate targetDate: Date) -> DayEntry? {
         guard let checkInTime = checkInTime as Date?,
         let checkInTimeZone = checkInTimeZone,
         let checkOutTime = checkOutTime as Date?,

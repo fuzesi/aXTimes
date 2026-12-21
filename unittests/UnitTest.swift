@@ -28,6 +28,7 @@ private final class ProjectCheckInSpy: NSObject, AXInitiateCheckInOnSpecificProj
     func triggerCheckIn(on project: Project) { checkedInProject = project }
 }
 
+@MainActor
 final class UnitTest: XCTestCase {
     @MainActor
     private func showTestController(_ controller: UIViewController) throws -> () -> Void {
@@ -751,6 +752,79 @@ final class UnitTest: XCTestCase {
         XCTAssertEqual(try context.count(for: NSFetchRequest<Project>(entityName: "Project")), 0)
     }
 
+    func testStoreRejectsInvalidSQLiteAndEachOrphanWithoutChangingBytes() throws {
+        let model = try XCTUnwrap(AXDataStore.sharedInstance()?.managedObjectContext.persistentStoreCoordinator?.managedObjectModel)
+        for suffix in ["", "-wal", "-shm", "-journal"] {
+            let url = try temporaryStoreURL()
+            let file = URL(fileURLWithPath: url.path + suffix)
+            let original = Data("invalid store, do not overwrite".utf8)
+            try original.write(to: file)
+            for allowCreation in [false, true] {
+                XCTAssertThrowsError(try AXDataStore.openStore(at: url, model: model, allowCreation: allowCreation))
+                XCTAssertEqual(try Data(contentsOf: file), original)
+                if !suffix.isEmpty { XCTAssertFalse(FileManager.default.fileExists(atPath: url.path)) }
+            }
+        }
+    }
+
+    func testStoreRejectsForeignDraftAndKeepsImportedMetadata() throws {
+        let store = try editingStore()
+        let other = try editingStore()
+        let draft = try XCTUnwrap(other.editingContext())
+        _ = try BackupCodec(context: draft).decode(project(), entity: "Project")
+        XCTAssertEqual(store.commitEdit(draft, afterSave: nil), .rejected)
+        XCTAssertTrue(draft.hasChanges)
+        XCTAssertEqual(store.getCountForAllManagedObjects(for: Project.self), 0)
+
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let creation = Date(timeIntervalSince1970: 1_600_000_000) as NSDate
+        let modification = Date(timeIntervalSince1970: 1_700_000_000) as NSDate
+        store.restoringData = true
+        store.preservingImportedMetadata = true
+        defer {
+            store.preservingImportedMetadata = false
+            store.restoringData = false
+        }
+        let item = try XCTUnwrap(BackupCodec(context: context).decode(project(), entity: "Project") as? Project)
+        item.creationDate = creation
+        item.lastModifiedDate = modification
+        context.processPendingChanges()
+        XCTAssertTrue(context.hasChanges)
+        XCTAssertFalse(store.savePendingChanges())
+        try context.save()
+        context.reset()
+        let saved = try XCTUnwrap(context.fetch(Project.fetchRequest()).first)
+        XCTAssertEqual(saved.identifier, "project-1")
+        XCTAssertEqual(saved.creationDate, creation)
+        XCTAssertEqual(saved.lastModifiedDate, modification)
+        XCTAssertFalse(context.hasChanges)
+    }
+
+    func testStoreDayTypesScheduleAndCommentsAcrossYearBoundary() throws {
+        let store = try editingStore()
+        let context = try XCTUnwrap(store.managedObjectContext)
+        let calendar = Calendar.defaultCalendar(isStatic: true)
+        let start = try XCTUnwrap(calendar.date(from: DateComponents(year: 2025, month: 12, day: 29, hour: 12)))
+        let january = try XCTUnwrap(start.add(days: 3))
+        context.newDayTypeEntity(forTargetDate: start).setVacation()
+        context.newDayTypeEntity(forTargetDate: january).setHoliday()
+        _ = context.newWorkingWeekSettingEntity(withValidUntilDate: january)
+        let first = context.newCommentEntity(withComment: "Recent")
+        let older = context.newCommentEntity(withComment: "Older")
+        older.lastUsedDate = Date(timeIntervalSince1970: 1_000_000_000) as NSDate
+        older.usage = 10
+        XCTAssertTrue(store.savePendingChanges())
+        XCTAssertEqual(store.getListDayTypes(forTime: .week, andDate: start, withType: .notSpecified)?.count, 2)
+        XCTAssertEqual(store.getListDayTypes(forTime: .month, andDate: start, withType: .vacationDay)?.count, 1)
+        XCTAssertEqual(store.getListDayTypes(forTime: .year, andDate: january, withType: .holiday)?.count, 1)
+        var failed = false
+        XCTAssertEqual(store.getLatestWorkingWeekSetting(for: start, readFailed: &failed)?.validUntil, january as NSDate)
+        XCTAssertFalse(failed)
+        XCTAssertEqual(store.getCommentsAll(withLimit: 1, withOffset: 1), [older])
+        XCTAssertEqual(store.getCommentsFrequent(withLimit: 10, withOffset: 0), [first])
+        XCTAssertEqual(store.getCountCommentsFrequent(), 1)
+    }
+
     func testContainerReopensLegacySQLiteWithoutChangingBackup() throws {
         let url = try temporaryStoreURL()
         let model = try XCTUnwrap(AXDataStore.sharedInstance()?.managedObjectContext.persistentStoreCoordinator?.managedObjectModel)
@@ -1419,9 +1493,9 @@ final class UnitTest: XCTestCase {
     @MainActor
     func testFailedScheduleReadPreservesExistingDayType() throws {
         final class UnavailableSchedule: AXDataStore {
-            override func getLatestWorkingWeekSetting(for date: Date!,
-                                                       readFailed failed: UnsafeMutablePointer<ObjCBool>!) -> WorkingWeekSetting! {
-                failed.pointee = true
+            override func getLatestWorkingWeekSetting(for date: Date,
+                                                       readFailed failed: inout Bool) -> WorkingWeekSetting? {
+                failed = true
                 return nil
             }
         }

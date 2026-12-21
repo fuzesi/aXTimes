@@ -9,7 +9,7 @@
 import Foundation
 
 extension NSManagedObjectContext {
-    @objc var defaultProjectCount: Int {
+    @MainActor @objc var defaultProjectCount: Int {
         let request: NSFetchRequest<Project> = Project.fetchRequest()
         let predicate = NSPredicate(format: "defaultProject == %@",
                                     argumentArray: [true])
@@ -23,7 +23,7 @@ extension NSManagedObjectContext {
         }
     }
 
-    @objc var basicProjectCount: Int {
+    @MainActor @objc var basicProjectCount: Int {
         let request: NSFetchRequest<Project> = Project.fetchRequest()
         let predicate = NSPredicate(format: "basicProject == %@ AND name == %@",
                                     argumentArray: [true, GlobalConstants.basicGlobalProjectName])

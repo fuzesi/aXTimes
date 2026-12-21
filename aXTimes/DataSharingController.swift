@@ -170,6 +170,7 @@ enum BackupCreationError: Int, Error {
     case fileCreation
 }
 
+@MainActor
 class DataSharingController: NSObject {
 
     weak var delegate: DataSharingControllerDelegate?

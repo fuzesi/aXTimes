@@ -8,6 +8,7 @@
 
 import Foundation
 
+@MainActor
 extension SettingsManager {
 
     @objc func defaultProjectCheck() {

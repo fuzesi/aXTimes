@@ -20,7 +20,7 @@ extension AXDataStore {
     @objc func currentWeekEntries(forDate date: Date) -> [DayEntry] {
         let calendar = Calendar.autoupdatingCurrent
         guard let week = calendar.dateInterval(of: .weekOfYear, for: date) else { return [] }
-        return standardSummaryFetchWithCheck(in: week.start, andCheckOut: week.end)
+        return standardSummaryFetchWithCheck(in: week.start, andCheckOut: week.end) ?? []
     }
 
     @objc func nextDayEntry(withCheckinEqualGreater date: Date,

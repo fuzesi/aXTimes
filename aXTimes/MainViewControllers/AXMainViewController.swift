@@ -165,7 +165,7 @@ final class AXMainViewController: UIViewController, UIScrollViewDelegate,
         let end = (entry?.checkInTime as Date?) ?? today
         func priorEntries(_ unit: Calendar.Component) -> [DayEntry] {
             guard let start = calendar.dateInterval(of: unit, for: today)?.start else { return [] }
-            return store.getListDayEntriesDateBetween(start, andDate: end) as? [DayEntry] ?? []
+            return store.getListDayEntriesDateBetween(start, andDate: end) ?? []
         }
         month = priorEntries(.month)
         year = priorEntries(.year)

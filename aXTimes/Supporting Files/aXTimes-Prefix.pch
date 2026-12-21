@@ -40,7 +40,6 @@
 	#import <Foundation/Foundation.h>
     #import "AXConstants.h"
     #import "AXLocalizedStrings.h"
-    #import "AXDataStore.h"
     #import "aXTimes-Swift.h"
 #endif
 

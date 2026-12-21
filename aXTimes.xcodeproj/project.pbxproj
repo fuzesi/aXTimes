@@ -69,7 +69,7 @@
 		DA33AB571D1A9EAC00264983 /* AXDayEntrySummaryTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA33AB551D1A9EAC00264983 /* AXDayEntrySummaryTableViewCell.xib */; };
 		DA3513C11D64C5B600C16116 /* AXSummaryCalculationResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA3513C01D64C5B600C16116 /* AXSummaryCalculationResult.swift */; };
 		DA3B95F9174E8A8700A1CAD9 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = DA3B95F8174E8A8700A1CAD9 /* InfoPlist.strings */; };
-		DA3B9618174FCB5B00A1CAD9 /* AXDataStore.m in Sources */ = {isa = PBXBuildFile; fileRef = DA3B960F174FCB5B00A1CAD9 /* AXDataStore.m */; };
+		DA3B9618174FCB5B00A1CAD9 /* AXDataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA3B960F174FCB5B00A1CAD9 /* AXDataStore.swift */; };
 		DA3B9619174FCB5B00A1CAD9 /* DataModel.xcdatamodeld in Sources */ = {isa = PBXBuildFile; fileRef = DA3B9610174FCB5B00A1CAD9 /* DataModel.xcdatamodeld */; };
 		DA3D77A71D7C8136005C267F /* ProjectSummaryTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA3D77A51D7C8136005C267F /* ProjectSummaryTableViewCell.swift */; };
 		DA3D77A81D7C8136005C267F /* ProjectSummaryTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA3D77A61D7C8136005C267F /* ProjectSummaryTableViewCell.xib */; };
@@ -430,8 +430,7 @@
 		DA33AB551D1A9EAC00264983 /* AXDayEntrySummaryTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = AXDayEntrySummaryTableViewCell.xib; sourceTree = "<group>"; };
 		DA3513C01D64C5B600C16116 /* AXSummaryCalculationResult.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AXSummaryCalculationResult.swift; path = ../AXSummaryCalculationResult.swift; sourceTree = "<group>"; };
 		DA3B95F8174E8A8700A1CAD9 /* InfoPlist.strings */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.strings; path = InfoPlist.strings; sourceTree = "<group>"; };
-		DA3B960E174FCB5B00A1CAD9 /* AXDataStore.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AXDataStore.h; sourceTree = "<group>"; };
-		DA3B960F174FCB5B00A1CAD9 /* AXDataStore.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = AXDataStore.m; sourceTree = "<group>"; };
+		DA3B960F174FCB5B00A1CAD9 /* AXDataStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXDataStore.swift; sourceTree = "<group>"; };
 		DA3B9611174FCB5B00A1CAD9 /* DataModel.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = DataModel.xcdatamodel; sourceTree = "<group>"; };
 		DA3B9620174FCBCD00A1CAD9 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/MainStoryboard.storyboard; sourceTree = "<group>"; };
 		DA3B962A174FEF6500A1CAD9 /* AXConstants.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AXConstants.h; sourceTree = "<group>"; };
@@ -841,8 +840,7 @@
 		DA3B960A174FCB5B00A1CAD9 /* Model */ = {
 			isa = PBXGroup;
 			children = (
-				DA3B960E174FCB5B00A1CAD9 /* AXDataStore.h */,
-				DA3B960F174FCB5B00A1CAD9 /* AXDataStore.m */,
+				DA3B960F174FCB5B00A1CAD9 /* AXDataStore.swift */,
 				DA00FA9A1DD0CAFC001208B4 /* AXDataStore+DayEntry.swift */,
 				DA0A5D261EA4FB3200AE2487 /* AXDataStore+DefaultPauseSetting.swift */,
 				DA20F4661DD234D600E9E1C8 /* AXDataStore+Project.swift */,
@@ -1895,7 +1893,7 @@
 				DA82432E1D19492500F98AED /* AXClientSelectionTableViewController.swift in Sources */,
 				DA9DB0EB1E9F8BA20042E831 /* DayType+Sharing.swift in Sources */,
 				DA829C4F18BCF6B6007D64CB /* AXStandardTableViewCell.swift in Sources */,
-				DA3B9618174FCB5B00A1CAD9 /* AXDataStore.m in Sources */,
+				DA3B9618174FCB5B00A1CAD9 /* AXDataStore.swift in Sources */,
 				DA8C03BE1D95773400879851 /* ColorSimpleProjectListTableViewCell.swift in Sources */,
 				1F9B9909201771F90063EAC4 /* ColorPickerViewController.swift in Sources */,
 				DA8D1EDC1E807E310070EC64 /* Comment+CoreDataProperties.swift in Sources */,

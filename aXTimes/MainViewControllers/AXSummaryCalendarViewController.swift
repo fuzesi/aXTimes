@@ -243,11 +243,11 @@ final class AXSummaryCalendarViewController: AXSuperCalendarViewController, UITa
         case .month:
             unit = .month
             yearFormat = false
-            entries = store.getListDayEntry(forMonth: newDate) as? [DayEntry] ?? []
+            entries = store.getListDayEntry(forMonth: newDate) ?? []
         case .year:
             unit = .year
             yearFormat = true
-            entries = store.getListDayEntry(forYear: newDate) as? [DayEntry] ?? []
+            entries = store.getListDayEntry(forYear: newDate) ?? []
         case .projects:
             projectReport.fetchedResultsController = fetchedResultsController
             return

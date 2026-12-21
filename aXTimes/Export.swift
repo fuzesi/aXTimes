@@ -13,5 +13,5 @@ enum ExportError: Error {
 }
 
 @objc protocol Export {
-    @objc func data() throws -> Data
+    @MainActor @objc func data() throws -> Data
 }

@@ -33,7 +33,7 @@ enum EntriesYearExportError: Error {
         super.init()
     }
 
-    @objc func data() throws -> Data {
+    @MainActor @objc func data() throws -> Data {
         let isExportWage = settingsManager.isExportWage
         let language: String? = settingsManager.isCustomExportLanguage ? settingsManager.exportLanguageLocale : nil
         let numberFormatter = exportNumberFormatter.formatter()

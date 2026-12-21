@@ -230,3 +230,11 @@ Der Swift-Einstieg über @main ersetzt main.m. AXAppDelegate startet Core Data, 
 Watch-Befehle werden auf dem MainActor verarbeitet. Bei Änderungen stößt die App das Speichern direkt an. Der gemeinsame App-Container und die Watch nutzen dieselben elf Statusfelder. Unbeteiligte Einstellungen werden nicht an die Watch übertragen. Für fünf Beispielzustände stimmten die sortierten Antwortfelder mit der bisherigen Objective-C-Implementierung überein.
 
 Die Simulatorprüfung umfasste Kaltstart, Rückkehr aus den Einstellungen, Neustart, Initialisierung des Basisprojekts, Fehleransicht, Hintergrundanfragen sowie Check-in, Pausen und Check-out mit erneuter Datenbankabfrage. Alle 140 Tests und beide iOS-Release-Builds waren erfolgreich. Die Prüfung mit einer gekoppelten Apple Watch steht aus.
+
+## AXDataStore in Swift 6
+
+AXDataStore verwaltet den Hauptkontext auf dem MainActor. Die App verwendet weiterhin DataModel.momd und Documents/aXTimes.sqlite mit automatischer Core-Data-Migration. Sie prüft beim Öffnen die SQLite-Kennung. Fehlt bei einer bekannten Installation die Datenbank oder liegen verwaiste SQLite-Begleitdateien vor, bricht das Öffnen ab. Die App löscht keine dieser Dateien.
+
+Im Simulator erzeugte der Objective-C-Stand aus Commit 5175b21 zwei isolierte Testdatenbanken. Die Swift-Version öffnete sie mit deaktivierter Neuanlage. Für den größeren Bestand mit 1.000 Zeiteinträgen, 1.000 Pausen und elf Projekten waren der sortierte Backup-Export (1.120.744 Bytes) und alle 1.000 Zeiteintrags-URIs identisch. Der Vergleich verwendete synthetische Daten und prüfte keine produktive iPhone-Datenbank.
+
+143 Tests bestanden einschließlich Wiederherstellung, gescheiterter Speichervorgänge mit erneutem Versuch, abgewiesener Bearbeitungskontexte, importierter Zeitstempel und beschädigter oder fehlender Dateien. Beide iOS-Varianten wurden lokal in der Release-Konfiguration gebaut. Im iPhone-Target verbleiben 15 Objective-C-Implementierungsdateien für die Core-Data-Entitäten.

@@ -47,7 +47,7 @@ extension SettingsManager {
     }
 
     // week start at monday with index 0
-    @objc func defaultPauseStart(forWeekday weekday: UInt) -> Date {
+    @MainActor @objc func defaultPauseStart(forWeekday weekday: UInt) -> Date {
         if let defaultPauseSetting = AXDataStore.sharedInstance().defaultPauseSettingEntry(forWeekDayIndex: weekday),
             let start = defaultPauseSetting.start as Date? {
             return start
@@ -56,7 +56,7 @@ extension SettingsManager {
         }
     }
 
-    @objc func defaultPauseEnd(forWeekday weekday: UInt) -> Date {
+    @MainActor @objc func defaultPauseEnd(forWeekday weekday: UInt) -> Date {
         if let defaultPauseSetting = AXDataStore.sharedInstance().defaultPauseSettingEntry(forWeekDayIndex: weekday),
             let end = defaultPauseSetting.end as Date? {
             return end

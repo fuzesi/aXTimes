@@ -9,7 +9,7 @@
 import Foundation
 
 extension NSManagedObjectContext {
-    @objc func newDayEntryEntity(withStart date: Date) -> DayEntry {
+    @MainActor @objc func newDayEntryEntity(withStart date: Date) -> DayEntry {
         // swiftlint:disable force_cast
         let newEntity = NSEntityDescription.insertNewObject(forEntityName: String(describing: DayEntry.self),
                                                             into: self) as! DayEntry

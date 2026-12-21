@@ -67,13 +67,13 @@ final class AXCalculation: NSObject {
 
 extension AXCalculation {
     @objc(getTargetWorkingDaysForTimeUnit:andDate:andLastDayEntry:)
-    func getTargetWorkingDays(forTime unit: SummaryUnit, andDate date: Date,
+    @MainActor func getTargetWorkingDays(forTime unit: SummaryUnit, andDate date: Date,
                               andLast entry: DayEntry?) -> AXDayTypesCalculationResult? {
         guard let store = AXDataStore.sharedInstance() else { return nil }
         return targetDays(unit, date: date, last: entry, store: store, today: Date())
     }
 
-    func targetDays(_ unit: SummaryUnit, date: Date, last entry: DayEntry?,
+    @MainActor func targetDays(_ unit: SummaryUnit, date: Date, last entry: DayEntry?,
                     store: AXDataStore, today: Date) -> AXDayTypesCalculationResult? {
         let calendar = Calendar.defaultCalendar(isStatic: true)
         let week = SettingsManager().workingWeek
@@ -83,8 +83,8 @@ extension AXCalculation {
                   let start = calendar.dateInterval(of: unit == .week ? .weekOfYear : .month, for: date)?.start
             else { return WorkDays() }
             let count = unit == .week ? 7 : (calendar.range(of: .day, in: .month, for: date)?.count ?? 0)
-            let types = store.getListDayTypes(forTime: unit, andDate: date, withType: .notSpecified) as? [DayType] ?? []
-            let history = store.getListWorkingWeekSettings(for: start) as? [WorkingWeekSetting] ?? []
+            let types = store.getListDayTypes(forTime: unit, andDate: date, withType: .notSpecified) ?? []
+            let history = store.getListWorkingWeekSettings(for: start) ?? []
             return WorkDays.count(from: start, days: count, today: today, last: last,
                                   week: week, history: history, types: types)
         }
@@ -96,7 +96,7 @@ extension AXCalculation {
         for month in 1...12 {
             parts.month = month
             guard let start = calendar.date(from: parts) else { return nil }
-            let last = store.getListDayEntry(forMonth: start)?.last as? DayEntry
+            let last = store.getListDayEntry(forMonth: start)?.last
             year.include(period(.month, start, last), hasEntries: last != nil)
         }
         return year.result

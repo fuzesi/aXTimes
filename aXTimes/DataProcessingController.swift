@@ -8,6 +8,7 @@
 
 import Foundation
 
+@MainActor
 class DataProcessingController: NSObject {
     
     static private let packageDataKey = "packageDataKey"
@@ -62,19 +63,19 @@ class DataProcessingController: NSObject {
             $0.jsonRepresentation()
         })
 
-        if let tempArray = AXDataStore.sharedInstance().getAllManagedObjects(for: Comment.self) as? [Comment] {
+        if let tempArray = AXDataStore.sharedInstance().getAllManagedObjects(for: Comment.self) {
             comments = tempArray.map({
                 $0.jsonRepresentation()
             })
         }
         
-        if let tempArray = AXDataStore.sharedInstance().getAllManagedObjects(for: WorkingWeekSetting.self) as? [WorkingWeekSetting] {
+        if let tempArray = AXDataStore.sharedInstance().getAllManagedObjects(for: WorkingWeekSetting.self) {
             workingWeekSettings = tempArray.map({
                 $0.jsonRepresentation()
             })
         }
         
-        if let tempArray = AXDataStore.sharedInstance().getAllManagedObjects(for: DayType.self) as? [DayType] {
+        if let tempArray = AXDataStore.sharedInstance().getAllManagedObjects(for: DayType.self) {
             dayTypes = tempArray.map({
                 $0.jsonRepresentation()
             })
