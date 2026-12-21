@@ -400,7 +400,6 @@
 		DA226806175A20B40019FBA2 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		DA22680A175A21680019FBA2 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
 		DA24493E197D7BBE00830B5D /* DataModel_1.2.0.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = DataModel_1.2.0.xcdatamodel; sourceTree = "<group>"; };
-		DA2513731800E666008A0DF2 /* AXCalendarViewControllerProtocol.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AXCalendarViewControllerProtocol.h; sourceTree = "<group>"; };
 		DA2513771800E666008A0DF2 /* AXMainViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXMainViewController.swift; sourceTree = "<group>"; };
 		DA2513831800E666008A0DF2 /* AXSummaryCalendarViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXSummaryCalendarViewController.swift; sourceTree = "<group>"; };
 		DA2513851800E666008A0DF2 /* AXSuperCalendarViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXSuperCalendarViewController.swift; sourceTree = "<group>"; };
@@ -418,7 +417,6 @@
 		DA3B960F174FCB5B00A1CAD9 /* AXDataStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXDataStore.swift; sourceTree = "<group>"; };
 		DA3B9611174FCB5B00A1CAD9 /* DataModel.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = DataModel.xcdatamodel; sourceTree = "<group>"; };
 		DA3B9620174FCBCD00A1CAD9 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/MainStoryboard.storyboard; sourceTree = "<group>"; };
-		DA3B962A174FEF6500A1CAD9 /* AXConstants.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AXConstants.h; sourceTree = "<group>"; };
 		DA3D77A51D7C8136005C267F /* ProjectSummaryTableViewCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ProjectSummaryTableViewCell.swift; sourceTree = "<group>"; };
 		DA3D77A61D7C8136005C267F /* ProjectSummaryTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = ProjectSummaryTableViewCell.xib; sourceTree = "<group>"; };
 		DA3D77AC1D7EDAA2005C267F /* ColorRightSideTableViewCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ColorRightSideTableViewCell.swift; sourceTree = "<group>"; };
@@ -428,7 +426,6 @@
 		DA3EF5AB172C291E0063861E /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 		DA3EF5AD172C291E0063861E /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
 		DA3EF5B1172C291E0063861E /* aXTimes-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "aXTimes-Info.plist"; sourceTree = "<group>"; };
-		DA3EF5B7172C291E0063861E /* aXTimes-Prefix.pch */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "aXTimes-Prefix.pch"; sourceTree = "<group>"; };
 		DA3EF5B9172C291E0063861E /* AXAppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AXAppDelegate.swift; sourceTree = "<group>"; };
 		DA3EF5D8172C291E0063861E /* SenTestingKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SenTestingKit.framework; path = Library/Frameworks/SenTestingKit.framework; sourceTree = DEVELOPER_DIR; };
 		DA3EF602172C48A90063861E /* CoreData.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreData.framework; path = System/Library/Frameworks/CoreData.framework; sourceTree = SDKROOT; };
@@ -457,38 +454,6 @@
 		DA5F811A1B43F07C00714A16 /* AXDatePickerTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; name = AXDatePickerTableViewCell.xib; path = ../Cells/AXDatePickerTableViewCell.xib; sourceTree = "<group>"; };
 		DA63260E1CFC4FC7006A66CD /* AXProjectCheckinSettingsViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXProjectCheckinSettingsViewController.swift; sourceTree = "<group>"; };
 		DA63263C1CFD8A50006A66CD /* AXOverviewViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXOverviewViewController.swift; sourceTree = "<group>"; };
-		DA6326411CFD90C0006A66CD /* JTCalendar.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = JTCalendar.h; path = JTCalendar/JTCalendar.h; sourceTree = "<group>"; };
-		DA6326421CFD90C0006A66CD /* JTCalendarDelegate.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = JTCalendarDelegate.h; path = JTCalendar/JTCalendarDelegate.h; sourceTree = "<group>"; };
-		DA6326431CFD90C0006A66CD /* JTCalendarManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = JTCalendarManager.h; path = JTCalendar/JTCalendarManager.h; sourceTree = "<group>"; };
-		DA6326441CFD90C0006A66CD /* JTCalendarManager.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = JTCalendarManager.m; path = JTCalendar/JTCalendarManager.m; sourceTree = "<group>"; };
-		DA6326451CFD90C0006A66CD /* JTCalendarSettings.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = JTCalendarSettings.h; path = JTCalendar/JTCalendarSettings.h; sourceTree = "<group>"; };
-		DA6326461CFD90C0006A66CD /* JTCalendarSettings.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = JTCalendarSettings.m; path = JTCalendar/JTCalendarSettings.m; sourceTree = "<group>"; };
-		DA6326471CFD90C0006A66CD /* JTDateHelper.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = JTDateHelper.h; path = JTCalendar/JTDateHelper.h; sourceTree = "<group>"; };
-		DA6326481CFD90C0006A66CD /* JTDateHelper.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = JTDateHelper.m; path = JTCalendar/JTDateHelper.m; sourceTree = "<group>"; };
-		DA6326491CFD90C0006A66CD /* JTCalendarDelegateManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = JTCalendarDelegateManager.h; path = JTCalendar/Managers/JTCalendarDelegateManager.h; sourceTree = "<group>"; };
-		DA63264A1CFD90C0006A66CD /* JTCalendarDelegateManager.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = JTCalendarDelegateManager.m; path = JTCalendar/Managers/JTCalendarDelegateManager.m; sourceTree = "<group>"; };
-		DA63264B1CFD90C0006A66CD /* JTCalendarScrollManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = JTCalendarScrollManager.h; path = JTCalendar/Managers/JTCalendarScrollManager.h; sourceTree = "<group>"; };
-		DA63264C1CFD90C0006A66CD /* JTCalendarScrollManager.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = JTCalendarScrollManager.m; path = JTCalendar/Managers/JTCalendarScrollManager.m; sourceTree = "<group>"; };
-		DA63264D1CFD90C0006A66CD /* JTCalendarDay.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = JTCalendarDay.h; path = JTCalendar/Protocols/JTCalendarDay.h; sourceTree = "<group>"; };
-		DA63264E1CFD90C0006A66CD /* JTCalendarPage.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = JTCalendarPage.h; path = JTCalendar/Protocols/JTCalendarPage.h; sourceTree = "<group>"; };
-		DA63264F1CFD90C0006A66CD /* JTCalendarWeek.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = JTCalendarWeek.h; path = JTCalendar/Protocols/JTCalendarWeek.h; sourceTree = "<group>"; };
-		DA6326501CFD90C0006A66CD /* JTCalendarWeekDay.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = JTCalendarWeekDay.h; path = JTCalendar/Protocols/JTCalendarWeekDay.h; sourceTree = "<group>"; };
-		DA6326511CFD90C0006A66CD /* JTContent.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = JTContent.h; path = JTCalendar/Protocols/JTContent.h; sourceTree = "<group>"; };
-		DA6326521CFD90C0006A66CD /* JTMenu.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = JTMenu.h; path = JTCalendar/Protocols/JTMenu.h; sourceTree = "<group>"; };
-		DA6326531CFD90C0006A66CD /* JTCalendarDayView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = JTCalendarDayView.h; path = JTCalendar/Views/JTCalendarDayView.h; sourceTree = "<group>"; };
-		DA6326541CFD90C0006A66CD /* JTCalendarDayView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = JTCalendarDayView.m; path = JTCalendar/Views/JTCalendarDayView.m; sourceTree = "<group>"; };
-		DA6326551CFD90C0006A66CD /* JTCalendarMenuView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = JTCalendarMenuView.h; path = JTCalendar/Views/JTCalendarMenuView.h; sourceTree = "<group>"; };
-		DA6326561CFD90C0006A66CD /* JTCalendarMenuView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = JTCalendarMenuView.m; path = JTCalendar/Views/JTCalendarMenuView.m; sourceTree = "<group>"; };
-		DA6326571CFD90C0006A66CD /* JTCalendarPageView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = JTCalendarPageView.h; path = JTCalendar/Views/JTCalendarPageView.h; sourceTree = "<group>"; };
-		DA6326581CFD90C0006A66CD /* JTCalendarPageView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = JTCalendarPageView.m; path = JTCalendar/Views/JTCalendarPageView.m; sourceTree = "<group>"; };
-		DA6326591CFD90C0006A66CD /* JTCalendarWeekDayView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = JTCalendarWeekDayView.h; path = JTCalendar/Views/JTCalendarWeekDayView.h; sourceTree = "<group>"; };
-		DA63265A1CFD90C0006A66CD /* JTCalendarWeekDayView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = JTCalendarWeekDayView.m; path = JTCalendar/Views/JTCalendarWeekDayView.m; sourceTree = "<group>"; };
-		DA63265B1CFD90C0006A66CD /* JTCalendarWeekView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = JTCalendarWeekView.h; path = JTCalendar/Views/JTCalendarWeekView.h; sourceTree = "<group>"; };
-		DA63265C1CFD90C0006A66CD /* JTCalendarWeekView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = JTCalendarWeekView.m; path = JTCalendar/Views/JTCalendarWeekView.m; sourceTree = "<group>"; };
-		DA63265D1CFD90C0006A66CD /* JTHorizontalCalendarView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = JTHorizontalCalendarView.h; path = JTCalendar/Views/JTHorizontalCalendarView.h; sourceTree = "<group>"; };
-		DA63265E1CFD90C0006A66CD /* JTHorizontalCalendarView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = JTHorizontalCalendarView.m; path = JTCalendar/Views/JTHorizontalCalendarView.m; sourceTree = "<group>"; };
-		DA63265F1CFD90C0006A66CD /* JTVerticalCalendarView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = JTVerticalCalendarView.h; path = JTCalendar/Views/JTVerticalCalendarView.h; sourceTree = "<group>"; };
-		DA6326601CFD90C0006A66CD /* JTVerticalCalendarView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = JTVerticalCalendarView.m; path = JTCalendar/Views/JTVerticalCalendarView.m; sourceTree = "<group>"; };
 		DA63267E1CFDB598006A66CD /* UIViewController+Container.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = "UIViewController+Container.swift"; path = "../UIViewController+Container.swift"; sourceTree = "<group>"; };
 		DA6326821CFED28F006A66CD /* AXDayEntriesListViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXDayEntriesListViewController.swift; sourceTree = "<group>"; };
 		DA6374AC1B40132600DF8D54 /* AXDatePickerTableViewCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AXDatePickerTableViewCell.swift; path = ../Cells/AXDatePickerTableViewCell.swift; sourceTree = "<group>"; };
@@ -511,7 +476,6 @@
 		DA70E53D17519A8B006AD2E5 /* AXHourlyWageViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AXHourlyWageViewController.swift; path = ../ViewControllers/AXHourlyWageViewController.swift; sourceTree = "<group>"; };
 		DA70E54A1752502A006AD2E5 /* String+Formatting.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "String+Formatting.swift"; sourceTree = "<group>"; };
 		DA7971B018B10C9E007645AD /* AXWorkingWeekTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AXWorkingWeekTableViewController.swift; path = ../ViewControllers/AXWorkingWeekTableViewController.swift; sourceTree = "<group>"; };
-		DA7B5B7A1809839D003B4CC7 /* AXLocalizedStrings.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AXLocalizedStrings.h; sourceTree = "<group>"; };
 		DA7E04781D5DC8A300AA2ADE /* AXDisplaySubProjectTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXDisplaySubProjectTableViewController.swift; sourceTree = "<group>"; };
 		DA7FE1C21A7E644D00171110 /* AXDefaultPauseTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AXDefaultPauseTableViewController.swift; path = ../ViewControllers/AXDefaultPauseTableViewController.swift; sourceTree = "<group>"; };
 		DA802BFE1E3906D2007FC5A7 /* DateFormatter+Helper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "DateFormatter+Helper.swift"; sourceTree = "<group>"; };
@@ -898,9 +862,6 @@
 				DAEEE086180C384300127A6B /* aXTimes.entitlements */,
 				DA4E9A781BC056EC00EF93F9 /* AXSideMenu */,
 				DA9628531CE2373E0065CD98 /* SKSTableView */,
-				DA6326401CFD90A6006A66CD /* JTCalendar */,
-				DA7B5B7A1809839D003B4CC7 /* AXLocalizedStrings.h */,
-				DA3B962A174FEF6500A1CAD9 /* AXConstants.h */,
 				DA3EF5B9172C291E0063861E /* AXAppDelegate.swift */,
 				DAD2CC071F361D5B00C4A3BC /* AXAppDelegate+Extension.swift */,
 				DAF7E8D01E5B70C20025DB6C /* DataSharingController.swift */,
@@ -932,7 +893,6 @@
 			children = (
 				DA3B95F8174E8A8700A1CAD9 /* InfoPlist.strings */,
 				DA3EF5B1172C291E0063861E /* aXTimes-Info.plist */,
-				DA3EF5B7172C291E0063861E /* aXTimes-Prefix.pch */,
 			);
 			path = "Supporting Files";
 			sourceTree = "<group>";
@@ -1006,69 +966,6 @@
 				DA4D7EEA1D79D09C00D687EE /* SubProject */,
 			);
 			name = Projects;
-			sourceTree = "<group>";
-		};
-		DA6326401CFD90A6006A66CD /* JTCalendar */ = {
-			isa = PBXGroup;
-			children = (
-				DA6326411CFD90C0006A66CD /* JTCalendar.h */,
-				DA6326421CFD90C0006A66CD /* JTCalendarDelegate.h */,
-				DA6326431CFD90C0006A66CD /* JTCalendarManager.h */,
-				DA6326441CFD90C0006A66CD /* JTCalendarManager.m */,
-				DA6326451CFD90C0006A66CD /* JTCalendarSettings.h */,
-				DA6326461CFD90C0006A66CD /* JTCalendarSettings.m */,
-				DA6326471CFD90C0006A66CD /* JTDateHelper.h */,
-				DA6326481CFD90C0006A66CD /* JTDateHelper.m */,
-				DA63266D1CFD90CD006A66CD /* Managers */,
-				DA63266E1CFD90DF006A66CD /* Protocols */,
-				DA63266F1CFD9100006A66CD /* Views */,
-			);
-			name = JTCalendar;
-			sourceTree = "<group>";
-		};
-		DA63266D1CFD90CD006A66CD /* Managers */ = {
-			isa = PBXGroup;
-			children = (
-				DA6326491CFD90C0006A66CD /* JTCalendarDelegateManager.h */,
-				DA63264A1CFD90C0006A66CD /* JTCalendarDelegateManager.m */,
-				DA63264B1CFD90C0006A66CD /* JTCalendarScrollManager.h */,
-				DA63264C1CFD90C0006A66CD /* JTCalendarScrollManager.m */,
-			);
-			name = Managers;
-			sourceTree = "<group>";
-		};
-		DA63266E1CFD90DF006A66CD /* Protocols */ = {
-			isa = PBXGroup;
-			children = (
-				DA63264D1CFD90C0006A66CD /* JTCalendarDay.h */,
-				DA63264E1CFD90C0006A66CD /* JTCalendarPage.h */,
-				DA63264F1CFD90C0006A66CD /* JTCalendarWeek.h */,
-				DA6326501CFD90C0006A66CD /* JTCalendarWeekDay.h */,
-				DA6326511CFD90C0006A66CD /* JTContent.h */,
-				DA6326521CFD90C0006A66CD /* JTMenu.h */,
-			);
-			name = Protocols;
-			sourceTree = "<group>";
-		};
-		DA63266F1CFD9100006A66CD /* Views */ = {
-			isa = PBXGroup;
-			children = (
-				DA6326531CFD90C0006A66CD /* JTCalendarDayView.h */,
-				DA6326541CFD90C0006A66CD /* JTCalendarDayView.m */,
-				DA6326551CFD90C0006A66CD /* JTCalendarMenuView.h */,
-				DA6326561CFD90C0006A66CD /* JTCalendarMenuView.m */,
-				DA6326571CFD90C0006A66CD /* JTCalendarPageView.h */,
-				DA6326581CFD90C0006A66CD /* JTCalendarPageView.m */,
-				DA6326591CFD90C0006A66CD /* JTCalendarWeekDayView.h */,
-				DA63265A1CFD90C0006A66CD /* JTCalendarWeekDayView.m */,
-				DA63265B1CFD90C0006A66CD /* JTCalendarWeekView.h */,
-				DA63265C1CFD90C0006A66CD /* JTCalendarWeekView.m */,
-				DA63265D1CFD90C0006A66CD /* JTHorizontalCalendarView.h */,
-				DA63265E1CFD90C0006A66CD /* JTHorizontalCalendarView.m */,
-				DA63265F1CFD90C0006A66CD /* JTVerticalCalendarView.h */,
-				DA6326601CFD90C0006A66CD /* JTVerticalCalendarView.m */,
-			);
-			name = Views;
 			sourceTree = "<group>";
 		};
 		DA6326801CFED25C006A66CD /* Second Tab - Calendar Detail */ = {
@@ -1234,7 +1131,6 @@
 		DA7E047E1D6355B900AA2ADE /* Third Tab - Report */ = {
 			isa = PBXGroup;
 			children = (
-				DA2513731800E666008A0DF2 /* AXCalendarViewControllerProtocol.h */,
 				DA2513851800E666008A0DF2 /* AXSuperCalendarViewController.swift */,
 				DA2513831800E666008A0DF2 /* AXSummaryCalendarViewController.swift */,
 				DADBEA9F1DC7BB0A003854CA /* AXProjectsSummaryViewController.swift */,
@@ -2392,8 +2288,6 @@
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				DEVELOPMENT_TEAM = L3N5HS5TEM;
 				FRAMEWORK_SEARCH_PATHS = "$(inherited)";
-				GCC_PRECOMPILE_PREFIX_HEADER = YES;
-				GCC_PREFIX_HEADER = "aXTimes/Supporting Files/aXTimes-Prefix.pch";
 				INFOPLIST_FILE = "aXTimes/Supporting Files/aXTimes-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
@@ -2420,8 +2314,6 @@
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				DEVELOPMENT_TEAM = L3N5HS5TEM;
 				FRAMEWORK_SEARCH_PATHS = "$(inherited)";
-				GCC_PRECOMPILE_PREFIX_HEADER = YES;
-				GCC_PREFIX_HEADER = "aXTimes/Supporting Files/aXTimes-Prefix.pch";
 				INFOPLIST_FILE = "aXTimes/Supporting Files/aXTimes-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
@@ -2580,8 +2472,6 @@
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				DEVELOPMENT_TEAM = L3N5HS5TEM;
 				FRAMEWORK_SEARCH_PATHS = "$(inherited)";
-				GCC_PRECOMPILE_PREFIX_HEADER = YES;
-				GCC_PREFIX_HEADER = "aXTimes/Supporting Files/aXTimes-Prefix.pch";
 				INFOPLIST_FILE = "aXTimes/Supporting Files/aXTimes-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";

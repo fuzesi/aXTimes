@@ -13,6 +13,18 @@ Das Skript führt gezielt `Unit Tests/UnitTest` aus, nicht die gesamte historisc
 
 Die Vergleichsprogramme `BackupCodecPrototype.swift`, `ModelMappingCheck.swift`, `StoreMigrationCheck.swift` und `WeekCalculationComparison.swift` sind experimentelle Diagnosewerkzeuge. Der Wochenvergleich benötigt die frühere SwiftDate-Bibliothek; sie wird von der App nicht mehr eingebunden. Ein erfolgreicher Modellvergleich garantiert keine vollständige Migration realer Daten.
 
+### Historischer Wochenvergleich
+
+Für `WeekCalculationComparison.swift` lässt sich der damalige SwiftDate-Quellstand einschließlich Lizenz aus dem Git-Stand von Build 176 in ein separates Verzeichnis entpacken. Dazu im Projektverzeichnis ausführen
+
+```bash
+referenz=$(mktemp -d)
+git archive cb36a54 Pods/SwiftDate | tar -x -C "$referenz"
+echo "$referenz/Pods/SwiftDate"
+```
+
+Der Befehl stellt nur die Referenzquellen bereit. Er bindet SwiftDate weder in die App noch in die Unit-Tests ein.
+
 ## Stand der Prüfung für ein App-Update
 
 Ein unsignierter Release-Build für iOS-Geräte wurde mit `CODE_SIGNING_ALLOWED=NO` gebaut. Seine Bundle-ID ist `com.aximilate.axtimespro`, die Version ist `1.0.7` (Build `155`). Vor einem Update müssen diese Angaben, das Apple-Team und die Berechtigungen mit dem tatsächlich veröffentlichten App-Eintrag abgeglichen werden. Der unsignierte Build beweist keine korrekte Signierung oder Installierbarkeit.
