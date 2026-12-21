@@ -6,6 +6,7 @@
 //  Copyright © 2017 aXimilate. All rights reserved.
 //
 
+import CoreData
 import Foundation
 
 extension WorkingWeekSetting: JSONRepresentable {

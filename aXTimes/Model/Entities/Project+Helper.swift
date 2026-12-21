@@ -12,9 +12,12 @@ import Foundation
     case `default` = 0, subprojects
 }
 
-//@objc enum RoundingBehaviour: UInt {
-//    case `default` = 0, roundDown, roundUp
-//}
+// These raw values are stored in project data and report settings.
+@objc enum RoundingBehaviour: UInt {
+    case `default` = 0
+    case roundDown = 1
+    case roundUp = 2
+}
 
 extension Project {
     @objc func configure(

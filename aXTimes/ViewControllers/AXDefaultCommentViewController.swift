@@ -1,5 +1,9 @@
 import UIKit
 
+@MainActor @objc protocol AXDefaultCommentViewControllerDelegate: NSObjectProtocol {
+    func setStringFromTextView(_ text: String?)
+}
+
 @objc(AXDefaultCommentViewController)
 final class AXDefaultCommentViewController: UIViewController {
     @objc weak var delegate: AXDefaultCommentViewControllerDelegate?

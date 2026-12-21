@@ -455,7 +455,6 @@
 		DA5B11EA1B52AE8E00F1949C /* AXSummaryAllTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; name = AXSummaryAllTableViewCell.xib; path = ../Cells/AXSummaryAllTableViewCell.xib; sourceTree = "<group>"; };
 		DA5D74781B15F6EB007A936A /* aXTimes WatchKit Extension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "aXTimes WatchKit Extension.entitlements"; sourceTree = "<group>"; };
 		DA5F811A1B43F07C00714A16 /* AXDatePickerTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; name = AXDatePickerTableViewCell.xib; path = ../Cells/AXDatePickerTableViewCell.xib; sourceTree = "<group>"; };
-		DA63260D1CFC4FC7006A66CD /* AXProjectCheckinSettingsViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AXProjectCheckinSettingsViewController.h; sourceTree = "<group>"; };
 		DA63260E1CFC4FC7006A66CD /* AXProjectCheckinSettingsViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXProjectCheckinSettingsViewController.swift; sourceTree = "<group>"; };
 		DA63263C1CFD8A50006A66CD /* AXOverviewViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXOverviewViewController.swift; sourceTree = "<group>"; };
 		DA6326411CFD90C0006A66CD /* JTCalendar.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = JTCalendar.h; path = JTCalendar/JTCalendar.h; sourceTree = "<group>"; };
@@ -498,7 +497,6 @@
 		DA6F83011CD8BD23005CC2C7 /* AXGeneralSettingsTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXGeneralSettingsTableViewController.swift; sourceTree = "<group>"; };
 		DA6F83041CD8BFFB005CC2C7 /* AXNumbersTextFieldTableViewCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXNumbersTextFieldTableViewCell.swift; sourceTree = "<group>"; };
 		DA6F83051CD8BFFB005CC2C7 /* AXNumbersTextFieldTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = AXNumbersTextFieldTableViewCell.xib; sourceTree = "<group>"; };
-		DA6F830B1CD8E50E005CC2C7 /* AXTimeUnitSettingsTableViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AXTimeUnitSettingsTableViewController.h; sourceTree = "<group>"; };
 		DA6F830C1CD8E50E005CC2C7 /* SettingsChoiceTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SettingsChoiceTableViewController.swift; sourceTree = "<group>"; };
 		DA6F83121CD8E9E3005CC2C7 /* AXOverviewSettingsTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXOverviewSettingsTableViewController.swift; sourceTree = "<group>"; };
 		DA6F831A1CD9FA98005CC2C7 /* AXTextViewTableViewCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXTextViewTableViewCell.swift; sourceTree = "<group>"; };
@@ -508,13 +506,10 @@
 		DA6F83251CD9FFFF005CC2C7 /* AXTextFieldTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = AXTextFieldTableViewCell.xib; sourceTree = "<group>"; };
 		DA6F832F1CDA0A37005CC2C7 /* AXSwitchTableViewCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXSwitchTableViewCell.swift; sourceTree = "<group>"; };
 		DA6F83301CDA0A37005CC2C7 /* AXSwitchTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = AXSwitchTableViewCell.xib; sourceTree = "<group>"; };
-		DA6F83331CDA0CB4005CC2C7 /* AXRoundingSettingsTableViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AXRoundingSettingsTableViewController.h; sourceTree = "<group>"; };
 		DA6F833E1CDA323B005CC2C7 /* AXClientSettingsTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXClientSettingsTableViewController.swift; sourceTree = "<group>"; };
 		DA6F83411CDA4E16005CC2C7 /* AXEditCustomerTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXEditCustomerTableViewController.swift; sourceTree = "<group>"; };
 		DA70E53D17519A8B006AD2E5 /* AXHourlyWageViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AXHourlyWageViewController.swift; path = ../ViewControllers/AXHourlyWageViewController.swift; sourceTree = "<group>"; };
 		DA70E54A1752502A006AD2E5 /* String+Formatting.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "String+Formatting.swift"; sourceTree = "<group>"; };
-		DA70E54D1752BDAC006AD2E5 /* AXCalculation.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AXCalculation.h; sourceTree = "<group>"; };
-		DA7971AF18B10C9E007645AD /* AXWorkingWeekTableViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = AXWorkingWeekTableViewController.h; path = ../ViewControllers/AXWorkingWeekTableViewController.h; sourceTree = "<group>"; };
 		DA7971B018B10C9E007645AD /* AXWorkingWeekTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AXWorkingWeekTableViewController.swift; path = ../ViewControllers/AXWorkingWeekTableViewController.swift; sourceTree = "<group>"; };
 		DA7B5B7A1809839D003B4CC7 /* AXLocalizedStrings.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AXLocalizedStrings.h; sourceTree = "<group>"; };
 		DA7E04781D5DC8A300AA2ADE /* AXDisplaySubProjectTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXDisplaySubProjectTableViewController.swift; sourceTree = "<group>"; };
@@ -536,7 +531,6 @@
 		DA8C03BD1D95773400879851 /* ColorSimpleProjectListTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = ColorSimpleProjectListTableViewCell.xib; sourceTree = "<group>"; };
 		DA8D1ED91E807E310070EC64 /* Comment+CoreDataClass.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Comment+CoreDataClass.swift"; sourceTree = "<group>"; };
 		DA8D1EDA1E807E310070EC64 /* Comment+CoreDataProperties.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Comment+CoreDataProperties.swift"; sourceTree = "<group>"; };
-		DA8D34541D7969E600D4D6B0 /* aXTimes-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "aXTimes-Bridging-Header.h"; path = "../aXTimes-Bridging-Header.h"; sourceTree = "<group>"; };
 		DA8D34551D7969E600D4D6B0 /* DisplayClientTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DisplayClientTableViewController.swift; sourceTree = "<group>"; };
 		DA8FEB4F2085503E002031B6 /* ProductCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductCell.swift; sourceTree = "<group>"; };
 		DA8FEB502085503E002031B6 /* ProductCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = ProductCell.xib; sourceTree = "<group>"; };
@@ -616,10 +610,8 @@
 		DADA8FB71DBDF63D006D5B05 /* AXDisplayProjectTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXDisplayProjectTableViewController.swift; sourceTree = "<group>"; };
 		DADBEA9F1DC7BB0A003854CA /* AXProjectsSummaryViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AXProjectsSummaryViewController.swift; sourceTree = "<group>"; };
 		DADFC2F017495DF600242F90 /* AXPauseViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AXPauseViewController.swift; path = ../ViewControllers/AXPauseViewController.swift; sourceTree = "<group>"; };
-		DADFC2F5174AAF2600242F90 /* AXNoteViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = AXNoteViewController.h; path = ../ViewControllers/AXNoteViewController.h; sourceTree = "<group>"; };
 		DADFC2F6174AAF2700242F90 /* AXNoteViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AXNoteViewController.swift; path = ../ViewControllers/AXNoteViewController.swift; sourceTree = "<group>"; };
 		DAE1E50D1802E32B00C1E380 /* AXEditProjectTableViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AXEditProjectTableViewController.swift; path = ../ViewControllers/AXEditProjectTableViewController.swift; sourceTree = "<group>"; };
-		DAE9D3B917674C5900CA6173 /* AXDefaultCommentViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = AXDefaultCommentViewController.h; path = ../ViewControllers/AXDefaultCommentViewController.h; sourceTree = "<group>"; };
 		DAE9D3BA17674C5A00CA6173 /* AXDefaultCommentViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AXDefaultCommentViewController.swift; path = ../ViewControllers/AXDefaultCommentViewController.swift; sourceTree = "<group>"; };
 		DAEEE086180C384300127A6B /* aXTimes.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.xml; name = aXTimes.entitlements; path = ../aXTimes.entitlements; sourceTree = "<group>"; };
 		DAF7E8D01E5B70C20025DB6C /* DataSharingController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DataSharingController.swift; sourceTree = "<group>"; };
@@ -923,7 +915,6 @@
 				DAFA8FB01E37AF0D0001168F /* Export */,
 				DA527F7D1BC5979C002BB1F6 /* AXAttendanceRecorder.swift */,
 				DA4C8A29174BD528006F6A11 /* AXUtility.swift */,
-				DA70E54D1752BDAC006AD2E5 /* AXCalculation.h */,
 				DA20F4781DD2B5E100E9E1C8 /* AXCalculation+Swift.swift */,
 				DA20F4701DD2859B00E9E1C8 /* SettingsManager.swift */,
 				DA0A5D281EA4FDDB00AE2487 /* SettingsManager+DefaultPause.swift */,
@@ -941,7 +932,6 @@
 			children = (
 				DA3B95F8174E8A8700A1CAD9 /* InfoPlist.strings */,
 				DA3EF5B1172C291E0063861E /* aXTimes-Info.plist */,
-				DA8D34541D7969E600D4D6B0 /* aXTimes-Bridging-Header.h */,
 				DA3EF5B7172C291E0063861E /* aXTimes-Prefix.pch */,
 			);
 			path = "Supporting Files";
@@ -1125,7 +1115,6 @@
 			isa = PBXGroup;
 			children = (
 				DA6F83011CD8BD23005CC2C7 /* AXGeneralSettingsTableViewController.swift */,
-				DA7971AF18B10C9E007645AD /* AXWorkingWeekTableViewController.h */,
 				DA7971B018B10C9E007645AD /* AXWorkingWeekTableViewController.swift */,
 				DA7FE1C21A7E644D00171110 /* AXDefaultPauseTableViewController.swift */,
 				DA5766BD1BC18E2F007F8E63 /* AXDefaultPauseExceptionsTableViewController.swift */,
@@ -1138,9 +1127,7 @@
 			isa = PBXGroup;
 			children = (
 				DAD2CC0F1F44D3FD00C4A3BC /* ReportSettingsTableViewController.swift */,
-				DA6F830B1CD8E50E005CC2C7 /* AXTimeUnitSettingsTableViewController.h */,
 				DA6F830C1CD8E50E005CC2C7 /* SettingsChoiceTableViewController.swift */,
-				DA6F83331CDA0CB4005CC2C7 /* AXRoundingSettingsTableViewController.h */,
 			);
 			name = Report;
 			sourceTree = "<group>";
@@ -1228,9 +1215,7 @@
 		DA7E047B1D633A8D00AA2ADE /* Shared */ = {
 			isa = PBXGroup;
 			children = (
-				DA63260D1CFC4FC7006A66CD /* AXProjectCheckinSettingsViewController.h */,
 				DA63260E1CFC4FC7006A66CD /* AXProjectCheckinSettingsViewController.swift */,
-				DADFC2F5174AAF2600242F90 /* AXNoteViewController.h */,
 				DADFC2F6174AAF2700242F90 /* AXNoteViewController.swift */,
 			);
 			name = Shared;
@@ -1241,7 +1226,6 @@
 			children = (
 				1F7ECF2E20190BE7006AC445 /* ColorPickerViewModel.swift */,
 				1F9B9908201771F90063EAC4 /* ColorPickerViewController.swift */,
-				DAE9D3B917674C5900CA6173 /* AXDefaultCommentViewController.h */,
 				DAE9D3BA17674C5A00CA6173 /* AXDefaultCommentViewController.swift */,
 			);
 			name = Shared;
@@ -2418,7 +2402,6 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_IDENTIFIER)";
 				PRODUCT_NAME = aXTimes;
 				PROVISIONING_PROFILE = "";
-				SWIFT_OBJC_BRIDGING_HEADER = "aXTimes/aXTimes-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
 				WRAPPER_EXTENSION = app;
@@ -2447,7 +2430,6 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_IDENTIFIER)";
 				PRODUCT_NAME = aXTimes;
 				PROVISIONING_PROFILE = "";
-				SWIFT_OBJC_BRIDGING_HEADER = "aXTimes/aXTimes-Bridging-Header.h";
 				SWIFT_VERSION = 6.0;
 				WRAPPER_EXTENSION = app;
 			};
@@ -2477,7 +2459,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/aXTimes.app/aXTimes";
 			};
 			name = Debug;
@@ -2505,7 +2487,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aximilate.unittests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/aXTimes.app/aXTimes";
 			};
 			name = Release;
@@ -2533,7 +2515,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aximilate.unittests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/aXTimes.app/aXTimes";
 			};
 			name = AdHoc;
@@ -2608,7 +2590,6 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_IDENTIFIER)";
 				PRODUCT_NAME = aXTimes;
 				PROVISIONING_PROFILE = "";
-				SWIFT_OBJC_BRIDGING_HEADER = "aXTimes/aXTimes-Bridging-Header.h";
 				SWIFT_VERSION = 6.0;
 				WRAPPER_EXTENSION = app;
 			};

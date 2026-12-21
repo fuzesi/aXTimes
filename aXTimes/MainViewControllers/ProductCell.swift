@@ -9,7 +9,7 @@
 import UIKit
 import StoreKit
 
-final class ProductCell: UITableViewCell {
+final class ProductCell: AXNibTableCell {
     
     var buyButtonHandler: ((Product) -> Void)?
     private var product: Product?
@@ -32,19 +32,15 @@ final class ProductCell: UITableViewCell {
         }
     }
 
-    override func awakeFromNib() {
-        super.awakeFromNib()
-        // UITableView loads and configures these nib-backed cells on the main thread.
-        MainActor.assumeIsolated {
-            textLabel?.adjustsFontForContentSizeCategory = true
-            detailTextLabel?.adjustsFontForContentSizeCategory = true
-            setupTextUI()
-        
-            NotificationCenter.default.addObserver(self,
-                                                   selector:#selector(preferredContentSizeChanged(notification:)),
-                                                   name: UIContentSizeCategory.didChangeNotification,
-                                                   object: nil)
-        }
+    override func configureCell() {
+        textLabel?.adjustsFontForContentSizeCategory = true
+        detailTextLabel?.adjustsFontForContentSizeCategory = true
+        setupTextUI()
+
+        NotificationCenter.default.addObserver(self,
+                                               selector:#selector(preferredContentSizeChanged(notification:)),
+                                               name: UIContentSizeCategory.didChangeNotification,
+                                               object: nil)
     }
     
     deinit {

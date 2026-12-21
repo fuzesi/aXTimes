@@ -1,12 +1,18 @@
 import UIKit
 
-class AXTableCell: UITableViewCell {
+// NSObject's nib callback is nonisolated. UIKit connects outlets and
+// configures cells synchronously on the main thread before returning them.
+class AXNibTableCell: UITableViewCell {
     final override func awakeFromNib() {
         super.awakeFromNib()
         MainActor.assumeIsolated { configureCell() }
     }
 
-    func configureCell() {
+    func configureCell() {}
+}
+
+class AXTableCell: AXNibTableCell {
+    override func configureCell() {
         preservesSuperviewLayoutMargins = true
         contentView.preservesSuperviewLayoutMargins = true
     }

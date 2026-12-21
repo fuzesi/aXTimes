@@ -2,7 +2,7 @@ import UIKit
 import CoreData
 
 @objc(AXProjectSettingsTableViewController)
-final class AXProjectSettingsTableViewController: UITableViewController, @preconcurrency NSFetchedResultsControllerDelegate {
+final class AXProjectSettingsTableViewController: UITableViewController, @MainActor NSFetchedResultsControllerDelegate {
     private let store: AXDataStore
     private let cellID = "ColorProjectListTableViewCell"
     private var results: NSFetchedResultsController<NSFetchRequestResult>?

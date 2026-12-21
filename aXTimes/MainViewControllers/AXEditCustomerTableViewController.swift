@@ -3,7 +3,7 @@ import CoreData
 
 @objc(AXEditCustomerTableViewController)
 final class AXEditCustomerTableViewController: UITableViewController, UITextFieldDelegate,
-    @preconcurrency AXDefaultCommentViewControllerDelegate {
+    AXDefaultCommentViewControllerDelegate {
     private enum Field: Int {
         case name, code, email, phone
 
@@ -184,7 +184,7 @@ final class AXEditCustomerTableViewController: UITableViewController, UITextFiel
         navigationController?.pushViewController(page, animated: true)
     }
 
-    func setStringFromTextView(_ text: String!) { customer?.notes = text }
+    func setStringFromTextView(_ text: String?) { customer?.notes = text }
 
     func textFieldDidBeginEditing(_ textField: UITextField) {
         if dismissTap.view == nil { view.addGestureRecognizer(dismissTap) }

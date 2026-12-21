@@ -8,6 +8,13 @@
 
 import Foundation
 
+@objc enum SummaryUnit: UInt {
+    case day = 0
+    case week = 1
+    case month = 2
+    case year = 3
+}
+
 @objc(AXCalculation)
 final class AXCalculation: NSObject {
     // The caller already filters the entries by project. Keep the Objective-C selector.

@@ -6,6 +6,8 @@
 //  Copyright © 2017 aXimilate. All rights reserved.
 //
 
+import UIKit
+import CoreData
 import Foundation
 enum CodecError: Error { case invalid(String) }
 

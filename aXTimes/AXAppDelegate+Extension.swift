@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import os
 
 extension AXAppDelegate {
     @objc func handleRestoreBackup(_ url: URL) {
@@ -24,26 +25,26 @@ extension AXAppDelegate: AXInitiateCheckInOnSpecificProjectProtocol {
     }
 }
 
-// WCSession delivers its reply block on a background queue. Only the main
-// actor invokes it, exactly once. No message dictionary crosses the boundary.
-private struct WatchReply: @unchecked Sendable {
-    let send: ([String: Any]) -> Void
-}
-
 extension AXAppDelegate: WatchCommunicationAppDelegate {
     nonisolated func didReceiveMessage(_ message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
         let action = message["action"] as? String
-        let reply = WatchReply(send: replyHandler)
+        // WCSession supplies a non-Sendable block. Transfer it once under a
+        // lock, then invoke it on the main actor without holding the lock.
+        let pendingReply = OSAllocatedUnfairLock(uncheckedState: Optional(replyHandler))
         DispatchQueue.main.async {
+            guard let reply = pendingReply.withLockUnchecked({ pending in
+                defer { pending = nil }
+                return pending
+            }) else { return }
             guard self.dataReady, let store = AXDataStore.sharedInstance() else {
-                reply.send([:])
+                reply([:])
                 return
             }
             let result = self.processWatchAction(action, at: Date(), in: store)
             if result.changed {
                 NotificationCenter.default.post(name: Notification.Name("outsidechangeOccured"), object: nil)
             }
-            reply.send(result.payload)
+            reply(result.payload)
             if result.changed { _ = store.savePendingChanges() }
         }
     }

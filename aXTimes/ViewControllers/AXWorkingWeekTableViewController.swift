@@ -1,5 +1,9 @@
 import UIKit
 
+@MainActor @objc protocol AXWorkingWeekTableViewControllerProtocol: NSObjectProtocol {
+    func trySaveWorkWeekSetting(_ week: NSMutableArray?)
+}
+
 @objc(AXWorkingWeekTableViewController)
 final class AXWorkingWeekTableViewController: UITableViewController {
     @objc weak var delegate: AXWorkingWeekTableViewControllerProtocol?

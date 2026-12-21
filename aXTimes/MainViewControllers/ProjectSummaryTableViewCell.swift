@@ -8,7 +8,7 @@
 
 import UIKit
 
-class ProjectSummaryTableViewCell: UITableViewCell, AXExpandableCell {
+class ProjectSummaryTableViewCell: AXNibTableCell, AXExpandableCell {
 
     @IBOutlet weak var projectColor: UIView!
     @IBOutlet weak var projectName: UILabel!
@@ -31,43 +31,38 @@ class ProjectSummaryTableViewCell: UITableViewCell, AXExpandableCell {
     @objc let kIndicatorViewTag = -1
     @objc let expandableImage = UIImage(named: "expandableImage.png")
 
-    override func awakeFromNib() {
-        super.awakeFromNib()
-        // UITableView loads and configures these nib-backed cells on the main thread.
-        MainActor.assumeIsolated {
+    override func configureCell() {
+        workingTimeImage.image = UIImage(named: "working_time")!.withBurnTint(UIColor.black)
+        remainingBudgetImage.image = UIImage(named: "remaining")!.withBurnTint(UIColor.black)
+        incomeImage.image = UIImage(named: "income")!.withBurnTint(UIColor.black)
 
-            workingTimeImage.image = UIImage(named: "working_time")!.withBurnTint(UIColor.black)
-            remainingBudgetImage.image = UIImage(named: "remaining")!.withBurnTint(UIColor.black)
-            incomeImage.image = UIImage(named: "income")!.withBurnTint(UIColor.black)
+        workingTimeDescriptionLabel.text = LocalizationConstants.workingTime
+        remainingBudgetDescriptionLabel.text = LocalizationConstants.remainingBudget
+        incomeDescriptionLabel.text = LocalizationConstants.income
 
-            workingTimeDescriptionLabel.text = LocalizationConstants.workingTime
-            remainingBudgetDescriptionLabel.text = LocalizationConstants.remainingBudget
-            incomeDescriptionLabel.text = LocalizationConstants.income
+        remainingBudgetValueLabel.text = "-"
+        remainingBudgetValueTwoLabel.text = "-"
 
-            remainingBudgetValueLabel.text = "-"
-            remainingBudgetValueTwoLabel.text = "-"
+        contentView.preservesSuperviewLayoutMargins = true
+        preservesSuperviewLayoutMargins = true
 
-            contentView.preservesSuperviewLayoutMargins = true
-            preservesSuperviewLayoutMargins = true
+        setupTextUI()
 
-            setupTextUI()
-
-            if #available(iOS 10.0, *) {
-                projectName.adjustsFontForContentSizeCategory = true
-                workingTimeDescriptionLabel.adjustsFontForContentSizeCategory = true
-                workingTimeValueLabel.adjustsFontForContentSizeCategory = true
-                workingTimeValueTwoLabel.adjustsFontForContentSizeCategory = true
-                remainingBudgetDescriptionLabel.adjustsFontForContentSizeCategory = true
-                remainingBudgetValueLabel.adjustsFontForContentSizeCategory = true
-                remainingBudgetValueTwoLabel.adjustsFontForContentSizeCategory = true
-                incomeDescriptionLabel.adjustsFontForContentSizeCategory = true
-                incomeValueLabel.adjustsFontForContentSizeCategory = true
-            }
-            NotificationCenter.default.addObserver(self,
-                                                   selector:#selector(preferredContentSizeChanged(notification:)),
-                                                   name: UIContentSizeCategory.didChangeNotification,
-                                                   object: nil)
+        if #available(iOS 10.0, *) {
+            projectName.adjustsFontForContentSizeCategory = true
+            workingTimeDescriptionLabel.adjustsFontForContentSizeCategory = true
+            workingTimeValueLabel.adjustsFontForContentSizeCategory = true
+            workingTimeValueTwoLabel.adjustsFontForContentSizeCategory = true
+            remainingBudgetDescriptionLabel.adjustsFontForContentSizeCategory = true
+            remainingBudgetValueLabel.adjustsFontForContentSizeCategory = true
+            remainingBudgetValueTwoLabel.adjustsFontForContentSizeCategory = true
+            incomeDescriptionLabel.adjustsFontForContentSizeCategory = true
+            incomeValueLabel.adjustsFontForContentSizeCategory = true
         }
+        NotificationCenter.default.addObserver(self,
+                                               selector:#selector(preferredContentSizeChanged(notification:)),
+                                               name: UIContentSizeCategory.didChangeNotification,
+                                               object: nil)
     }
 
     deinit {

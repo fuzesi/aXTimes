@@ -1,9 +1,21 @@
 import UIKit
 import CoreData
 
+@MainActor @objc protocol AXProjectCheckinSettingsViewControllerProtocol: NSObjectProtocol {
+    func projectSelectionChanged(_ project: Project)
+    func relevantProject() -> Project?
+    func projectStart() -> Date
+    func projectEnd() -> Date
+}
+
+@MainActor @objc protocol AXInitiateCheckInOnSpecificProjectProtocol: NSObjectProtocol {
+    @objc(triggerCheckInOnProject:)
+    func triggerCheckIn(on project: Project)
+}
+
 @objc(AXProjectCheckinSettingsViewController)
 final class AXProjectCheckinSettingsViewController: UIViewController, UITableViewDataSource, UITableViewDelegate,
-    @preconcurrency NSFetchedResultsControllerDelegate {
+    @MainActor NSFetchedResultsControllerDelegate {
     @objc weak var projectSelectionDelegate: AXProjectCheckinSettingsViewControllerProtocol?
     @objc weak var checkInOnProjectDelegate: AXInitiateCheckInOnSpecificProjectProtocol?
     @objc var childContext: NSManagedObjectContext?

@@ -3,7 +3,7 @@ import CoreData
 
 @objc(AXEditSubProjectTableViewController)
 final class AXEditSubProjectTableViewController: UITableViewController, UITextFieldDelegate,
-    @preconcurrency AXDefaultCommentViewControllerDelegate, AXNumbersTextFieldTableViewCellProtocol {
+    AXDefaultCommentViewControllerDelegate, AXNumbersTextFieldTableViewCellProtocol {
     private enum Row: Int { case name, code, budget, description, delete }
     private var sections: [[Row]] = [[.name, .code, .description]]
     private let inputID = NSStringFromClass(AXTextFieldTableViewCell.self)
@@ -149,7 +149,7 @@ final class AXEditSubProjectTableViewController: UITableViewController, UITextFi
         }
     }
 
-    func setStringFromTextView(_ text: String!) { subProject?.projectDescription = text }
+    func setStringFromTextView(_ text: String?) { subProject?.projectDescription = text }
 
     func textFieldDidBeginEditing(_ textField: UITextField) {
         if dismissTap.view == nil { view.addGestureRecognizer(dismissTap) }

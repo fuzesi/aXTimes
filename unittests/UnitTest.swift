@@ -30,6 +30,12 @@ private final class ProjectCheckInSpy: NSObject, AXInitiateCheckInOnSpecificProj
 
 @MainActor
 final class UnitTest: XCTestCase {
+    func testRoundingAndSummaryRawValuesRemainCompatible() {
+        XCTAssertEqual((0...2).map { RoundingBehaviour(rawValue: UInt($0)) }, [.default, .roundDown, .roundUp])
+        XCTAssertNil(RoundingBehaviour(rawValue: 3))
+        XCTAssertEqual((0...3).map { SummaryUnit(rawValue: UInt($0)) }, [.day, .week, .month, .year])
+    }
+
     @MainActor
     private func showTestController(_ controller: UIViewController) throws -> () -> Void {
         // Use the visible host instead of racing UIWindow's asynchronous appearance callbacks.
@@ -1556,10 +1562,10 @@ final class UnitTest: XCTestCase {
     @MainActor
     func testSettingsEditors() throws {
         final class Recorder: NSObject, AXDefaultCommentViewControllerDelegate, AXWorkingWeekTableViewControllerProtocol {
-            var comments: [String] = []
+            var comments: [String?] = []
             var weeks: [[NSNumber]] = []
-            func setStringFromTextView(_ text: String!) { comments.append(text) }
-            func trySaveWorkWeekSetting(_ week: NSMutableArray!) { if let days = week as? [NSNumber] { weeks.append(days) } }
+            func setStringFromTextView(_ text: String?) { comments.append(text) }
+            func trySaveWorkWeekSetting(_ week: NSMutableArray?) { if let days = week as? [NSNumber] { weeks.append(days) } }
         }
         let recorder = Recorder()
         let frame = CGRect(x: 0, y: 0, width: 390, height: 550)
@@ -2891,7 +2897,7 @@ final class UnitTest: XCTestCase {
         XCTAssertEqual(text.text, "")
         final class Recipient: NSObject, AXNoteViewControllerProtocol {
             var received: String?
-            func doneChangingComment(_ comment: String!) { received = comment }
+            func doneChangingComment(_ comment: String?) { received = comment }
         }
         let recipient = Recipient()
         note.delegate = recipient
@@ -4076,6 +4082,21 @@ final class UnitTest: XCTestCase {
         AXAppDelegate.write([:], to: defaults)
         XCTAssertNil(defaults.object(forKey: "secondsPaused"))
         XCTAssertEqual(defaults.string(forKey: "unrelated"), "keep")
+    }
+
+    @MainActor
+    func testWatchMessageViaSessionDelegate() async throws {
+        guard WCSession.isSupported() else { throw XCTSkip("WatchConnectivity unavailable") }
+        let receiver: WCSessionDelegate = WatchCommunication.shared
+        let reply = expectation(description: "WCSession reply")
+        reply.assertForOverFulfill = true
+        let delivered: Void? = receiver.session?(.default, didReceiveMessage: ["action": "load"]) { payload in
+            XCTAssertTrue(Thread.isMainThread)
+            XCTAssertTrue(PropertyListSerialization.propertyList(payload, isValidFor: .binary))
+            reply.fulfill()
+        }
+        guard delivered != nil else { return XCTFail("Missing WCSession callback") }
+        await fulfillment(of: [reply], timeout: 3)
     }
 
     @MainActor

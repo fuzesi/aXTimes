@@ -428,5 +428,5 @@ final class AXDayEntryEditViewController: UIViewController, UITableViewDelegate,
     func relevantProject() -> Project? { dayEntry?.project }
     func projectStart() -> Date { start ?? date.truncateHours() }
     func projectEnd() -> Date { end ?? ((date as NSDate).addingDays(1) ?? date).truncateHours() }
-    func doneChangingComment(_ comment: String!) { pendingComment = comment }
+    func doneChangingComment(_ comment: String?) { pendingComment = comment }
 }

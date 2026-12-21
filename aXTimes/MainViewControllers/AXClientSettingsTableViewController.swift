@@ -2,7 +2,7 @@ import UIKit
 import CoreData
 
 /// Both lists show active customers, but a project draft has its own managed object context.
-class CustomerListViewController: UITableViewController, @preconcurrency NSFetchedResultsControllerDelegate {
+class CustomerListViewController: UITableViewController, @MainActor NSFetchedResultsControllerDelegate {
     private var results: NSFetchedResultsController<NSFetchRequestResult>?
     private var customerSection = 0
 

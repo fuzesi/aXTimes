@@ -8,28 +8,24 @@
 
 import UIKit
 
-class SegmentedControlCell: UITableViewCell {
+class SegmentedControlCell: AXNibTableCell {
 
     @IBOutlet weak var customTextLabel: UILabel!
     @IBOutlet weak var segmentedControl: UISegmentedControl!
 
-    override func awakeFromNib() {
-        super.awakeFromNib()
-        // UIKit loads table-view cells on the main thread.
-        MainActor.assumeIsolated {
-            self.selectionStyle = .none
+    override func configureCell() {
+        self.selectionStyle = .none
 
-            self.contentView.preservesSuperviewLayoutMargins = true
-            self.preservesSuperviewLayoutMargins = true
-            self.setupTextUI()
-            if #available(iOS 10.0, *) {
-                self.customTextLabel.adjustsFontForContentSizeCategory = true
-            }
-            NotificationCenter.default.addObserver(self,
-                                                   selector:#selector(preferredContentSizeChanged(notification:)),
-                                                   name: UIContentSizeCategory.didChangeNotification,
-                                                   object: nil)
+        self.contentView.preservesSuperviewLayoutMargins = true
+        self.preservesSuperviewLayoutMargins = true
+        self.setupTextUI()
+        if #available(iOS 10.0, *) {
+            self.customTextLabel.adjustsFontForContentSizeCategory = true
         }
+        NotificationCenter.default.addObserver(self,
+                                               selector:#selector(preferredContentSizeChanged(notification:)),
+                                               name: UIContentSizeCategory.didChangeNotification,
+                                               object: nil)
     }
 
     deinit {

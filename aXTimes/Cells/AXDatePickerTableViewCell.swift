@@ -1,14 +1,11 @@
 import UIKit
 
 @objc(AXDatePickerTableViewCell)
-final class AXDatePickerTableViewCell: UITableViewCell {
+final class AXDatePickerTableViewCell: AXNibTableCell {
     @IBOutlet var datePicker: UIDatePicker!
 
-    override func awakeFromNib() {
-        super.awakeFromNib()
-        MainActor.assumeIsolated {
-            datePicker.locale = .current
-            selectionStyle = .none
-        }
+    override func configureCell() {
+        datePicker.locale = .current
+        selectionStyle = .none
     }
 }

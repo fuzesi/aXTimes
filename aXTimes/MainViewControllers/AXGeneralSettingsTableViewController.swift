@@ -3,8 +3,8 @@ import CoreData
 
 @objc(AXGeneralSettingsTableViewController)
 final class AXGeneralSettingsTableViewController: UITableViewController, UITextFieldDelegate,
-    AXNumbersTextFieldTableViewCellProtocol, @preconcurrency AXDefaultCommentViewControllerDelegate,
-    @preconcurrency AXWorkingWeekTableViewControllerProtocol {
+    AXNumbersTextFieldTableViewCellProtocol, AXDefaultCommentViewControllerDelegate,
+    AXWorkingWeekTableViewControllerProtocol {
     private enum Row { case week, hours, wage, comment, pause, project, format, currency, shake }
     private let sections: [[Row]] = [
         [.week, .hours, .wage], [.comment, .pause, .project], [.format, .currency], [.shake]
@@ -161,7 +161,7 @@ final class AXGeneralSettingsTableViewController: UITableViewController, UITextF
         if let value = TimeFormatting(rawValue: sender.selectedSegmentIndex) { settings.timeFormatting = value }
     }
 
-    func setStringFromTextView(_ text: String!) { settings.defaultComment = text ?? "" }
+    func setStringFromTextView(_ text: String?) { settings.defaultComment = text ?? "" }
 
     func textFieldShouldBeginEditing(_ textField: UITextField) -> Bool {
         previousWage = settings.hourlyWage
@@ -214,7 +214,7 @@ final class AXGeneralSettingsTableViewController: UITableViewController, UITextF
         present(alert, animated: true)
     }
 
-    func trySaveWorkWeekSetting(_ week: NSMutableArray!) {
+    func trySaveWorkWeekSetting(_ week: NSMutableArray?) {
         guard let days = week as? [NSNumber], days.count == 7, days != settings.workingWeek else { return }
         let message = "Do you wish to take over the changes for the entire calendar or only starting from today?"
         let alert = UIAlertController(title: "Question".localized, message: message.localized, preferredStyle: .alert)

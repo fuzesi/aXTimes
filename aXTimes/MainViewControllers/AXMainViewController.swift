@@ -293,7 +293,7 @@ final class AXMainViewController: UIViewController, UIScrollViewDelegate,
         navigationController?.pushViewController(note, animated: true)
     }
 
-    func doneChangingComment(_ comment: String!) {
+    func doneChangingComment(_ comment: String?) {
         _ = AXUtility.updateComment(entry, text: comment)
     }
 

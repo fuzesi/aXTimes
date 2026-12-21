@@ -8,7 +8,7 @@
 
 import UIKit
 
-class ColorSimpleProjectListTableViewCell: UITableViewCell, AXExpandableCell {
+class ColorSimpleProjectListTableViewCell: AXNibTableCell, AXExpandableCell {
 
     @IBOutlet weak var customTextLabel: UILabel!
     @IBOutlet weak var colorView: UIView!
@@ -19,27 +19,23 @@ class ColorSimpleProjectListTableViewCell: UITableViewCell, AXExpandableCell {
 
     fileprivate let kIndicatorViewTag = -1
 
-    override func awakeFromNib() {
-        super.awakeFromNib()
-        // UITableView loads and configures these nib-backed cells on the main thread.
-        MainActor.assumeIsolated {
-            self.selectionStyle = .default
-            self.contentView.preservesSuperviewLayoutMargins = true
-            self.preservesSuperviewLayoutMargins = true
+    override func configureCell() {
+        self.selectionStyle = .default
+        self.contentView.preservesSuperviewLayoutMargins = true
+        self.preservesSuperviewLayoutMargins = true
 
-            let minimumHeight = contentView.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
-            minimumHeight.priority = UILayoutPriority(999)
-            minimumHeight.isActive = true
-            customTextLabel.topAnchor.constraint(greaterThanOrEqualTo: contentView.topAnchor, constant: 5).isActive = true
-            self.setupTextUI()
-            if #available(iOS 10.0, *) {
-                self.customTextLabel.adjustsFontForContentSizeCategory = true
-            }
-            NotificationCenter.default.addObserver(self,
-                                                   selector:#selector(preferredContentSizeChanged(notification:)),
-                                                   name: UIContentSizeCategory.didChangeNotification,
-                                                   object: nil)
+        let minimumHeight = contentView.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
+        minimumHeight.priority = UILayoutPriority(999)
+        minimumHeight.isActive = true
+        customTextLabel.topAnchor.constraint(greaterThanOrEqualTo: contentView.topAnchor, constant: 5).isActive = true
+        self.setupTextUI()
+        if #available(iOS 10.0, *) {
+            self.customTextLabel.adjustsFontForContentSizeCategory = true
         }
+        NotificationCenter.default.addObserver(self,
+                                               selector:#selector(preferredContentSizeChanged(notification:)),
+                                               name: UIContentSizeCategory.didChangeNotification,
+                                               object: nil)
     }
 
     deinit {

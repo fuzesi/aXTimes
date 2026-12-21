@@ -6,6 +6,7 @@
 //  Copyright © 2016 aXimilate. All rights reserved.
 //
 
+import CoreData
 import Foundation
 
 extension AXDataStore {

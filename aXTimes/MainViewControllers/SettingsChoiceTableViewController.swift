@@ -1,5 +1,13 @@
 import UIKit
 
+@MainActor @objc protocol AXTimeUnitSettingsTableViewControllerDelegate: NSObjectProtocol {
+    func setSelectedTimeUnit(_ timeUnitInMinutes: UInt)
+}
+
+@MainActor @objc protocol AXRoundingSettingsTableViewControllerDelegate: NSObjectProtocol {
+    func setSelectedRoundingBehaviour(_ roundingBehaviour: RoundingBehaviour)
+}
+
 /// A grouped list with exactly one selection, shared by project, report and export settings.
 class SettingsChoiceTableViewController: UITableViewController {
     fileprivate var labels: [String] = []

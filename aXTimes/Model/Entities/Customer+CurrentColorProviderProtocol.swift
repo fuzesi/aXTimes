@@ -6,6 +6,7 @@
 //  Copyright © 2018 aXimilate. All rights reserved.
 //
 
+import UIKit
 import Foundation
 
 extension Customer: CurrentColorProviderProtocol {

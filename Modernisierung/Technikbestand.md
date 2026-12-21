@@ -246,3 +246,17 @@ Alle acht Entitäten verwendeten bereits Swift-Klassen mit den im Datenmodell hi
 Im Simulator erzeugte der Quellstand von Build 174 eine isolierte SQLite-Datei mit 2.025 synthetischen Objekten aus allen acht Entitäten. Nach der Bereinigung öffnete die App diese Datei mit deaktivierter Neuanlage. Objekt-URIs, Attribute, Beziehungen, Versionshashes und sortierter JSON-Export stimmten überein. Alle kompilierten Modellversionen waren in beiden Varianten bytegleich mit den Modellversionen der Archive von Build 174. Die Versionsinformationen waren inhaltlich identisch.
 
 Zwei zusätzliche Tests prüfen die Zuordnung aller acht Entitäten zu Swift-Klassen und das erneute Laden der Beziehungen zwischen Kunde, Projekt, Zeiteintrag und Pause. Alle 145 Tests bestanden. Die Prüfung verwendete keine produktive iPhone-Datenbank.
+
+## Swift-Deklarationen nach Build 175
+
+Das iPhone-Target verwendet in Debug, Release und AdHoc keinen Objective-C-Bridging-Header mehr. Die sieben UI-Protokolle sind in Swift mit `@MainActor` deklariert. `@objc` erhält die bisherigen Selektoren. UIKit und Core Data werden direkt in den betroffenen Swift-Dateien importiert.
+
+`RoundingBehaviour` und `SummaryUnit` behalten die bisherigen UInt-Werte. Ein zusätzlicher Test prüft deren Zuordnung. Alle 146 Unit- und StoreKit-Tests bestanden im isolierten Simulator. Beide unsignierten Release-Builds waren erfolgreich. Ihre kompilierten Core-Data-Modelle und Versionsinformationen stimmen mit den jeweiligen Archiven von Build 175 überein.
+
+## Nebenläufigkeit und Unit-Tests nach Build 175
+
+Die vier UI-Delegates für NSFetchedResultsController verwenden Main-Actor-isolierte Konformitäten. Die Watch-Antwort wird einmalig unter einer Sperre entnommen und außerhalb der Sperre auf der Hauptwarteschlange aufgerufen. Der von WCSession gelieferte Block ist nicht Sendable. Die Übergabe über OSAllocatedUnfairLock mit uncheckedState bleibt eine manuell abgesicherte Schnittstelle.
+
+Für die synchronen UIKit-Aufrufe bleiben drei Laufzeitprüfungen mit MainActor.assumeIsolated erhalten. Sie betreffen die gemeinsame Initialisierung der Tabellenzellen aus NIBs, die Tab-Einrichtung im Root-Controller und die Präsentation beim Teilen von Berichten.
+
+Das Target Unit Tests verwendet in Debug, Release und AdHoc Swift 6. Im isolierten iOS-Simulator liefen 141 Unit-Tests und sechs StoreKit-Tests erfolgreich. Der zusätzliche Test ruft die optionale WCSessionDelegate-Methode auf. Ein Test mit physischer Watch steht aus. Beide unsignierten Release-Builds gelangen mit unveränderten Datenmodellen gegenüber Build 175.

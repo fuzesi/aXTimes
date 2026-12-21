@@ -8,7 +8,7 @@
 
 import UIKit
 
-class ColorProjectListTableViewCell: UITableViewCell {
+class ColorProjectListTableViewCell: AXNibTableCell {
 
     @IBOutlet weak var customTextLabel: UILabel!
     @IBOutlet weak var customDetailTextLabel: UILabel!
@@ -16,29 +16,25 @@ class ColorProjectListTableViewCell: UITableViewCell {
     @IBOutlet weak var customSubtitleTextLabel: UILabel!
     @IBOutlet weak var colorView: UIView!
 
-    override func awakeFromNib() {
-        super.awakeFromNib()
-        // UITableView loads and configures these nib-backed cells on the main thread.
-        MainActor.assumeIsolated {
-            self.selectionStyle = .default
-            self.customDetailTextLabel.text = ""
-            self.customDetailTwoTextLabel.text = ""
-            self.customSubtitleTextLabel.text = ""
-            self.contentView.preservesSuperviewLayoutMargins = true
-            self.preservesSuperviewLayoutMargins = true
+    override func configureCell() {
+        self.selectionStyle = .default
+        self.customDetailTextLabel.text = ""
+        self.customDetailTwoTextLabel.text = ""
+        self.customSubtitleTextLabel.text = ""
+        self.contentView.preservesSuperviewLayoutMargins = true
+        self.preservesSuperviewLayoutMargins = true
 
-            self.setupTextUI()
-            if #available(iOS 10.0, *) {
-                self.customTextLabel.adjustsFontForContentSizeCategory = true
-                self.customDetailTextLabel.adjustsFontForContentSizeCategory = true
-                self.customDetailTwoTextLabel.adjustsFontForContentSizeCategory = true
-                self.customSubtitleTextLabel.adjustsFontForContentSizeCategory = true
-            }
-            NotificationCenter.default.addObserver(self,
-                                                   selector:#selector(preferredContentSizeChanged(notification:)),
-                                                   name: UIContentSizeCategory.didChangeNotification,
-                                                   object: nil)
+        self.setupTextUI()
+        if #available(iOS 10.0, *) {
+            self.customTextLabel.adjustsFontForContentSizeCategory = true
+            self.customDetailTextLabel.adjustsFontForContentSizeCategory = true
+            self.customDetailTwoTextLabel.adjustsFontForContentSizeCategory = true
+            self.customSubtitleTextLabel.adjustsFontForContentSizeCategory = true
         }
+        NotificationCenter.default.addObserver(self,
+                                               selector:#selector(preferredContentSizeChanged(notification:)),
+                                               name: UIContentSizeCategory.didChangeNotification,
+                                               object: nil)
     }
 
     deinit {

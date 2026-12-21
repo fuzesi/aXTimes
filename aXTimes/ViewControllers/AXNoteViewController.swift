@@ -1,5 +1,9 @@
 import UIKit
 
+@MainActor @objc protocol AXNoteViewControllerProtocol: NSObjectProtocol {
+    func doneChangingComment(_ comment: String?)
+}
+
 @objc(AXNoteViewController)
 final class AXNoteViewController: UIViewController, UITableViewDataSource, UITableViewDelegate {
     @objc var textToDisplay: String?

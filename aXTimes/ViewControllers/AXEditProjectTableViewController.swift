@@ -3,7 +3,7 @@ import CoreData
 
 @objc(AXEditProjectTableViewController)
 final class AXEditProjectTableViewController: UITableViewController, UITextFieldDelegate,
-    @preconcurrency AXDefaultCommentViewControllerDelegate, AXNumbersTextFieldTableViewCellProtocol,
+    AXDefaultCommentViewControllerDelegate, AXNumbersTextFieldTableViewCellProtocol,
     AXTimeUnitSettingsTableViewControllerDelegate, AXRoundingSettingsTableViewControllerDelegate {
     private enum Row: Int {
         case name, code, wage, budget, color, description, customer, comment
@@ -265,7 +265,7 @@ final class AXEditProjectTableViewController: UITableViewController, UITextField
         project?.roundingBehaviour = NSNumber(value: roundingBehaviour.rawValue)
     }
 
-    func setStringFromTextView(_ text: String!) {
+    func setStringFromTextView(_ text: String?) {
         if editingNote == .description { project?.projectDescription = text }
         if editingNote == .comment { project?.defaultComment = text }
     }

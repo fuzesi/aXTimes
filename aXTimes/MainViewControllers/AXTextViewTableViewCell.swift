@@ -1,15 +1,12 @@
 import UIKit
 
 @objc(AXTextViewTableViewCell)
-final class AXTextViewTableViewCell: UITableViewCell {
+final class AXTextViewTableViewCell: AXNibTableCell {
     @IBOutlet weak var textView: UITextView!
 
-    override func awakeFromNib() {
-        super.awakeFromNib()
-        MainActor.assumeIsolated {
-            selectionStyle = .none
-            textView.font = .systemFont(ofSize: UIFont.systemFontSize)
-        }
+    override func configureCell() {
+        selectionStyle = .none
+        textView.font = .systemFont(ofSize: UIFont.systemFontSize)
     }
 
     override func setSelected(_ selected: Bool, animated: Bool) {

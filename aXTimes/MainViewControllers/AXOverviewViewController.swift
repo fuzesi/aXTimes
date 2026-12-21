@@ -171,7 +171,7 @@ final class AXCalendarGridView: UIView {
 }
 
 @objc(AXOverviewViewController)
-final class AXOverviewViewController: UIViewController, @preconcurrency NSFetchedResultsControllerDelegate {
+final class AXOverviewViewController: UIViewController, @MainActor NSFetchedResultsControllerDelegate {
     @objc var selectedDateViewModel = SelectedDateViewModel(date: Date())
     let curDaySelectionArray = NSMutableArray()
     @objc let calendarMenuView = UILabel()

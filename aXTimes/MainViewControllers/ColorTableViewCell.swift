@@ -8,16 +8,12 @@
 
 import UIKit
 
-class ColorTableViewCell: UITableViewCell {
+class ColorTableViewCell: AXNibTableCell {
 
     @IBOutlet weak var colorView: UIView!
 
-    override func awakeFromNib() {
-        super.awakeFromNib()
-        // UITableView loads and configures this nib-backed cell on the main thread.
-        MainActor.assumeIsolated {
-            selectionStyle = .default
-        }
+    override func configureCell() {
+        selectionStyle = .default
     }
 
     override func setSelected(_ selected: Bool, animated: Bool) {
